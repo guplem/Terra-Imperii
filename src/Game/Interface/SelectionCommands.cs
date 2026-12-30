@@ -94,7 +94,8 @@ internal sealed partial class SelectionPanel
             CommandButton Make(Command command)
             {
                 // The same key leads to a place, or stays with somebody who walks.
-                var name = command == Command.Center && walks ? "Follow" : command is Command.Fix or Command.FixWorkers ? isFixed ? "Release" : "Pin" : $"{command}";
+                var name = command == Command.Center && walks ? "Follow" : command is Command.Fix or Command.FixWorkers ? isFixed ? "Release" : "Pin"
+                    : command == Command.KeepHome ? $"{Command.KeepBuilding}" : $"{command}";
                 return _commands[command] = new(Enum.Parse<Sign>(name), Texts[name == "Pin" ? "verb.Fix" : $"verb.{name}"], "", () => _play.Do(command), wide, CommandLine.IsLoss(command))
                 {
                     Name = $"Command{command}",

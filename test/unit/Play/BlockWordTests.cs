@@ -32,6 +32,8 @@ public sealed class BlockWordTests
     {
         var town = Rocky();
         town.Building(BuildingType.Store, 4, 4, 0, (Good.Wood, 40), (Good.Stone, 60));
+        var bricks = town.Building(BuildingType.Kiln, 4, 20);
+        town.World.Set(bricks, new Stock(Amounts.Of((Good.Bricks, 12))));
         var site = town.Site(BuildingType.Temple, 20, 20);
         town.World.Set(town.Person(18, 20), new Terra.Sim.Work.Job(site.Id, true));
         string Tip() => GoodCounts.Site(town.World, English, site).Single(count => count.Good == Good.Block).More;

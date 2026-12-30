@@ -2,7 +2,9 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Homes;
 using Terra.Sim.Orders;
+using Terra.Sim.Work;
 
 namespace Terra.Sim.Cities.Planning;
 
@@ -58,18 +60,20 @@ internal sealed partial class CityPlanner
             ? null
             : Paving.Find(_world, _city, _prospect.Buildings, _ways, _plans.RoadFrom);
 
-    // The people of the old home need another bed until the new one is ready. So the city changes one home at a time.
+    // The people of the old home need another bed until the new one is ready. So the city changes one home at a time. A grown city
+    // never has a free bed, and in the warm months one family can wait outside. See HomeChanges.
     private Replace? BetterHome()
     {
-        if (_prospect.Buildings.Any(item => item.Building.Kind.Home != null && (_world.Has<Demolition>(item.Entity) || !Storage.IsReady(_world, item.Entity))))
+        if (_prospect.Buildings.Any(item => item.Building.Kind.Home != null && (_world.Has<Demolition>(item.Entity) || _world.Has<HomeChange>(item.Entity) || !Storage.IsReady(_world, item.Entity))))
         {
             return null;
         }
         foreach (var better in _people.All(Role.Home).Skip(1).Reverse().Where(type => Knows(type) && CanSpare(type)))
         {
             var old = _prospect.Buildings.FirstOrDefault(item => item.Building.Kind.Home is { } home && home.Comfort < _people.Of(better).Home!.Comfort
-                && _prospect.Beds - _prospect.People >= home.Beds && Storage.IsReady(_world, item.Entity)
-                && Demolishing.CheckReplace(_world, item.Entity, new(better)) == Refusal.None).Entity;
+                && Storage.IsReady(_world, item.Entity) && Demolishing.CheckReplace(_world, item.Entity, new(better)) == Refusal.None
+                && (_prospect.Beds - _prospect.People >= home.Beds
+                    || HomeChanges.IsBeforeTheCold(_world, _ways, item.Building, Demolishing.Successor(_world, item.Building, new(better), _city), _city))).Entity;
             if (old != default)
             {
                 return new Replace(old.Id, better);
@@ -100,7 +104,10 @@ internal sealed partial class CityPlanner
         return null;
     }
 
-    /// <summary>In a better home, people are happier. But a city without a quarry keeps its stones for the wells.</summary>
+    /// <summary>
+    /// In a better home, people are happier. But a city without a quarry keeps its stones for the wells. Nobody waits for more than the
+    /// city ever keeps, because a kiln stops then.
+    /// </summary>
     private bool CanSpare(BuildingType home) => _plans.BetterHomesFrom > 0 && _people.Of(home).Cost is var cost
-        && GoodKinds.All.All(good => cost[good] == 0 || IsWild(good) || Spare(good) >= Later[good] + (cost[good] * _plans.BetterHomesFrom));
+        && GoodKinds.All.All(good => cost[good] == 0 || IsWild(good) || Spare(good) >= Later[good] + Math.Max(cost[good], Math.Min(cost[good] * _plans.BetterHomesFrom, Supply.Usual(_world, _city, good))));
 }

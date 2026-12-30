@@ -51,7 +51,7 @@ public sealed class SpecialStoreWordTests
     public void Its_panel_has_a_row_only_for_what_it_keeps()
     {
         var yard = _town.Building(BuildingType.Yard, 20, 20);
-        Assert.Equal([Good.Wood, Good.Stone, Good.Straw, Good.Clay, Good.Block], ShelfRows.Of(World, English, [], yard).Select(row => row.Good).Order());
+        Assert.Equal([Good.Wood, Good.Stone, Good.Straw, Good.Clay, Good.Block, Good.Bricks], ShelfRows.Of(World, English, [], yard).Select(row => row.Good).Order());
     }
 
     private Entity CarelessTown(int homes, int logs, int day = Autumn)

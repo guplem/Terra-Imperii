@@ -110,6 +110,7 @@ public static class Construction
         world.Remove<WorkDone>(site);
         world.Remove<Stock>(site);
         world.Remove<FirstSite>(site);
+        world.Remove<Ordered>(site);
         world.Remove<Money.OwnPay>(site);
         world.Remove<Money.PaidGoods>(site);
         if (world.Get<Building>(site).Kind is { Open: true, Deck: null })
@@ -157,6 +158,11 @@ public static class Construction
                 return Refusal.NotReady;
             }
             Demolishing.Stop(world, site);
+            return Refusal.None;
+        }
+        if (world.Has<Homes.HomeChange>(site))
+        {
+            world.Remove<Homes.HomeChange>(site);
             return Refusal.None;
         }
         if (!world.Has<Site>(site))

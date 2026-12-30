@@ -39,6 +39,7 @@ public sealed class GroundWaterTests
     public void Only_a_well_needs_the_water_and_the_click_and_the_order_say_the_same()
     {
         var town = Plain();
+        town.Know(BuildingType.Well);
         var dry = Find(town, WaterBelow.None);
         Assert.Equal(Refusal.NoGroundWater, Placement.Check(town.World, dry, Ownership.FirstCity));
         Assert.Equal(Refusal.None, Placement.Check(town.World, Find(town, WaterBelow.Near), Ownership.FirstCity));

@@ -216,6 +216,9 @@ public sealed class NeedOfferTests
         var (town, city, _, _) = Neighbors.Two([(Good.Bread, 60)], [(Good.Bread, 60), (Good.Wood, 90)]);
         var caere = town.City(55, 15, "Caere");
         town.Building(BuildingType.Store, 53, 10, 0, (Good.Stone, 90), (Good.Bread, 60)).For(town, caere);
+
+        // It has no wood for a well of its own, and thirsty people send nobody away.
+        town.Building(BuildingType.DugWell, 60, 10).For(town, caere);
         for (var i = 0; i < 3; i++)
         {
             town.Settler(53 + i, 18).For(town, caere);

@@ -103,7 +103,7 @@ public sealed class BlockTests
     public void A_site_with_only_weak_people_still_gets_ready(BuildingType type, Good good, int count, int age, int strength)
     {
         var town = new SmallTown();
-        town.Building(BuildingType.Store, 6, 28, 0, (Good.Wood, 30), (Good.Straw, 30), (Good.Block, 40));
+        town.Building(BuildingType.Store, 6, 28, 0, (Good.Wood, 30), (Good.Straw, 30), (Good.Block, 40), (Good.Bricks, 12));
         var site = town.Site(type, 20, 30);
         for (var i = 0; i < count; i++)
         {
@@ -144,6 +144,7 @@ public sealed class BlockTests
         Assert.Equal((8, 0, 60), (town.Stored(site, Good.Wood), town.Stored(site, Good.Stone), town.Total(Good.Stone)));
         Assert.True(Construction.Progress(town.World, site) < 300);
         Storage.Change(town.World, store, Good.Block, 24);
+        Storage.Change(town.World, store, Good.Bricks, 12);
         town.Until(() => Storage.IsReady(town.World, site), 40_000);
         Assert.Equal((0, 60), (town.Total(Good.Block), town.Total(Good.Stone)));
     }

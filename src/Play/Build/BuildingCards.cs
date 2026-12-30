@@ -101,11 +101,13 @@ public static class BuildingCards
         {
             return (texts[Response.KeyOf(first.Reason)], "");
         }
-        var lacks = BuildMenu.LacksMaterial(world, design) is { } material ? texts[$"missing.{material}"] : "";
+        var lacks = BuildMenu.LackWords(world, texts, design) ?? "";
         string?[] notes =
         [
             change is null ? null : texts["replace.fits", change.Fits.Count, change.Fits.Count + change.Refused.Count],
             change is { Fits.Count: > 0 } && BuildingKinds.RoleOf(design.Type) == Role.Farm ? texts["replace.field"] : null,
+            change is { Fits.Count: > 0 } && BuildingKinds.RoleOf(design.Type) == Role.Home ? texts["replace.home"] : null,
+            change?.Refused.Any(item => item.Reason == Refusal.HouseComesHere) == true ? texts["replace.tight"] : null,
             missing.Total > 0 && lacks.Length == 0 ? texts["missing.wait"] : null,
             CoinWords.TooDear(world, texts, coins),
         ];

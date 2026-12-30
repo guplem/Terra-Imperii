@@ -234,7 +234,7 @@ public sealed class StockPlaceTests
         {
             world.Set(entity, new Site(0));
         }
-        else if (BuildingKinds.Of(type, Civilization.Rome).Home is { } home)
+        else if (BuildingKinds.Of(type, builders).Home is { } home)
         {
             world.Set(entity, new Household(home.Beds, true, 0, false, false));
         }

@@ -36,7 +36,7 @@ public sealed class SleeperTests
             .SelectMany(part => Pieces([.. StockPlaceTests.Placed(model, fit, part)])).Where(piece => !beds.Any(bed => IsOf(bed, piece))).SelectMany(piece => piece).ToList();
         var goods = StockPlaceTests.Limits(type, builders, false).SelectMany(item => StockPlaceTests.Boxes(stock, builders, item.Good, item.Most, false)).ToList();
         List<string> found = [];
-        for (var number = 0; number < BuildingKinds.Of(type, Civilization.Rome).Home!.Beds; number++)
+        for (var number = 0; number < BuildingKinds.Of(type, builders).Home!.Beds; number++)
         {
             foreach (var (part, box) in Lying(places, number))
             {

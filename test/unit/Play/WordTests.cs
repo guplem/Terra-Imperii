@@ -125,7 +125,7 @@ public sealed partial class WordTests
         {
             town.Person(26 + (i % 12), 40 + (i / 12), i < 2 ? 6 : 25);
         }
-        foreach (var (type, c, r) in (ReadOnlySpan<(BuildingType, int, int)>)[(BuildingType.Mill, 10, 20), (BuildingType.Bakery, 20, 14), (BuildingType.Well, 30, 20), (BuildingType.Hut, 40, 20)])
+        foreach (var (type, c, r) in (ReadOnlySpan<(BuildingType, int, int)>)[(BuildingType.Mill, 10, 20), (BuildingType.Bakery, 20, 14), (BuildingType.DugWell, 30, 20), (BuildingType.Hut, 40, 20)])
         {
             town.Order(new PlaceBuilding(type, c, r, 0));
         }

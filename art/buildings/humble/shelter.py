@@ -43,6 +43,7 @@ def build(m):
     m.marker("StockGreens_1x1x3", -1.5, 0.85, FLOOR)
     m.marker("StockBerries_1x1x3", 3.6, 1.1, FLOOR)
     m.marker("StockClay_2x1x2_each10", -0.78, -2.45, 0.02)
+    m.marker("StockBricks_5x2x4_each2", 3.6, -3.4, 0)
     m.marker("StockPot_2x1x2_each5", 1.9, 1.1, FLOOR)
     m.marker("StockMeat_1x1x3", -0.45, 1.35, FLOOR)
     m.marker("StockWoodSpear_1x2x8", 4.35, 2.55, 0.13, 90)

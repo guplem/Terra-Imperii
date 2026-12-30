@@ -1,4 +1,5 @@
 using Terra.Play.Cities;
+using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
@@ -45,7 +46,7 @@ public static class BuildMenu
     public static IReadOnlyList<MenuCell> Cells { get; } =
     [
         new(MenuType.Essentials, 'Q', BuildingType.Hut, BuildingType.TimberHouse),
-        new(MenuType.Essentials, 'W', BuildingType.Shelter, BuildingType.Store),
+        new(MenuType.Essentials, 'W', BuildingType.Shelter, BuildingType.Store, BuildingType.Warehouse),
         new(MenuType.Essentials, 'E', BuildingType.DugWell, BuildingType.Well),
 
         // A special store stands beside the general one, and it takes the place of none.
@@ -57,7 +58,7 @@ public static class BuildMenu
         new(MenuType.Essentials, 'X', new Design(BuildingType.TimberHouse, Civilization.Rome)),
         new(MenuType.Essentials, 'Z', new(BuildingType.BrickHouse, Civilization.Rome), new(BuildingType.BrickHouse, Civilization.Egypt)),
 
-        new(MenuType.Food, 'Q', BuildingType.FieldChest, BuildingType.Farm),
+        new(MenuType.Food, 'Q', BuildingType.FieldChest, BuildingType.Farm, BuildingType.EstateFarm),
         new(MenuType.Food, 'W', BuildingType.GatherersCamp),
         new(MenuType.Food, 'E', BuildingType.HuntersCamp),
         new(MenuType.Food, 'A', BuildingType.Mill),
@@ -75,6 +76,8 @@ public static class BuildMenu
         new(MenuType.Workshops, 'Q', BuildingType.ToolBench),
         new(MenuType.Workshops, 'W', BuildingType.Potter),
         new(MenuType.Workshops, 'E', BuildingType.Weaver),
+        new(MenuType.Workshops, 'R', BuildingType.Kiln),
+        new(MenuType.Workshops, 'Z', new Design(BuildingType.Kiln, Civilization.Rome)),
 
         new(MenuType.Ways, 'Q', BuildingType.Road),
         new(MenuType.Ways, 'W', BuildingType.Canal),
@@ -133,8 +136,9 @@ public static class BuildMenu
         .SkipWhile(other => other != type).Skip(1).Where(other => StageRules.LandGives(world, other)).Select(other => (BuildingType?)other).FirstOrDefault();
 
     /// <summary>
-    /// The material that opens this building: the city has none, and no place that digs it. It is null for a material of the
-    /// start, such as stone. The player can build anyway, and the site waits.
+    /// The material that opens this building: the city has none, and no place that digs or burns it. It is null for a material of
+    /// the start, such as stone. The player can build anyway, and the site waits. A building of another people can need a material
+    /// that nobody here makes.
     /// </summary>
     public static Good? LacksMaterial(World world, Design design)
     {
@@ -142,7 +146,8 @@ public static class BuildMenu
         var people = Culture.PeopleOf(world);
         foreach (var good in GoodKinds.All)
         {
-            if (cost[good] > 0 && OpenDesigns.Kinds(world).Any(kind => IsFrom(kind, good)) && people.Start.InTheStore[good] == 0 && Goods.CityGoods.Of(world, Ownership.FirstCity)[good] == 0
+            if (cost[good] > 0 && (IsMade(world, good) || (design.People is { } inventors && PeopleKinds.Of(inventors).Buildings.Any(type => IsFrom(BuildingKinds.Of(type, inventors), good))))
+                && people.Start.InTheStore[good] == 0 && Goods.CityGoods.Of(world, Ownership.FirstCity)[good] == 0
                 && !world.Ours<Building>().Any(item => IsFrom(item.Component.Kind, good) && Storage.IsReady(world, item.Entity)))
             {
                 return good;
@@ -151,7 +156,19 @@ public static class BuildMenu
         return null;
     }
 
-    private static bool IsFrom(BuildingKind digger, Good good) => digger.Digs != Good.None && digger.Makes(good);
+    /// <summary>What to do for the material that opens this building, or null when nothing is missing. See <see cref="LacksMaterial"/>.</summary>
+    public static string? LackWords(World world, Texts texts, Design design) => LacksMaterial(world, design) is not { } material ? null
+        : IsMade(world, material) ? texts[$"missing.{material}"] : texts["missing.no-maker", texts[$"good.{material}"]];
+
+    // The city can have the workplace, and one for each good that it needs. A kiln with no clay in reach is no help.
+    private static bool IsMade(World world, Good good)
+    {
+        BuildingKind[] all = [.. OpenDesigns.Kinds(world)];
+        return all.Any(kind => kind.RecipeFor(good) is { } recipe && GoodKinds.All.All(need => recipe.In[need] == 0 || all.Any(maker => IsFrom(maker, need))));
+    }
+
+    // Straw and logs lie on the land, so they are no such material.
+    private static bool IsFrom(BuildingKind maker, Good good) => maker.RecipeFor(good) is not null;
 
     /// <summary>The simplest building of the role that this land can give.</summary>
     internal static BuildingType First(World world, Role role)

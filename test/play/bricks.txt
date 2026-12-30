@@ -1,0 +1,48 @@
+# options: --scene=hamlet --knows=Bricks --citizens=40 --size=1280x720 --quality=low
+# From the red ground to the first red roof, only with orders of a player: a clay pit, a kiln and a house of brick.
+wait 1
+expect ready:BrickHouse:0
+key B
+key Tab
+key Tab
+key E
+expect mode:Placing
+wait 2
+key F
+wait 1.5
+move quarry
+wait 0.5
+click quarry
+until site:ClayPit 3
+key B
+click part:Stage1
+wait 0.5
+click part:TypeWorkshops
+wait 0.5
+key R
+expect mode:Placing
+look place:Kiln:-20,16
+click place:Kiln:-20,16
+until site:Kiln 3
+speed 30
+until ready:Kiln 600
+speed 1
+
+# The house waits for the bricks, and the kiln burns them for it.
+key B
+click part:Stage1
+wait 0.5
+click part:TypeEssentials
+wait 0.5
+shot bricks-menu.png
+key A
+look place:BrickHouse:-20,2
+click place:BrickHouse:-20,2
+until site:BrickHouse 3
+speed 30
+until ready:BrickHouse 900
+speed 1
+look BrickHouse
+wait 1
+shot bricks-house.png
+expect ready:BrickHouse:1

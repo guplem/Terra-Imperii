@@ -8,70 +8,6 @@ using Terra.Sim.Money;
 
 namespace Terra.Sim.Buildings;
 
-public enum BuildingType : byte
-{
-    Hut,
-    Store,
-    WoodCamp,
-
-    /// <summary>It gives small stones. In Rome it is a small pit.</summary>
-    Quarry,
-    Farm,
-    Mill,
-    Bakery,
-    Well,
-    Road,
-    BrickHouse,
-    Temple,
-    Market,
-    School,
-    TrainingGround,
-    Sheepfold,
-    Weaver,
-    Canal,
-    Footbridge,
-    GatherersCamp,
-    ToolBench,
-    Stable,
-
-    // The first stage of Rome: mud, branches and straw.
-    Shelter,
-    FieldChest,
-    ChoppingPlace,
-    DugWell,
-    Shrine,
-
-    ClayPit,
-    Potter,
-
-    /// <summary>A dome of clay that bakes the bread.</summary>
-    Oven,
-
-    /// <summary>A roof of branches with a rack for spears and a pole for the game.</summary>
-    HuntersCamp,
-
-    /// <summary>Round arches on piers, wide enough for two carts.</summary>
-    StoneBridge,
-
-    /// <summary>Trodden ground with a post, a figure of straw and a rack for some spears.</summary>
-    TrainingClearing,
-
-    /// <summary>Trodden earth with a banner, where the city deals with its neighbors.</summary>
-    Square,
-
-    // The second stage of Rome: posts and beams, with mud between them.
-    TimberHouse,
-    TimberTemple,
-
-    /// <summary>A cut rock with steps and a crane. It gives blocks, and a <see cref="Quarry"/> small stones.</summary>
-    BlockQuarry,
-
-    // The special stores: see StoreKinds.
-    Granary,
-    Yard,
-    Armory,
-}
-
 public static class BuildingKinds
 {
     private static readonly BuildingKind[] Kinds =
@@ -356,6 +292,40 @@ public static class BuildingKinds
         StoreKinds.Granary,
         StoreKinds.Yard,
         StoreKinds.Armory,
+        // Kiln: a tall oven, and a roof where the wet bricks dry. One fire burns a whole stack, so a batch is four units.
+        new(5, 5, Amounts.Of((Good.Wood, 6), (Good.Clay, 12)), 60_000, 2_500)
+        {
+            Role = Role.Kiln,
+            Stage = 3,
+            Jobs = 1,
+            Pay = new(6, 9),
+            Skill = Skill.Pottery,
+            Recipes = [new(Deed.Shape, Amounts.Of((Good.Clay, 2)), Good.Bricks, 4, 30_000)],
+            OutputLimit = 24,
+            LogTicks = Calendar.TicksPerDay / 4,
+        },
+        // Warehouse: thick walls of brick keep the food dry, and a cart comes to its ramp
+        new(6, 8, Amounts.Of((Good.Wood, 10), (Good.Bricks, 24)), 160_000, 2_500)
+        {
+            Role = Role.Store,
+            Stage = 3,
+            Jobs = 6,
+            Pay = new(0, 0) { Bring = 7 },
+            ShelfLimit = 140,
+        },
+        // EstateFarm: a house and a barn around a yard
+        new(7, 6, Amounts.Of((Good.Wood, 10), (Good.Bricks, 20)), 150_000, 2_500)
+        {
+            Role = Role.Farm,
+            Stage = 3,
+            Jobs = 4,
+            Pay = new(3, 6) { ForSeed = 25 },
+            Skill = Skill.Farming,
+            Tool = ToolUse.Field,
+            Gathers = Good.Grain,
+            MostPlots = 120, // One more person works half as much land again.
+            OutputLimit = 60,
+        },
     ];
 
     private static Recipe ToolAtBench(Good tool) => new(Deed.Carve, Amounts.Of((GoodKinds.Of(tool).Tool!.From, 1)), tool, 1, 40_000);

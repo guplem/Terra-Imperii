@@ -121,7 +121,7 @@ public static class KnowledgeWords
 
     // The wedges do both. There is no hidden bonus, so the words say both.
     private static string WithGain(World world, Texts texts, PieceKind kind, string opens) =>
-        Gains.IsFor(kind.Gain, Culture.Of(world)) ? $"{opens}. {OfGain(world, texts, kind)}" : opens;
+        Gains.IsFor(kind, Culture.Of(world)) ? $"{opens}. {OfGain(world, texts, kind)}" : opens;
 
     private static string OfGain(World world, Texts texts, PieceKind kind)
     {
@@ -141,9 +141,17 @@ public static class KnowledgeWords
         return people.All(Role.Water).LastOrDefault(wells.Contains, people.First(Role.Water));
     }
 
-    // What the city could build with it. The buildings of a closed stage come only after those of an open one, so they are not named.
-    private static IReadOnlyList<Design> Opens(World world, PieceKind kind) =>
-        Books.Opens(Culture.Of(world), kind) is var all && all.Where(design => StageRules.IsOpen(world, design)).ToArray() is { Length: > 0 } open ? open : all;
+    // What the city could build with it. The buildings of a later stage come only after those of an earlier one, so they are not named.
+    private static IReadOnlyList<Design> Opens(World world, PieceKind kind)
+    {
+        var all = Books.Opens(Culture.Of(world), kind);
+        if (all.Count == 0)
+        {
+            return all;
+        }
+        var last = Math.Max(StageRules.Last(world), all.Min(design => StageRules.Of(world, design)));
+        return [.. all.Where(design => StageRules.Of(world, design) <= last)];
+    }
 
     private static string Names(Texts texts, IReadOnlyList<Design> designs) => string.Join(texts["and"], designs.Select(design => BuildingWords.Name(texts, design)));
 

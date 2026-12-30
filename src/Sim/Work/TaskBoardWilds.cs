@@ -31,15 +31,17 @@ internal sealed partial class TaskBoard
         foreach (var (site, good) in needs)
         {
             if (_world.Has<Site>(site) && WildKinds.Goods.Contains(good) && _ledger.Room(site, good) > 0
-                && !_sources[(int)good].Exists(source => _ledger.Available(source, good) > 0))
+                && (!_sources[(int)good].Exists(source => _ledger.Available(source, good) > 0 && _ways.CanReach(_world, Reach(source), Reach(site))) || Share(site, good) == 0))
             {
-                Gather(good, Reach(site), FarFrom(_world, site), site.Id);
+                Gather(good, Reach(site), FarFrom(_world, SiteOrder.Since(_world, site)), site.Id);
             }
         }
     }
 
     /// <summary>How far people go from a site to gather for it, in the cost of the way.</summary>
-    internal static int FarFrom(World world, Entity site) => world.Now - world.Get<Site>(site).Since < Calendar.TicksPerDay ? NearSite : FarFromSite;
+    /// <param name="world">The world.</param>
+    /// <param name="since">The tick of the order.</param>
+    internal static int FarFrom(World world, long since) => world.Now - since < Calendar.TicksPerDay ? NearSite : FarFromSite;
 
     private void Gather(Good good, Cell place, int farthest, int site)
     {

@@ -1,4 +1,4 @@
-"""The public well: a stone ring, a winch for a large bucket and a small tiled roof. One pull fills two jars."""
+"""The lined well: a ring of brick with a rim of stone, a winch for a large bucket and a small tiled roof. One pull fills two jars."""
 
 import math
 
@@ -29,8 +29,10 @@ def build(m):
     m.work((MIDDLE, -1.2, 0.35, 180), (-0.3, -2.0, 0, 180))
     m.marker("Store", RACK[0], -2.0, 0)
     m.marker("StockWater_2x6x1", *RACK, FLOOR)
-    m.marker("SiteWood", 2.6, -2.85, 0)  # the well fills its whole site
-    m.marker("SiteStone", 1.27, -2.85, 0)
+    # The well fills its whole site, so they stand in a row before it.
+    m.marker("SiteWood_4x1x1", 1.55, -3.15, 0)
+    m.marker("SiteStone_2x1x2", -0.35, -3.0, 0)
+    m.marker("SiteBricks_2x1x2", -1.75, -2.95, 0)
     _site(m.stages)
 
 
@@ -83,19 +85,19 @@ def _posts(b):
 
 
 def _ring(b):
-    """Curved stones in three rows, a rim and dark water."""
+    """Curved bricks in rows, a rim of stone and dark water."""
     outer = 0.92
-    for row in range(3):
-        for i in range(9):
-            a, e = math.tau * (i + row * 0.5) / 9 + 0.015, math.tau * (i + 1 + row * 0.5) / 9 - 0.015
-            z0, z1 = 0.35 + row * 0.22, 0.35 + (row + 1) * 0.22 - 0.012
+    for row in range(4):
+        for i in range(11):
+            a, e = math.tau * (i + row * 0.5) / 11 + 0.012, math.tau * (i + 1 + row * 0.5) / 11 - 0.012
+            z0, z1 = 0.35 + row * 0.165, 0.35 + (row + 1) * 0.165 - 0.012
             r = outer + b.rng.uniform(-0.02, 0.025)
             mid = (a + e) / 2
             p = [(math.cos(t) * r, math.sin(t) * r) for t in (a, mid, e)]
-            shade = b.pick(c.STONE)
+            shade = b.pick(c.BRICK)
             for q, s in zip(p, p[1:]):
                 b.face([(*q, z0), (*s, z0), (*s, z1), (*q, z1)], shade)
-    b.lathe(0, 0, 0.3, [(0.895, 0), (0.895, 0.75)], c.STONE[2], sides=18, top=False)
+    b.lathe(0, 0, 0.3, [(0.895, 0), (0.895, 0.75)], c.DARK_RED, sides=18, top=False)
     b.lathe(0, 0, 1.0, [(0.93, 0), (1.02, 0.02), (1.02, 0.1), (0.96, 0.15), (0.64, 0.15), (0.6, 0.1), (0.6, -0.6)], c.STONE[1], sides=14, smooth=False, top=False)
     b.face([(math.cos(i * math.tau / 14) * 0.6, math.sin(i * math.tau / 14) * 0.6, 0.5) for i in range(14)], c.WATER)
 

@@ -17,6 +17,7 @@ public sealed class HomeSystem(Ways ways) : ISystem
     private const int LookAround = 600;
 
     private readonly Springs _springs = new(ways);
+    private readonly HomeChanges _changes = new(ways);
 
     public void Tick(World world)
     {
@@ -32,6 +33,7 @@ public sealed class HomeSystem(Ways ways) : ISystem
 
     private void Tick(World world, int city)
     {
+        _changes.Start(world, city);
         var homes = new HomeList(world, city);
 
         // Who has a home from the player comes first, so nobody else takes the beds of a house that is ready again.
@@ -210,6 +212,7 @@ internal sealed class HomeList
                 if (world.TryGet<Building>(new(resident.Home), out var before))
                 {
                     _left[person.Id] = before;
+                    Belongings.Leave(world, person, resident.Home);
                 }
                 continue;
             }
@@ -337,6 +340,10 @@ internal sealed class HomeList
             if (before != 0)
             {
                 _people[before]--;
+                if (before != home.Id)
+                {
+                    Belongings.Leave(_world, person, before);
+                }
             }
             _people[home.Id]++;
             _world.Set(person, new Resident(home.Id));

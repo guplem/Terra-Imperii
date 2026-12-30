@@ -54,7 +54,7 @@ public static class AchievementKinds
     // In metres, as in the mood.
     private const int NearWater = 60;
     private const int FullDays = 6;
-    private const int SmallestCityOfBrick = 15;
+    private const int SmallestCityOfBrick = 10;
 
     public static IReadOnlyList<AchievementKind> All { get; } =
     [

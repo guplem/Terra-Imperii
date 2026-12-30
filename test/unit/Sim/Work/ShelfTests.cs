@@ -66,9 +66,11 @@ public sealed class ShelfTests
     [Fact]
     public void A_site_takes_the_goods_below_the_least_too()
     {
-        var (town, near, _) = TwoStores(6, 0);
-        town.Order(new FixShelf(near.Id, Good.Stone, 6, 80));
+        var (town, near, _) = TwoStores(8, 0);
+        town.Order(new FixShelf(near.Id, Good.Stone, 8, 80));
         var well = town.Site(BuildingType.Well, 24, 24);
+        Piles.Drop(town.World, SmallTown.At(24, 20), Good.Wood, 4);
+        Piles.Drop(town.World, SmallTown.At(26, 20), Good.Bricks, 4);
         town.Until(() => !town.World.Has<Site>(well), 2 * Day);
     }
 

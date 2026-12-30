@@ -213,7 +213,7 @@ internal sealed class Terms(World world)
             var eats = errand.Kind is ErrandKind.Eat or ErrandKind.Dress && errand.From != 0 && HomeOf(person)?.Id != errand.From;
 
             // Who shops pays at the shelf, and a carrier gets the coins at the door.
-            if (!eats && !(errand.Kind is ErrandKind.Fetch or ErrandKind.Haul && world.Has<Household>(home) && (!isOwn || errand.From != 0)))
+            if (!eats && !(errand.Kind is ErrandKind.Fetch or ErrandKind.Haul && world.Has<Household>(home) && (!isOwn || (errand.From != 0 && !Belongings.AreIn(world, person, errand.From)))))
             {
                 continue;
             }

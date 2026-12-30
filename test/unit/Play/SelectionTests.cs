@@ -1,10 +1,13 @@
+using Terra.Play.Orders;
 using Terra.Play.Selections;
+using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Orders;
 using Terra.Sim.Tests;
+using Terra.Sim.Tests.Living;
 using Terra.Sim.Work;
 using Xunit;
 
@@ -111,6 +114,65 @@ public sealed class SelectionTests
         world.Set(new(hut), new Demolition(0, null));
         Assert.Equal([Command.KeepBuilding, Command.Center], Commands.Shared(world, [hut]));
         Assert.Equal([Command.BuildAnother, Command.Demolish, Command.Center], Commands.Shared(world, [_town.Building(BuildingType.Road, 5, 5).Id]));
+    }
+
+    // The street changes one home after the other, and each family stays until then.
+    [Fact]
+    public void A_home_that_waits_for_its_new_house_says_why_and_the_player_can_keep_it()
+    {
+        var world = _town.World;
+        var hut = _town.Building(BuildingType.Hut, 20, 20);
+        _town.Settler(20, 30);
+        _town.Know(BuildingType.BrickHouse);
+        _town.Until(() => world.Has<Terra.Sim.Homes.Household>(hut), 200);
+        _town.Order(new Replace(hut.Id, BuildingType.BrickHouse));
+        _town.Run(1);
+        var texts = Texts.Load("en");
+        Assert.Equal("Next here: Brick house. Needs bricks: build a kiln", BuildingWords.State(world, texts, hut.Id));
+
+        // The hunger takes the short line of the panel, and the reason of the wait keeps its own.
+        Assert.Equal("No food", Terra.Play.Panels.BuildingNow.Of(world, texts, hut.Id).Words);
+        Assert.Equal("Next here: Brick house. Needs bricks: build a kiln", BuildingWords.Change(world, texts, hut));
+        world.Set(hut, new Stock(Amounts.Of((Good.Bread, 8), (Good.Wood, 2))));
+        var now = Terra.Play.Panels.BuildingNow.Of(world, texts, hut.Id);
+        Assert.Equal(("Needs a brick kiln", Terra.Play.Words.Level.Low), (now.Words, now.Level));
+        _town.Building(BuildingType.Store, 40, 20, 0, (Good.Bricks, 14), (Good.Stone, 4), (Good.Wood, 8));
+        _town.Run(100);
+        Assert.Equal("Next here: Brick house. It waits for 2 loads of bricks, and its people stay until then", BuildingWords.State(world, texts, hut.Id));
+        Assert.Equal("Needs a brick kiln", Terra.Play.Panels.BuildingNow.Of(world, texts, hut.Id).Words);
+
+        // Both are there, so nobody has to keep a home first to take it down.
+        Command[] both = [Command.KeepHome, Command.Demolish];
+        Assert.Equal([Command.BuildAnother, .. both, Command.Center], Commands.Shared(world, [hut.Id]));
+        Assert.NotEqual(Commands.Key(both[0]), Commands.Key(both[1]));
+        _town.Order(Assert.Single(CommandOrders.Of(world, Command.KeepHome, [hut.Id])));
+        _town.Run(1);
+        Assert.Contains(Command.Replace, Commands.Shared(world, [hut.Id]));
+    }
+
+    // Each season says something else, and each time it is true.
+    [Fact]
+    public void A_home_that_waits_for_beds_names_the_spring_only_in_the_cold_months()
+    {
+        var world = _town.World;
+        Entity[] huts = [_town.Building(BuildingType.Hut, 16, 20), _town.Building(BuildingType.Hut, 36, 20)];
+        _town.Building(BuildingType.Store, 20, 40, 0, (Good.Bricks, 40), (Good.Stone, 20), (Good.Wood, 60));
+        for (var i = 0; i < 4; i++)
+        {
+            _town.Couple(16 + i, 32);
+        }
+        _town.Know(BuildingType.BrickHouse);
+        _town.Until(() => world.All<Terra.Sim.Homes.Resident>().Count == 8, 400);
+        foreach (var hut in huts)
+        {
+            _town.Order(new Replace(hut.Id, BuildingType.BrickHouse));
+        }
+        _town.Run(1);
+        var waits = Assert.Single(huts, world.Has<Terra.Sim.Homes.HomeChange>);
+        world.Set(waits, new Stock(Amounts.Of((Good.Bread, 8), (Good.Wood, 2))));
+        Assert.Equal("Waits for its turn", Terra.Play.Panels.BuildingNow.Of(world, Texts.Load("en"), waits.Id).Words);
+        Assert.DoesNotContain("spring", BuildingWords.State(world, Texts.Load("en"), waits.Id), StringComparison.Ordinal);
+        Assert.DoesNotContain("primavera", BuildingWords.State(world, Texts.Load("es"), waits.Id), StringComparison.Ordinal);
     }
 
     [Fact]

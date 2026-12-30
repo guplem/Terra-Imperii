@@ -233,6 +233,7 @@ public sealed class BookTests
     {
         var town = new SmallTown();
         var house = town.Building(BuildingType.BrickHouse, 30, 30);
+        town.Building(BuildingType.Store, 44, 30, 0, (Good.Wood, 80), (Good.Stone, 80), (Good.Clay, 80), (Good.Straw, 80));
         town.Run(1);
         Teach(town, Piece.WalledGarden);
         Assert.Equal(Refusal.WrongPlace, Demolishing.CheckReplace(town.World, house, BuildingType.BrickHouse));
@@ -276,7 +277,7 @@ public sealed class BookTests
         Assert.False(Books.Helps(MaizePeople.GrainEaters, Piece.Weights));
 
         // With no school, writing gives them nothing itself. But the healers write their herbs down.
-        Assert.False(Gains.IsFor(Gain.Lessons, MaizePeople.GrainEaters));
+        Assert.False(Gains.IsFor(PieceKinds.Of(Piece.Writing), MaizePeople.GrainEaters));
         Assert.True(Books.Helps(MaizePeople.GrainEaters, Piece.Writing));
         var (town, city) = Partners(MaizePeople.Civilization, Civilization.Rome);
         TradeFor(town, city, 100);

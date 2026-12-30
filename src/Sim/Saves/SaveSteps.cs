@@ -362,6 +362,8 @@ internal static class SaveSteps
         SquareDeals.Begin,
         // 49: the quarry of a Roman city is a small pit, and a temple needs blocks.
         SmallPits.Dig,
+        // 50: some buildings of Rome need bricks, and the sites that stand have them.
+        PaidBricks.Lay,
     ];
 
     // Not each old save has the kind.

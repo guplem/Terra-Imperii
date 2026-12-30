@@ -49,7 +49,7 @@ public sealed class TerritoryTests
         var city = _town.City(40, 30);
         var hut = _town.Building(BuildingType.Hut, 20, 20);
         _town.Building(BuildingType.Hut, 32, 20).For(_town, city);
-        _town.Building(BuildingType.Store, 14, 34, 0, (Good.Wood, 20), (Good.Stone, 20));
+        _town.Building(BuildingType.Store, 14, 34, 0, (Good.Wood, 20), (Good.Stone, 20), (Good.Bricks, 20));
         _town.Person(20, 30);
         _town.Know(BuildingType.BrickHouse);
         _town.Order(new Replace(hut.Id, BuildingType.BrickHouse));

@@ -17,7 +17,7 @@ namespace Terra.Sim.Tests.Diplomacy;
 public sealed class LandTests
 {
     private const int Day = Calendar.TicksPerDay;
-    private static readonly (Good, int)[] Full = [(Good.Wood, 60), (Good.Bread, 60), (Good.Grain, 30)];
+    private static readonly (Good, int)[] Full = [(Good.Wood, 60), (Good.Bread, 60), (Good.Grain, 30), (Good.Stone, 10), (Good.Bricks, 30)];
     private static readonly (Good, int)[] Fed = [(Good.Bread, 60)];
 
     [Fact]
@@ -26,6 +26,12 @@ public sealed class LandTests
         var (town, city, _, _) = Neighbors.Two(Full, Fed);
         town.Meet(city);
         var hut = town.Building(BuildingType.Hut, 78, 60);
+
+        // Free beds, so the new house begins at once in each season.
+        for (var i = 0; i < 4; i++)
+        {
+            town.Building(BuildingType.Hut, 24, 40 + (i * 12));
+        }
         town.Until(() => town.Messenger(Purpose.Complain) != 0, 2 * Day);
         town.Know(BuildingType.BrickHouse);
         town.Order(new Replace(hut.Id, BuildingType.BrickHouse));

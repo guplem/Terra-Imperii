@@ -34,7 +34,7 @@ public sealed record Sample(
 public sealed class Samples(IEnumerable<Sample> items)
 {
     /// <summary>The list never has more, however old the city is.</summary>
-    public const int Most = 96;
+    public const int Most = 92;
 
     /// <summary>The newest ones all stay: two years.</summary>
     public const int Recent = 32;

@@ -260,6 +260,21 @@ def clay_basket():
     return t.skin
 
 
+def bricks():
+    """Bricks on a small board, and two round tiles of a roof on top."""
+    t = Thing("Load")
+    t.box((0, 0, 0.012), (0.44, 0.30, 0.024), PALE, 0.004)
+    shades = (rgb("B9633F"), rgb("C8754D"), rgb("A85436"), rgb("D08760"))
+    for layer in range(3):
+        for i in range(3 if layer % 2 == 0 else 2):
+            x, y, w, d = ((i - 1) * 0.134, 0, 0.128, 0.26) if layer % 2 == 0 else (0, (i - 0.5) * 0.134, 0.27 * 1.45, 0.128)
+            t.box((x, y, 0.052 + layer * 0.056), (w, d, 0.050), shades[(layer * 3 + i) % 4], 0.004)
+    for i, x in enumerate((-0.095, 0.095)):
+        ring = [(x + math.cos(a) * 0.088, math.sin(a) * 0.085) for a in (math.pi - math.pi * k / 7 for k in range(8))]
+        t.loft([[(u, y, 0.193 + v) for u, v in ring] for y in (-0.15, 0.15)], shades[i], flat=True, start=True, end=True)
+    return t.skin
+
+
 HOME = 1.18
 
 
@@ -365,7 +380,7 @@ def amphora():
 
 
 TOOLS = {"Axe": axe, "Pick": pick, "Hammer": hammer, "Hoe": hoe, "Sickle": sickle, "Bucket": bucket, "Bread": bread, "Rope": rope, "Stone": stone, "Spade": spade, "WoodHoe": wood_hoe, "WoodSickle": wood_sickle, "WoodSpear": hunting.wood_spear, "StoneSpear": hunting.stone_spear}
-LOADS = {"Log": log, "Sack": sack, "Amphora": amphora, "Block": block, "Basket": basket, "BreadBasket": bread_basket, "BerryBasket": berry_basket, "GreensBasket": greens_basket, "StoneBasket": stone_basket, "ClayBasket": clay_basket, "Straw": straw, "EmptyBasket": empty_basket, "HomeFood": home_food, "HomeGrain": home_grain, "HomeWood": home_wood, "MeatBasket": hunting.meat_basket, "Deer": hunting.deer, "Rabbits": hunting.rabbits, "WildPig": hunting.wild_pig}
+LOADS = {"Log": log, "Sack": sack, "Amphora": amphora, "Block": block, "Basket": basket, "BreadBasket": bread_basket, "BerryBasket": berry_basket, "GreensBasket": greens_basket, "StoneBasket": stone_basket, "ClayBasket": clay_basket, "Bricks": bricks, "Straw": straw, "EmptyBasket": empty_basket, "HomeFood": home_food, "HomeGrain": home_grain, "HomeWood": home_wood, "MeatBasket": hunting.meat_basket, "Deer": hunting.deer, "Rabbits": hunting.rabbits, "WildPig": hunting.wild_pig}
 SHOULDER = ("Log", "Sack", "Amphora", "Deer", "WildPig")
 
 

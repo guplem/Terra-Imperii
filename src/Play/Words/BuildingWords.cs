@@ -1,3 +1,4 @@
+using Terra.Play.Build;
 using Terra.Sim.Asks;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
@@ -67,6 +68,10 @@ public static class BuildingWords
             var share = Demolishing.Progress(world, entity) / 10;
             return demolition.Next is { } next ? new("state.replace", Name(world, texts, next), share) : new("state.demolition", share);
         }
+        if (ChangeOf(world, texts, entity) is { } change)
+        {
+            return change;
+        }
         if (HomeWords.IsHome(world, id) && HomeWords.People(world, id).Count == 0)
         {
             return new("state.home-empty");
@@ -101,6 +106,21 @@ public static class BuildingWords
         : State(world, texts, id) is var words && world.TryGet<Flock>(new(id), out var flock) && words == Sheep(world, texts, new(id), flock)
             ? texts[$"{SheepKey(world, new(id))}.beside"]
         : words;
+
+    /// <summary>What a home waits for before its new house comes, or nothing. It stays in the panel, also while the family is hungry.</summary>
+    public static string Change(World world, Texts texts, Entity home) => ChangeOf(world, texts, home)?.In(texts) ?? "";
+
+    private static Saying? ChangeOf(World world, Texts texts, Entity home)
+    {
+        if (!world.TryGet<HomeChange>(home, out var change) || HomeChange.WaitOf(world, home) is var wait && wait == ChangeWait.None)
+        {
+            return null;
+        }
+        var name = Name(world, texts, change.Next);
+        return wait != ChangeWait.Goods ? new($"state.change.{wait}", name)
+            : BuildMenu.LackWords(world, texts, Culture.DesignOf(world, change.Next)) is { } lack ? new("state.change.material", name, lack)
+            : new("state.change.Goods", name, Price(texts, HomeChange.LacksOf(world, home)));
+    }
 
     /// <summary>What a site or a workplace waits for, for a person who wants to work there.</summary>
     public static string Waits(World world, Texts texts, Entity entity) => WaitOf(world, texts, entity).In(texts);

@@ -26,18 +26,15 @@ namespace Terra.Game.Play;
 /// <summary>
 /// Prepares a world for a picture or a measure, before the first frame. `--scene=village` orders some buildings,
 /// `--scene=first` gives the first buildings of mud and straw, and `--also=Hut` more of them,
-/// `--scene=mud` and `--scene=timber` give the same street with the first buildings and with the ones that replace them,
+/// `--scene=mud`, `--scene=timber` and `--scene=brick` give the same street in the three stages of the city,
 /// `--scene=hamlet` gives the same ones ready and two full stores, with only carpentry learned,
 /// `--scene=carts` adds a stable and heaps far away for its animals, and `--scene=stores` a full and an empty store of each special kind,
 /// `--scene=town` gives forty ready ones, `--citizens=100` adds people, and `--play-for=120` runs the rules for that
 /// many seconds of the game. `--scene=crossing` gives a bridge, and `--bridge=400` stops its work there.
 /// `--deaths=8` lets the oldest people die after `--play-for`. `--neighbors=60` makes each other city larger. `--almost=Crafts` gives all achievements of a branch but the first one.
-/// `--raid=5` begins a raid of the first neighbor, and gives us so many trained soldiers with arms.
-/// `--messengers=2` puts a messenger of so many neighbors at our square, or at our store when the city has no square.
-/// `--orders=yes` gives the square of the city orders for two neighbors, with a yes and a no.
-/// `--slant=30` (or `mixed`) turns its buildings. `--hunt=Deer` gives a hunters' camp with spears, and a herd near it.
-/// A scene opens the stages of the city that its buildings and its people earned long ago. `--stage=0` leaves them closed, so the
-/// rules open them, with the feast.
+/// `--raid=5` begins a raid of the first neighbor, and gives us so many trained soldiers with arms. `--messengers=2` puts a messenger of so many neighbors at our square, or at our store when the city has no square.
+/// `--orders=yes` gives the square of the city orders for two neighbors, with a yes and a no. `--slant=30` (or `mixed`) turns its buildings. `--hunt=Deer` gives a hunters' camp with spears, and a herd near it.
+/// A scene opens the stages of the city that its buildings and its people earned long ago. `--stage=0` leaves them closed, so the rules open them, with the feast.
 /// `--bring=Quarry` puts three people there, and `--bring=Temple` fills it with visitors. `--knows=Mortar,Arch` gives a scene some knowledge.
 /// </summary>
 internal static partial class Demo
@@ -45,7 +42,7 @@ internal static partial class Demo
     private static readonly (BuildingType Type, int East, int South, int Turn)[] Village =
     [
         (BuildingType.WoodCamp, -20, 14, 3), (BuildingType.Hut, -14, 6, 3), (BuildingType.Hut, 9, 9, 2),
-        (BuildingType.Well, 4, 2, 0), (BuildingType.Mill, 12, -14, 0), (BuildingType.Bakery, 3, -18, 0),
+        (BuildingType.DugWell, 4, 2, 0), (BuildingType.Mill, 12, -14, 0), (BuildingType.Bakery, 3, -18, 0),
         (BuildingType.Hut, -15, -4, 3), (BuildingType.Quarry, 0, 0, 0),
     ];
 
@@ -93,14 +90,14 @@ internal static partial class Demo
     }
 
     /// <param name="world">A new game.</param>
-    /// <param name="scene">"first", "mud", "timber", "village", "hamlet", "carts", "stores", "far", "town", "crossing" or null.</param>
+    /// <param name="scene">"first", "mud", "timber", "brick", "village", "hamlet", "carts", "stores", "far", "town", "crossing" or null.</param>
     /// <param name="people">The number of people, or 0 for the normal one.</param>
     /// <param name="seconds">How long the rules run before the first picture.</param>
     /// <param name="deaths">So many of the oldest people die after that, and the rules run until each one has a stone.</param>
     public static void Prepare(SimWorld world, string? scene, int people, double seconds, int deaths = 0)
     {
         AddPeople(world, people, Ownership.FirstCity);
-        OpenStages(world, Ownership.FirstCity, scene switch { "town" or "crossing" => Culture.PeopleOf(world).Stages.Count - 1, "mud" or "timber" or "village" or "hamlet" or "carts" or "far" or "stores" => TownStage, _ => 0 });
+        OpenStages(world, Ownership.FirstCity, scene switch { "town" or "crossing" or "brick" => Culture.PeopleOf(world).Stages.Count - 1, "mud" or "timber" or "village" or "hamlet" or "carts" or "far" or "stores" => TownStage, _ => 0 });
         var rules = world.Copy(GameRules.Systems());
         if (scene is not (null or "first"))
         {
@@ -108,9 +105,9 @@ internal static partial class Demo
             rules.Tick();
             KnowledgeRules.Teach(rules, [Piece.Carpentry]);
         }
-        if (scene is "mud" or "timber")
+        if (scene is "mud" or "timber" or "brick")
         {
-            AddStreet(rules, scene == "timber");
+            AddStreet(rules, place => scene == "mud" ? place.Mud : scene == "timber" ? place.Timber : place.Brick);
         }
         if (scene == "first")
         {
@@ -174,8 +171,7 @@ internal static partial class Demo
         if (scene == "town")
         {
             // A town of this size learned its large buildings long ago.
-            BuildingType[] large = [BuildingType.BrickHouse, BuildingType.Temple, BuildingType.Market, BuildingType.BlockQuarry];
-            KnowledgeRules.Teach(rules, large.Select(type => KnowledgeRules.Lacks(rules, type)).OfType<PieceKind>().Select(kind => kind.Piece));
+            TeachFor(rules, [BuildingType.BrickHouse, BuildingType.Temple, BuildingType.Market, BuildingType.BlockQuarry]);
             Order(rules, [(BuildingType.BrickHouse, -26, -6, 0), (BuildingType.Temple, 24, 0, 0), (BuildingType.Market, 14, 22, 0), (BuildingType.Sheepfold, 20, -18, 0), (BuildingType.Weaver, 14, 8, 0)]);
             for (var i = 0; i < 26; i++)
             {
@@ -200,6 +196,7 @@ internal static partial class Demo
         {
             KnowledgeRules.Teach(rules, pieces.Split(',').Select(Enum.Parse<Piece>));
         }
+        AddBricks(rules);
         foreach (var (market, building) in rules.Ours<Building>().Where(item => Terra.Sim.Money.Shops.Sells(rules, item.Entity)))
         {
             // The tables of the scene are full, so the pay begins with the first seller.
@@ -226,6 +223,9 @@ internal static partial class Demo
         }
         world.Become(rules.Copy([]));
     }
+
+    private static void TeachFor(SimWorld world, IEnumerable<BuildingType> types) =>
+        KnowledgeRules.Teach(world, types.Select(type => KnowledgeRules.Lacks(world, type)).OfType<PieceKind>().Select(kind => kind.Piece).Distinct());
 
     // The one with the longest story dies last, so a robot finds that grave first.
     private static void Bury(SimWorld world, int deaths)
@@ -370,7 +370,7 @@ internal static partial class Demo
         var (start, middle) = (Cell.Of(world.All<SimLand>()[0].Component.Start), Cell.Of(Ownership.Middle(world, city)));
         for (var i = 0; i < 16; i++)
         {
-            var type = (i % 8) switch { 1 => BuildingType.Farm, 3 => BuildingType.Mill, 5 => BuildingType.Bakery, 7 => BuildingType.Well, _ => BuildingType.Hut };
+            var type = (i % 8) switch { 1 => BuildingType.Farm, 3 => BuildingType.Mill, 5 => BuildingType.Bakery, 7 => Culture.PeopleOf(rules, city).First(Role.Water), _ => BuildingType.Hut };
             if (Near(rules, type, middle.C - start.C + (i % 5 * 10) - 22, middle.R - start.R + (i / 5 * 11) - 16, i % 4, lean: LeanOf(i)) is { } draft)
             {
                 OrderSystem.Give(rules, draft.Order, 0, city);

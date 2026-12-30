@@ -19,7 +19,7 @@ public sealed class HomePlaceTests
     public void Each_person_of_a_home_has_an_own_place_to_sleep(BuildingType type, Civilization builders)
     {
         var places = new ModelPlaces(new Glb(ModelNames.Of(type, builders)).Markers, Transform3D.Identity);
-        var sleepers = Enumerable.Range(0, BuildingKinds.Of(type, Civilization.Rome).Home!.Beds).Select(number => HomePlaces.Bed(places, number).Origin).ToArray();
+        var sleepers = Enumerable.Range(0, BuildingKinds.Of(type, builders).Home!.Beds).Select(number => HomePlaces.Bed(places, number).Origin).ToArray();
         for (var i = 0; i < sleepers.Length; i++)
         {
             Assert.True(sleepers[i].Y > 0, $"Sleeper {i} lies on the land.");

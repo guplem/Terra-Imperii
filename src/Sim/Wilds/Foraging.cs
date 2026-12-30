@@ -78,13 +78,31 @@ internal sealed class Foraging(Ways ways)
         foreach (var (entity, wild, cell) in _map.Read(world))
         {
             if (wild.Kind.Good == good && CostMap.Straight(cell, from) is var apart && apart < best && WildRules.Left(wild, world.Now) > 0
-                && !isTaken(entity.Id) && (territory.At(world, cell) is not { } holder || holder == city) && ways.CanReach(world, from, cell))
+                && !isTaken(entity.Id) && IsOpen(territory, world, city, cell) && ways.CanReach(world, from, cell))
             {
                 (best, found) = (apart, entity);
             }
         }
         return found;
     }
+
+    /// <summary>What people can gather there now, as in <see cref="Nearest"/>. It stops at so many units.</summary>
+    public int Units(World world, int city, Cell from, Good good, int farthest, int most)
+    {
+        var territory = _borders.For(world, city);
+        var units = 0;
+        foreach (var (_, wild, cell) in _map.Read(world))
+        {
+            if (units < most && wild.Kind.Good == good && CostMap.Straight(cell, from) <= farthest && IsOpen(territory, world, city, cell) && ways.Distance(world, cell, from) <= farthest)
+            {
+                units += WildRules.Left(wild, world.Now);
+            }
+        }
+        return Math.Min(units, most);
+    }
+
+    // The land of this city, and the land of nobody.
+    private static bool IsOpen(Territory territory, World world, int city, Cell cell) => territory.At(world, cell) is not { } holder || holder == city;
 
     /// <summary>The nearest food that somebody can eat where it grows, or null.</summary>
     public Entity? Food(World world, Entity person, Func<int, bool> isTaken) =>

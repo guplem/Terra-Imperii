@@ -2,6 +2,7 @@ using Terra.Play.Cities;
 using Terra.Play.Goods;
 using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
+using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
@@ -29,7 +30,7 @@ public static class SiteWords
         var lacks = Amounts.Empty;
         foreach (var good in GoodKinds.All)
         {
-            var older = world.Ours<Site>().Where(item => SiteOrder.IsBefore(world, item.Entity, site)).Sum(item => Math.Max(0, Storage.Room(world, item.Entity, good)));
+            var older = SiteOrder.Promised(world, Ownership.FirstCity, site, good, other => Storage.Room(world, other, good));
             var missing = Storage.Room(world, site, good) - Math.Max(0, there[good] - older);
             if (missing > 0)
             {
@@ -49,8 +50,12 @@ public static class SiteWords
         Good.Clay => OpenDesigns.For(world, Role.Clay),
         Good.Wood => OpenDesigns.For(world, Role.Wood),
         Good.Block => OpenDesigns.For(world, Role.Blocks),
+        Good.Bricks => OpenDesigns.For(world, Role.Kiln),
         _ => null,
     };
+
+    /// <summary>What a site with these lacks waits for the longest.</summary>
+    internal static Good Slowest(Amounts lacks) => lacks[Good.Block] > 0 ? Good.Block : lacks[Good.Bricks] > 0 ? Good.Bricks : Good.Stone;
 
     /// <summary>The city has the workplace of <see cref="Maker"/>, ready or not.</summary>
     public static bool HasMaker(World world, BuildingType maker) => world.Ours<Building>().Any(item => item.Component.Role == BuildingKinds.RoleOf(maker));
@@ -62,7 +67,7 @@ public static class SiteWords
     public static string LacksWords(World world, Texts texts, Good good, int amount)
     {
         var words = texts["site.good.lacks", texts[$"units.{good}", amount]];
-        return good is not (Good.Clay or Good.Block) || MakerOf(world, good) is not { } maker ? words
+        return good is not (Good.Clay or Good.Block or Good.Bricks) || MakerOf(world, good) is not { } maker ? words
             : $"{words} {(HasMaker(world, maker.Type) ? texts["site.good.from", BuildingWords.Name(texts, maker)] : texts["site.good.from-new", BuildingWords.Name(texts, maker), texts.PathTo(world, maker)])}";
     }
 

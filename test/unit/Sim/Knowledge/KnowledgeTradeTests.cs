@@ -65,8 +65,8 @@ public sealed class KnowledgeTradeTests
     {
         var (town, city, _, _) = Neighbors.Two([], []);
         KnowledgeSystem.Begin(town.World);
-        // Both have a store in this small world, and only carpenters make one.
-        Assert.All((int[])[Ownership.FirstCity, city], each => Assert.Equal([Piece.Carpentry], KnowledgeRules.Of(town.World, each)!.Pieces.Items.Select(item => item.Piece)));
+        // Both have a store and a lined well in this small world. Only carpenters make the first, and only the pulley opens the second.
+        Assert.All((int[])[Ownership.FirstCity, city], each => Assert.Equal([Piece.WellPulley, Piece.Carpentry], KnowledgeRules.Of(town.World, each)!.Pieces.Items.Select(item => item.Piece)));
         Assert.Equal(Refusal.NotKnown, KnowledgeRules.Check(town.World, BuildingType.Temple, city));
     }
 
