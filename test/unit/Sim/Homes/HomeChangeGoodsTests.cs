@@ -118,4 +118,19 @@ public sealed class HomeChangeGoodsTests
         town.Building(BuildingType.Store, 46, 50, 0, (Good.Bricks, 16));
         town.Until(() => town.World.Has<Demolition>(hut), 200);
     }
+
+    // The store across the water has the only straw. Nobody can fetch it, so the builders cut the grass here.
+    [Fact]
+    public void Straw_across_the_water_does_not_stop_the_builders_from_cutting_grass()
+    {
+        var town = new SmallTown(120, (c, _) => c is 60 or 61 ? Ground.Sea : Ground.Grass);
+        town.Building(BuildingType.Store, 80, 50, 0, (Good.Straw, 1));
+        var site = town.Site(BuildingType.TimberHouse, 12, 20);
+        for (var i = 0; i < 8; i++)
+        {
+            town.Wild(WildType.HighGrass, 24 + i, 24);
+        }
+        town.Person(20, 30);
+        town.Until(() => town.Stored(site, Good.Straw) == 6, Day);
+    }
 }
