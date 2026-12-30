@@ -32,7 +32,7 @@ internal static class Rome
                     MostRise = 3_500,
                     Stage = 1,
                     Jobs = 2,
-                    Rock = 1_400,
+                    Rock = 1_800,
                 }
             },
             BuildingType.BlockQuarry,

@@ -12,7 +12,6 @@ HEAP = (2.0, -0.85)  # what the picks broke, before somebody carries it
 X, Y, H = -2.1, -0.45, 1.72  # the small roof
 WORK = ((-0.75, 0.75), (0.95, 0.8))
 FLOOR = tuple(v * 0.78 for v in c.ROCK[3])  # wet ground from below the grass, darker than all around it
-EDGE = tuple(v * 0.68 for v in c.ROCK[3])
 DEEP = tuple(v * 0.58 for v in c.ROCK[3])
 RAW = [tuple(v * k for v in c.ROCK[n]) for n, k in ((1, 0.92), (3, 0.95), (1, 1.02), (0, 0.9))]  # rock that no sun made pale yet
 
@@ -47,7 +46,6 @@ def _site(parts):
         _ground(part)
     _posts(two)
     _loose(three)
-    _heap(three)
     _roof(three)
     _seat(three)
 
@@ -56,8 +54,7 @@ def _ground(b):
     yard.field_stones(b, [(-2.6, -2.0), (-0.9, -2.7), (1.6, -2.6), (2.7, -1.4), (2.75, 0.8), (-2.75, 0.9)], 6, keep=[(0, -2.5, 0.8), (*STOCK, 1.0), (*HEAP, 1.1), (*RAIL, 0.8), (X, Y, 1.0), (0.1, 0.4, 1.5)])
     b.yard([(-2.5, -1.9, 0), (-0.8, -2.5, 0), (1.7, -2.4, 0), (2.6, -1.3, 0), (2.7, 1.2, 0), (-2.7, 1.2, 0)], FLOOR)
     # The lowest place is before the rock, where the people stand.
-    b.lathe(0.15, 0.75, 0.006, [(1.72, 0), (1.5, 0.006), (0.05, 0.007)], EDGE, sides=17, wobble=0.14)
-    b.lathe(0.12, 0.9, 0.014, [(1.3, 0), (1.1, 0.006), (0.05, 0.007)], DEEP, sides=15, wobble=0.14)
+    b.lathe(0.12, 0.85, 0.0, [(1.55, 0), (1.42, 0.022), (0.05, 0.024)], DEEP, sides=17, wobble=0.14)
 
 
 def _rock(b, cuts):
