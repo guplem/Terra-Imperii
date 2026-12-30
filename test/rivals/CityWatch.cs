@@ -1,5 +1,6 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
@@ -8,6 +9,7 @@ using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Living;
+using Terra.Sim.Money;
 using Terra.Sim.Moods;
 
 namespace Terra.Rivals;
@@ -197,7 +199,13 @@ internal sealed class CityWatch(World world, int city, int place)
             Pantry.FuelDays(world, city), KnowledgeRules.Of(world, city)?.Pieces.Items.Count(piece => piece.IsKnown) ?? 0,
             Pantry.Wood(world, city), Pantry.Count(world, city, Good.Stone),
             // A road is one site for each cell, and forty equal words hide the rest of the day.
-            [.. _events.GroupBy(text => text).Select(group => group.Count() == 1 ? group.Key : $"{group.Key} x{group.Count()}")]));
+            [.. _events.GroupBy(text => text).Select(group => group.Count() == 1 ? group.Key : $"{group.Key} x{group.Count()}")])
+        {
+            Stage = StageRules.Last(world, city),
+            Buildings = [.. Ownership.All<Building>(world, city).Where(item => Storage.IsReady(world, item.Entity) && !item.Component.Kind.Open).Select(item => item.Component.Type)],
+            Chest = CoinRules.Of(world, city) is { PaySince: >= 0 } chest ? (int)(chest.Coins / CoinRules.Hundred) : null,
+            Pay = CoinRules.PayPercent(world, city),
+        });
         _events.Clear();
 
         void Tell(string what, int count)

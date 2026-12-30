@@ -55,6 +55,10 @@ int Compare()
     Console.WriteLine(Table.Of(one == other
         ? [.. all.GroupBy(city => city.Place).OrderBy(place => place.Key).Select(place => ($"In place {place.Key + 1}", place.ToArray())), ("All", all)]
         : [(one.Name, [.. all.Where(city => city.Mayor == one.Name)]), (other.Name, [.. all.Where(city => city.Mayor == other.Name)])]));
+    foreach (var version in all.GroupBy(city => city.Mayor))
+    {
+        Console.WriteLine(TownTable.Of(version.Key, [.. version]));
+    }
     Console.WriteLine(Table.Wars(games));
     if (one != other)
     {
