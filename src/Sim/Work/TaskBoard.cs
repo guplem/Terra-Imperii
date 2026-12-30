@@ -177,48 +177,6 @@ internal sealed partial class TaskBoard
         }
     }
 
-    /// <summary>The place for goods that are already in the hands: the own site, someone who needs them, then a store.</summary>
-    /// <param name="good">The good.</param>
-    /// <param name="units">What the hands hold.</param>
-    /// <param name="here">Where the person stands.</param>
-    /// <param name="site">The site where the person works, or 0. Nobody brings goods to another one.</param>
-    public Entity? PlaceFor(Good good, int units, Cell here, int site = 0)
-    {
-        if (site != 0 && _ledger.Room(new(site), good) > 0 && _ways.CanReach(_world, here, Reach(new(site))))
-        {
-            return new(site);
-        }
-        Entity? best = null;
-        var bestScore = int.MaxValue;
-        void See(Entity into, int bonus)
-        {
-            var goal = Reach(into);
-            var score = Apart(here, goal) - bonus;
-            if (score < bestScore && _ledger.Room(into, good) > 0 && _ways.CanReach(_world, here, goal))
-            {
-                (best, bestScore) = (into, score);
-            }
-        }
-        foreach (var store in _stores)
-        {
-            // Less than for a home, because it comes first.
-            See(store, Math.Min(OwnShelf, Call(store, good)));
-        }
-        if (best != null && GoodKinds.Of(good).IsFresh)
-        {
-            // The player reads that the berries go to the store. From there, all homes get some.
-            return best;
-        }
-        foreach (var place in _wants[(int)good])
-        {
-            if (TakesAll(place, good, units))
-            {
-                See(place, NeedFirst + Pantry.Hurry(_world, place, good));
-            }
-        }
-        return best;
-    }
-
     // The errands of one tick change what is left, so each offer looks again before a person sees it.
     private void Prepare(Offer offer)
     {
