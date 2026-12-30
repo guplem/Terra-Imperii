@@ -42,6 +42,9 @@ internal abstract partial class PageFrame() : MarblePlate(Around)
         var name = Style.Text(title, Style.Part, Style.TerracottaDark, true);
         (name.SizeFlagsHorizontal, name.SizeFlagsVertical) = (SizeFlags.ExpandFill, SizeFlags.ShrinkCenter);
         name.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+
+        // The player can write a wide name for the imperium. Smaller letters are better than a cut name.
+        name.Resized += () => name.AddThemeFontSizeOverride("font_size", TitleSizes.FirstOrDefault(size => Fits(name, size), TitleSizes[^1]));
         var row = Style.Row(Style.Near, picture, name);
         row.CustomMinimumSize = new(Wide, 0);
         if (beside is not null)
@@ -56,6 +59,10 @@ internal abstract partial class PageFrame() : MarblePlate(Around)
         row.AddChild(new SlotButton(ButtonSide, "", close, sign: Sign.Close) { IsBare = true, Tip = () => new(Texts["command.close"], Key: key), SizeFlagsVertical = SizeFlags.ShrinkCenter });
         return Style.Column(2, row, now);
     }
+
+    private static readonly int[] TitleSizes = [Style.Part, Style.Name, 18, Style.Small, 13];
+
+    private static bool Fits(Label name, int size) => name.GetThemeFont("font").GetStringSize(name.Text, HorizontalAlignment.Left, -1, size).X <= name.Size.X;
 
     /// <summary>A line of the page, with its whole sentence in the tip and a link to who or what can help.</summary>
     protected static StateLine Line(PageNow now, WordButton? link = null)
