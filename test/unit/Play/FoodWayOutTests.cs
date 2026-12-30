@@ -8,6 +8,7 @@ using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Herding;
+using Terra.Sim.History;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
 using Terra.Sim.Notices;
@@ -147,6 +148,71 @@ public sealed class FoodWayOutTests
         town.World.Set(store, new Stock(Amounts.Of((Good.Flour, 30), (Good.Wood, 60))));
         var step = Look(town, Food).Step!;
         Assert.Equal((StepKind.Build, Role.Kitchen), (step.Kind, BuildingKinds.RoleOf(step.Build!.Value)));
+    }
+
+    // Four bushes feed a crowd for less than an hour. The number of the notice would not move.
+    [Fact]
+    public void For_many_people_a_few_bushes_are_no_way_out_while_something_else_helps()
+    {
+        var (town, _) = Village(logs: 60, bread: 8);
+        for (var i = 0; i < 4; i++)
+        {
+            town.Wild(WildType.BerryBush, 16 + (i * 2), 24);
+        }
+        Assert.Equal(StepKind.Look, Look(town, Food).Step!.Kind);
+        for (var i = 0; i < 80; i++)
+        {
+            town.World.Set(town.Person(4 + (i % 40), 50 + (i / 40)), Needs.Fresh with { Food = 0 });
+        }
+        Assert.Equal(StepKind.Build, Look(town, Food).Step!.Kind);
+    }
+
+    // A camp needs its people, their spears and the first hunt. Before that, a second one says nothing about the food.
+    [Fact]
+    public void A_place_that_is_new_gets_time_before_the_notice_asks_for_another_one()
+    {
+        var (town, _) = Village(logs: 60, bread: 4);
+        Game(town);
+        var camp = town.Building(BuildingType.HuntersCamp, 12, 28);
+        Fill(town, camp);
+        Assert.Equal(BuildingType.HuntersCamp, Look(town, Food).Step!.Build);
+        CityHistory.Built(town.World, Ownership.FirstCity, town.World.Get<Building>(camp));
+        Assert.NotEqual(BuildingType.HuntersCamp, Look(town, Food).Step?.Build);
+        var field = town.Farm(30, 30, 40);
+        Fill(town, field);
+        CityHistory.Built(town.World, Ownership.FirstCity, town.World.Get<Building>(field));
+        Fill(town, town.Building(BuildingType.Mill, 40, 20));
+        Fill(town, town.Building(BuildingType.Bakery, 50, 20));
+        var (row, step) = Look(town, Food);
+        Assert.Null(step);
+        Assert.EndsWith("What you built last needs time", row.Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_notice_says_the_time_of_the_top_bar()
+    {
+        var (town, _) = Village(logs: 60, bread: 8);
+        var row = Look(town, Food).Row;
+        Assert.Contains(CityWords.HowLong(English, Pantry.FoodDays(town.World)), row.Text, StringComparison.Ordinal);
+    }
+
+    // The tip of the notice is gone when the player looks at the plants.
+    [Theory]
+    [InlineData(WildType.BerryBush, 1)]
+    [InlineData(WildType.FruitTree, 2)]
+    [InlineData(WildType.Greens, 0)]
+    public void The_panel_of_ripe_plants_says_how_to_pick_them(WildType type, int day)
+    {
+        var (town, _) = Village(day);
+        Assert.Contains("right-click them", WildWords.State(town.World, English, town.Wild(type, 20, 24).Id), StringComparison.Ordinal);
+    }
+
+    private static void Fill(SmallTown town, Entity place)
+    {
+        for (var i = 0; i < town.World.Get<Building>(place).Kind.Jobs; i++)
+        {
+            town.World.Set(town.Person(20 + i, 40), new Job(place.Id, true));
+        }
     }
 
     private static void Game(SmallTown town)

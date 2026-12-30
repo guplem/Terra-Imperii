@@ -120,7 +120,7 @@ internal sealed partial class GroupList : MarblePlate
             _shape = shape;
             Build(lines);
         }
-        _title!.Text = _group == BarGroup.Food ? Texts["top.food", CityWords.Days(Texts, _state?.FoodDays ?? 0)] : Texts[$"bar.{_group}"];
+        _title!.Text = _group == BarGroup.Food ? Texts["top.food", CityWords.HowLong(Texts, _state?.FoodDays ?? 0)] : Texts[$"bar.{_group}"];
         foreach (var (row, line) in _rows.Zip(lines))
         {
             row.Show(line, _play.Pins);

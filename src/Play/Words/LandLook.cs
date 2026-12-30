@@ -4,6 +4,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.Living;
 using Terra.Sim.Paths;
 using Terra.Sim.Wilds;
 using Terra.Sim.Work;
@@ -46,9 +47,13 @@ internal sealed class LandLook
     /// <summary>What the last look found.</summary>
     /// <param name="Plants">Ripe plants near a store, the nearest first.</param>
     /// <param name="HasGame">Hunters find animals from their camp, or from a store when the city has no camp.</param>
-    /// <param name="Logs">The logs of the trees that stand around each ready camp of the woodcutters.</param>
+    /// <param name="Logs">The logs of the trees that stand around each camp of the woodcutters, and around each site of one.</param>
     /// <param name="IsOver">Somebody took all the plants, and nobody knows yet if others are ripe.</param>
-    internal sealed record Found(IReadOnlyList<Entity> Plants, bool HasGame, IReadOnlyDictionary<int, int> Logs, bool IsOver = false);
+    internal sealed record Found(IReadOnlyList<Entity> Plants, bool HasGame, IReadOnlyDictionary<int, int> Logs, bool IsOver = false)
+    {
+        /// <summary>The food of the plants, in the unit of <see cref="Needs.FoodPerDay"/>.</summary>
+        public long FoodOf(World world) => Plants.Sum(plants => world.TryGet<Wild>(plants, out var wild) ? (long)WildRules.Left(wild, world.Now) * Needs.FoodIn(wild.Kind.Good) : 0);
+    }
 
     /// <summary>What the land gives, or null before the end of the first look. While a new look runs, the last answer stays, or the words would blink.</summary>
     public static Found? Of(World world) => Looks.GetOrCreateValue(world).Now(world);
@@ -103,7 +108,7 @@ internal sealed class LandLook
         }
         return new(ripe,
             camp is not null && _around.HasGame(_own, Ownership.FirstCity, camp.Place != 0 && Storage.IsReady(_own, new(camp.Place)) ? new Entity(camp.Place) : null),
-            _own.Ours<Building>().Where(item => item.Component.Role == Role.Wood && Storage.IsReady(_own, item.Entity))
+            _own.Ours<Building>().Where(item => item.Component.Role == Role.Wood && (_own.Has<Site>(item.Entity) || Storage.IsReady(_own, item.Entity)))
                 .ToDictionary(item => item.Entity.Id, item => _trees.Of(_own, item.Component, Ownership.FirstCity, item.Entity).Logs));
     }
 }

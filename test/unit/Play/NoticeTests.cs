@@ -169,10 +169,11 @@ public sealed class NoticeTests
 
     [Theory]
     [InlineData(1_240, "12 days")]
-    [InlineData(299, "2 days")]
-    [InlineData(199, "1 day")]
+    [InlineData(299, "2.9 days")]
+    [InlineData(199, "1.9 days")]
+    [InlineData(100, "1.0 days")]
     [InlineData(99, "23 hours")]
     [InlineData(6, "1 hour")]
     [InlineData(0, "0 hours")]
-    public void The_top_bar_says_whole_days(int hundredths, string words) => Assert.Equal(words, CityWords.WholeDays(English, hundredths));
+    public void The_top_bar_and_the_notice_say_the_same_time(int hundredths, string words) => Assert.Equal(words, CityWords.HowLong(English, hundredths));
 }

@@ -9,8 +9,10 @@ using Terra.Sim.Core;
 using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
+using Terra.Sim.History;
 using Terra.Sim.Homes;
 using Terra.Sim.Knowledge;
+using Terra.Sim.Living;
 using Terra.Sim.Notices;
 using Terra.Sim.Work;
 
@@ -39,6 +41,9 @@ public sealed record WayOut(StepKind? Kind, string Help, BuildingType? Type = nu
 
     // In hundredths of a day. The notice goes away at this number.
     private const int Enough = 290;
+
+    // The smallest step of the number in the notice, in hundredths of a day.
+    private const int Matters = 10;
 
     private static WayOut? Wood(World world, Texts texts)
     {
@@ -73,7 +78,7 @@ public sealed record WayOut(StepKind? Kind, string Help, BuildingType? Type = nu
         // sites take their logs too, so the cutters must bring both. And nobody cuts a tree that is not there.
         var needed = Pantry.MissingFuel(world) + Pantry.ForSites(world);
         return camps.Sum(camp => Math.Min(Coming(world, camp), land.Logs[camp.Id])) >= needed ? new(null, texts["notice.help.cutters"])
-            : Repair(world, texts, weak, land.Logs.Values.Sum() < needed ? texts["growth.advice.trees"] : null);
+            : Repair(world, texts, weak, camps.Sum(camp => land.Logs[camp.Id]) < needed ? texts["growth.advice.trees"] : null);
     }
 
     // What the woodcutters of this place bring until the first snow, when they cut as much as a busy camp does in a usual year.
@@ -90,9 +95,18 @@ public sealed record WayOut(StepKind? Kind, string Help, BuildingType? Type = nu
         {
             return null;
         }
-        if (land.Plants is [var plants, ..])
+        var pick = land.Plants is [var plants, ..] ? new WayOut(StepKind.Look, texts["notice.help.plants"], Thing: plants.Id) : null;
+        if (pick is not null && land.FoodOf(world) * 100 >= (long)Matters * Needs.FoodPerDay * world.Ours<Needs>().Count)
         {
-            return new(StepKind.Look, texts["notice.help.plants"], Thing: plants.Id);
+            return pick;
+        }
+        var isNew = false;
+        WayOut? Next(WeakPlace weak)
+        {
+            // A place that is ready since a short time brings nothing yet, so nobody knows if the city needs another one.
+            var waits = weak.Lack == PlaceLack.More && IsNew(world, BuildingKinds.RoleOf(weak.Type));
+            isNew |= waits;
+            return waits ? null : Repair(world, texts, weak);
         }
 
         // A hunt feeds at once, in each season.
@@ -106,12 +120,12 @@ public sealed record WayOut(StepKind? Kind, string Help, BuildingType? Type = nu
         // Then what already waits for a mill or an oven, and then a place that is missing.
         foreach (var type in WeakPlace.Slow(world))
         {
-            if (Repair(world, texts, WeakPlace.Of(world, type)) is { } slow)
+            if (Next(WeakPlace.Of(world, type)) is { } slow)
             {
                 return slow;
             }
         }
-        if (hasGame && Repair(world, texts, hunt!) is { } camp)
+        if (hasGame && Next(hunt!) is { } camp)
         {
             return camp;
         }
@@ -121,7 +135,7 @@ public sealed record WayOut(StepKind? Kind, string Help, BuildingType? Type = nu
         foreach (var type in WeakPlace.Idle(world).Append(people.First(Role.Farm)))
         {
             var weak = WeakPlace.Of(world, type);
-            if ((!isLate || weak.Lack is PlaceLack.Empty or PlaceLack.Few) && Repair(world, texts, weak) is { } farm)
+            if ((!isLate || weak.Lack is PlaceLack.Empty or PlaceLack.Few) && Next(weak) is { } farm)
             {
                 return farm;
             }
@@ -130,8 +144,14 @@ public sealed record WayOut(StepKind? Kind, string Help, BuildingType? Type = nu
         // In winter, nobody leaves for a neighbor. A neighbor with closed doors gives nothing.
         var closed = Relations.ClosedTo(world, city);
         return !isWinter && Squares.Has(world, city) && SquareRows.Neighbors(world, texts).Any(neighbor => neighbor.Obstacle is null && !closed.Contains(neighbor.City))
-            ? new(StepKind.Square, texts["notice.help.deal"]) : null;
+            ? new(StepKind.Square, texts["notice.help.deal"])
+
+            // A few berries are little, but better than no answer.
+            : isNew ? new(null, texts["notice.help.new-place"]) : pick;
     }
+
+    private static bool IsNew(World world, Role role) => CityHistory.Of(world)?.Marks.Items
+        .Any(mark => mark.Kind == MarkKind.Built && BuildingKinds.RoleOf(mark.Type) == role && world.Now - mark.At < Calendar.TicksPerDay) == true;
 
     // One button for what a kind of work lacks, or null when the city cannot build the place. A place that stands still for another
     // reason than its people gets no second one. Only a field grows with nobody.

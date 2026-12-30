@@ -171,7 +171,7 @@ internal static class RuleNotices
         {
             // With hungry people, the days of food are not the news. The food can also be too far away.
             NoticeKind.LittleFood when notice.Count > 0 => texts["notice.Hungry", notice.Count],
-            NoticeKind.LittleFood => texts[notice.Key, CityWords.Days(texts, Pantry.FoodDays(world))],
+            NoticeKind.LittleFood => texts[notice.Key, CityWords.HowLong(texts, Pantry.FoodDays(world))],
             NoticeKind.StoreFar when HasNoStore(world, notice) => texts[notice.Count == 1 ? "notice.StoreFar.no-way.one" : "notice.StoreFar.no-way", notice.Count],
             NoticeKind.StoreRunsOut => $"{texts[notice.Count == 1 ? $"{notice.Key}.one" : notice.Key, notice.Count, CityWords.Days(texts, NearStore.FoodDays(world, new(notice.Place)))]}. {texts[WhyNoFood(world, new(notice.Place))]}",
             NoticeKind.Freezing when LacksLogs(world) && MissingLogs(world) is { } fuel =>
@@ -252,7 +252,7 @@ internal static class RuleNotices
         var key = notice is { Kind: NoticeKind.LittleFood, Count: > 0 } ? "short.Hungry" : $"short.{notice.Kind}";
         return notice.Kind switch
         {
-            NoticeKind.LittleFood when notice.Count == 0 => texts[key, CityWords.Days(texts, Pantry.FoodDays(world))],
+            NoticeKind.LittleFood when notice.Count == 0 => texts[key, CityWords.HowLong(texts, Pantry.FoodDays(world))],
             NoticeKind.NewStage => texts[$"short.NewStage.{Culture.PeopleOf(world).Stages[notice.Count].Name}"],
             NoticeKind.Learned or NoticeKind.NewIdea or NoticeKind.Forgotten or NoticeKind.KnowledgeFades => texts[key, KnowledgeWords.Name(texts, notice.Piece)],
             NoticeKind.StoreFar when HasNoStore(world, notice) => texts[notice.Count == 1 ? "short.StoreFar.no-way.one" : "short.StoreFar.no-way", notice.Count],
