@@ -75,7 +75,7 @@ Each row has the same form: the word, how many of how many ("2 of 4"), a tile fo
 A city with coins shows it in the panel of each place with work (`PayLine`), in one line: the coin, "Pays 7 coins for 2 logs", and "Paid yesterday: 14" at the right end. A place that sells has its own count of the day below it.
 
 - **A click opens the numbers of this place:** one for the product, one to bring a load, and the two steps "Each thing" and "The day".
-- **The pin means that the player chose the numbers here.** "Usual pay", or a right click on the line, gives the common number back.
+- **The pin means that the player chose the numbers here.** "General pay", or a right click on the line, gives the common number back.
 - **The page of the chest has one number for each work that the city has** (`PayNumbers` makes both). The number to bring is there only for stores and sites.
 - **Say the coins for a load or a batch,** and never for one loaf, because one loaf is worth less than one coin.
 - **Who earns little says why** (`LowPay`): in the panel of the person, in the panel of the place, and on the page of the chest. It names a cause and a way out.

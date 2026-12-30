@@ -14,7 +14,7 @@ public static class CleanName
         var text = new StringBuilder();
         foreach (var rune in (name ?? "").EnumerateRunes())
         {
-            var isGood = Rune.IsLetterOrDigit(rune) || Rune.GetUnicodeCategory(rune) == UnicodeCategory.NonSpacingMark || "-_'.".Contains((char)Math.Min(rune.Value, char.MaxValue));
+            var isGood = Rune.IsLetterOrDigit(rune) || Rune.GetUnicodeCategory(rune) is UnicodeCategory.NonSpacingMark or UnicodeCategory.SpacingCombiningMark || "-_'’.".Contains((char)Math.Min(rune.Value, char.MaxValue));
             text.Append(isGood ? rune.ToString() : " ");
         }
         var words = string.Join(' ', text.ToString().Split(' ', StringSplitOptions.RemoveEmptyEntries));

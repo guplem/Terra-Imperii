@@ -1,11 +1,11 @@
 // The Spanish texts of the page. Each key is a data-t, data-alt or data-label of index.html, or a text of page.js.
 window.spanish = {
-  "page.title": "Terra Imperii: una ciudad romana en calma y llena de vida",
+  "page.title": "Terra Imperii: construye con calma un imperio romano lleno de vida",
   "page.about":
-    "Construye una ciudad romana en calma, donde cada habitante tiene nombre y vida propia. Un juego gratis para Windows, macOS y Linux.",
+    "Un juego tranquilo de construir ciudades en la época romana, donde cada habitante tiene nombre y vida propia. Gratis para Windows, macOS y Linux.",
   soon: "Próximamente",
   skip: "Ir a la instalación",
-  promise: "Construye una ciudad romana en calma, donde cada habitante tiene nombre y vida propia.",
+  promise: "Construye con calma un imperio romano donde cada habitante tiene nombre y vida propia.",
   install: "Instalar gratis",
   watch: "Ver el tráiler",
   systems: "Para Windows, macOS y Linux. Sin cuenta y sin anuncios.",
@@ -32,7 +32,7 @@ window.spanish = {
     "Niebla por la mañana, lámparas al anochecer, nieve en invierno. Cada estación cambia la tierra y el trabajo.",
   "together.title": "Jugad juntos",
   "together.text":
-    "Abre tu imperio a la red de casa y pueden entrar hasta tres amigos. Lo construís entre todos y cuidáis de las mismas personas.",
+    "Abre tu partida a la red de casa y pueden entrar hasta tres amigos. Construís entre todos y cuidáis de las mismas personas.",
   "land.title": "La tierra te da lo que necesitas",
   "land.text":
     "Fruta, animales salvajes, madera, piedra y agua: cada lugar es rico en algo. Mira bien antes de elegir dónde construir.",

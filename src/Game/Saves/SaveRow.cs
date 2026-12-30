@@ -25,9 +25,10 @@ internal sealed partial class SaveRow : HBoxContainer
         AddChild(row);
         var title = save.Header is { } header ? SaveWords.Name(header) : Path.GetFileName(save.Path);
         var words = Style.Column(3, Style.Text(title, Style.Part, Style.Ink, true));
-        if (save.Header is { } about && save.Problem is null)
+        if (save.Header is { } about)
         {
-            words.AddChild(Style.Text($"{SaveWords.When(about)} · {SaveWords.About(texts, about)}", Style.Body));
+            var when = SaveWords.When(about);
+            words.AddChild(Style.Text(save.Problem is null ? $"{when} · {SaveWords.About(texts, about)}" : when, Style.Body));
         }
         if (save.Problem is { } problem)
         {

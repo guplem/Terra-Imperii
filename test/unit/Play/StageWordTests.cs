@@ -121,7 +121,7 @@ public sealed class StageWordTests
         var town = Hamlet();
         KnowledgeRules.Change(town.World, 0, known => known.With(new Learning(Piece.Sickle, Learning.Full, Way.Practice, 0, null, Holders.None)));
         string Who() => KnowledgeWords.Page(town.World, English).Single(card => card.Piece == Piece.Sickle).Who!.Text;
-        Assert.Equal("Nobody alive knows this. It takes a year until all forget it. You can build a school in the stage Town", Who());
+        Assert.Equal("Nobody alive knows this. It is lost one year after the last person who knew it is gone. You can build a school in the stage Town", Who());
         StageRules.Open(town.World, Town);
         Assert.Equal("Nobody alive knows this. There is still time: a school saves it", Who());
     }

@@ -22,7 +22,7 @@ Terra Imperii is a city builder with the controls of a real-time strategy (RTS) 
 
 - The player leads an imperium, like the name of the game, and not a city. Few texts on the screen say "city". [P] (#576)
 - A new game has the name of the imperium. [P] The page of a new game proposes a Latin one, such as "Imperium Aurelium", and the player can write another. The curtain, the saves, the charts and the achievements show it. [A] (#576)
-- "Imperium" and "imperio" name the whole: a new game, playing together, the achievements and the page of the charts. Most sentences need no such word: they speak of "your people", of "you", or only of the thing. A neighbor has its name, or it is "the neighbor". [A] (#576)
+- "Imperium" and "imperio" name the whole: a new game, the achievements and the page of the charts. Playing together speaks of a "game" ("partida"), because the player opens, joins and closes a game, and only its help says that all lead one imperium. Most sentences need no such word: they speak of "your people", of "you", or only of the thing. A neighbor has its name, or it is "the neighbor". [A] (#576)
 - "City" and "ciudad" stay for the third stage and for a real place, such as the achievement "A city of brick". `ImperiumWordTests` has the short list of these texts. "City builder" stays as the kind of game, on the web page too, because players search for it. [A] (#576)
 - In this file and in the code, a city is the people of one player or of one neighbor with all that they have. A person who plays never reads this meaning. [A]
 
@@ -578,7 +578,7 @@ The person wants to explore this part. [P] The coins came with #408, #353, #354 
 - The curtain never waits for the player to read. [A]
 - The last city lives behind the start menu, and "Continue" enters it with no break. [P] Behind the menu, nobody gets hungry, no goods change and no time passes. People still walk and work there in the picture. Only the game moves this camera. After "Continue", it flies to the place that the player left, and the player can take it at once. [A] (#334, #302)
 - "Surprise me" can choose a civilization. It appears when there are two or more. [A]
-- Friends who play together begin a new city on the same page. [A]
+- Friends who play together begin a new game on the same page. [A]
 
 ## Look
 
@@ -642,7 +642,7 @@ The person wants to explore this part. [P] The coins came with #408, #353, #354 
 - The speed is always normal in multiplayer. [P]
 - First step: two to four players lead one imperium together, and all give orders to the same people. A city for each player comes later. [A]
 - When two players want the same citizen, the first one leads that citizen. Nobody else can move the citizen until the citizen is free. [A]
-- Only the host saves the game. When the host leaves, the imperium closes for all. [A]
+- Only the host saves the game. When the host leaves, the game closes for all. [A]
 - When a computer is late, the others wait and read its name. After one minute, the others go on without it. [A]
 - A player has a Roman name first and can change it. The game never sends the name of the computer account. [A]
 

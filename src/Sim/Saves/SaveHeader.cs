@@ -68,8 +68,8 @@ public sealed record SaveHeader
     /// <summary>The speed of the time, or 0 for a pause.</summary>
     public int Speed { get; init; }
 
-    /// <summary>The most letters of the name of an imperium.</summary>
-    public const int LongestName = 28;
+    /// <summary>The most letters of the name of an imperium. The title of the page of the charts has no room for more.</summary>
+    public const int LongestName = 24;
 
     /// <summary>A number after this one is not real: as a time, it is the year 5138.</summary>
     internal const long Latest = 100_000_000_000;
