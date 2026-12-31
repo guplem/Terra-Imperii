@@ -60,6 +60,9 @@ internal sealed class Player(bool isGood)
     /// <summary>The good player builds the workplaces of the comforts. Without them, families can only save.</summary>
     public static bool HasComforts { get; set; } = true;
 
+    /// <summary>Without one, the city learns only from its work.</summary>
+    public bool HasSchool { get; init; } = true;
+
     private bool _hasPay;
     private readonly Woods _woods = new(new Ways());
     private readonly HashSet<BuildingType> _impossible = [];
@@ -188,7 +191,7 @@ internal sealed class Player(bool isGood)
             (BuildingType.Weaver, Coins > 0 && HasComforts && CoinRules.Pays(world) && Has(BuildingType.Weaver) == 0),
             (BuildingType.HuntersCamp, Coins > 0 && HasComforts && CoinRules.Pays(world) && Has(BuildingType.HuntersCamp) == 0),
             (BuildingType.Market, FollowsGoals ? Has(BuildingType.Store) > 0 && Has(BuildingType.Market) == 0 : Coins > 0 ? Has(BuildingType.Market) < (people + 20) / 45 : people > 40 && Has(BuildingType.Market) == 0),
-            (BuildingType.School, people > 25 && Has(BuildingType.School) == 0),
+            (BuildingType.School, HasSchool && people > 25 && Has(BuildingType.School) == 0),
             (BuildingType.BlockQuarry, people > 45 && Has(BuildingType.BlockQuarry) == 0),
             (BuildingType.Temple, people > 45 && Has(BuildingType.Temple) == 0),
             (Best(BuildingType.BrickHouse, hasBeams ? BuildingType.TimberHouse : BuildingType.Hut), beds < Math.Min(MostPeople, people + 5)),
