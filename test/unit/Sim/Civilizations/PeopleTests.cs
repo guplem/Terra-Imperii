@@ -29,7 +29,7 @@ public sealed class PeopleTests
         _ = MaizePeople.Kind;
         var people = PeopleKinds.Of(civilization);
 
-        // The first village, the first hints and the mayor use these. A people without one of them needs a new rule.
+        // The first village and the mayor use these. A people without one of them needs a new rule.
         Assert.All(
             (Role[])[Role.Home, Role.Store, Role.Wood, Role.Stone, Role.Farm, Role.Water, Role.Road],
             role => Assert.True(people.All(role).Count > 0, $"{role}"));

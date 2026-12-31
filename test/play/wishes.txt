@@ -8,7 +8,8 @@ expect wish:1
 click part:WishShow
 wait 1.5
 expect mode:Placing
-expect stage:1
+# The menu shows the stage of this building. The first wish of this town is one of the village.
+expect stage:0
 key Esc
 click part:WishOthers
 expect wish:0

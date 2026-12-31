@@ -1836,7 +1836,7 @@
   "tutorial.Build.title": "Construir",
   "tutorial.Build": "Abre Construir ([Build]), elige un edificio y haz clic donde quepa.",
   "tutorial.Pause.title": "Parar el tiempo",
-  "tutorial.Pause": "[Pause] para el tiempo. Mientras, puedes mirar y dar órdenes.",
+  "tutorial.Pause": "Pulsa [Pause] para parar el tiempo. Mientras, puedes mirar y dar órdenes.",
   "tutorial.Work.title": "Dar trabajo",
   "tutorial.Work": "Elige a una persona y haz clic derecho en un edificio con trabajo. Trabajará ahí hasta que pulses «Soltar».",
   "tutorial.Release.title": "Soltar",
