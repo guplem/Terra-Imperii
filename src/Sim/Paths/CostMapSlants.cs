@@ -34,6 +34,17 @@ internal sealed partial class CostMap
 
     public bool IsSoft(int cell) => HasSlants && (_marks[cell] & Soft) != 0;
 
+    // A building closes this cell, and its ground is good.
+    private bool IsRoom(int cell) => _cost[cell] == 0 && _land[cell] > 0 && (_exits.ContainsKey(cell) || IsSoft(cell));
+
+    /// <summary>
+    /// A body that the player leads can go from one cell to a cell beside it, when one of them is in a building. Else it is
+    /// null.
+    /// </summary>
+    public bool? LetsLed(int from, int to, bool swims) => IsRoom(to) ? Joins(_cost[from], _cost[to], from, to)
+        : IsRoom(from) ? Joins(_cost[from], _cost[to], from, to) && (_cost[to] > 0 || (swims && IsDeep(to)))
+        : null;
+
     /// <summary>The open cell that is nearest to a closed one, or the cell itself when there is none.</summary>
     public int NearestOpen(int cell) => Nearest(cell, At(cell).Center);
 

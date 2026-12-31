@@ -40,6 +40,15 @@ public sealed partial class Ways
     }
 
     /// <summary>
+    /// The same for a body that the player leads: the cells of a building are open. Ask its solid parts too.
+    /// </summary>
+    internal bool IsOpenToLed(World world, Cell from, Cell to, bool swims)
+    {
+        Refresh(world);
+        return _map.LetsLed(_map.Index(from), _map.Index(to), swims) ?? IsOpen(world, from, to, swims);
+    }
+
+    /// <summary>
     /// The same as <see cref="CanReach"/>, also for somebody who stands in a cell that a slanted wall cuts. The walk ends
     /// beside that cell.
     /// </summary>
