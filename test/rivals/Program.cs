@@ -77,6 +77,10 @@ int AgainstRobot()
     Story[] all = [.. Match.PlayRobot(lands, mayor, years, Choices()).Select(game => game.Cities[0])];
     Console.WriteLine($"{mayor.Name} and a robot that plays like a person, each in the place of the player on {all.Length / 2} lands (from {lands[0]}) for {years} years.\n");
     Console.WriteLine(Table.Of([(mayor.Name, [.. all.Where(city => city.Mayor == mayor.Name)]), (Match.Robot, [.. all.Where(city => city.Mayor == Match.Robot)])]));
+    foreach (var leader in all.GroupBy(city => city.Mayor))
+    {
+        Console.WriteLine(TownTable.Of(leader.Key, [.. leader]));
+    }
     return 0;
 }
 
