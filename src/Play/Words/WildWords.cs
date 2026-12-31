@@ -34,7 +34,7 @@ public static class WildWords
         }
         return wild.Kind.Comes == Regrowth.EachYear
             ? texts[$"wild.back.{Clock.SeasonOf(next)}"]
-            : next - world.Now < Calendar.TicksPerDay / 4 ? texts["wild.back.soon"] : texts["wild.back.day", CityWords.Days(texts, (int)((next - world.Now) * 100 / Calendar.TicksPerDay))];
+            : next - world.Now < Calendar.TicksPerDay / 4 ? texts["wild.back.soon"] : texts["wild.back.day", CityWords.HowLong(texts, (int)((next - world.Now) * 100 / Calendar.TicksPerDay))];
     }
 
     /// <summary>The people of this camp find nothing on their ways now.</summary>

@@ -100,7 +100,7 @@ public sealed class GatherWordTests
         Assert.Equal("It has berries again next summer.", WildWords.State(World, English, bush.Id));
         Assert.StartsWith("Dry enough", WildWords.State(World, English, grass.Id), StringComparison.Ordinal);
         World.Set(grass, World.Get<Wild>(grass)! with { Left = 0, Picked = 0 });
-        Assert.StartsWith("It grows again. That takes ", WildWords.State(World, English, grass.Id), StringComparison.Ordinal);
+        Assert.Matches("^It grows again. That takes [0-9.]+ (days|hours)[.]$", WildWords.State(World, English, grass.Id));
         _town.WaitUntil(Season - 100);
         Assert.Equal("It is soon high enough again.", WildWords.State(World, English, grass.Id));
         Assert.Equal("", WildWords.State(World, English, 999));
