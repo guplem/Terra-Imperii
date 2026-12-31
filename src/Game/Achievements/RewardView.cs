@@ -77,7 +77,7 @@ internal sealed partial class RewardView(PlayState play, Rewards rewards, PauseM
         {
             // The rest of its time comes after the page.
             _plate.IsOpen = !isReading;
-            _here?.IsOpen = !isReading;
+            Point(!isReading);
             if (isReading)
             {
                 _life?.Pause();
@@ -162,7 +162,8 @@ internal sealed partial class RewardView(PlayState play, Rewards rewards, PauseM
         plate.Position = new((plate.GetViewportRect().Size.X - plate.Size.X) / 2, Mathf.Max(Top, TopBar.End + 44));
 
         // One time, a small plate below its button says where all of them are.
-        var here = _here = play.Mode != Mode.Leading && Lesson.Take("achievements", 1) ? Point(texts["achievements.here"]) : null;
+        var here = _here = play.Mode != Mode.Leading && Lesson.Take("achievements", 1) ? BelowTheButton(texts["achievements.here"]) : null;
+        Point(true);
 
         plate.Visible = false;
         plate.IsOpen = true;
@@ -175,7 +176,7 @@ internal sealed partial class RewardView(PlayState play, Rewards rewards, PauseM
             // It goes more slowly than it hides from a page, because nobody asked for it.
             plate.Slowness = LeaveSlowness;
             plate.IsOpen = false;
-            here?.IsOpen = false;
+            Point(false);
             (_plate, _here, _life) = (null, null, null);
         }));
         tween.TweenInterval(1);
@@ -186,7 +187,13 @@ internal sealed partial class RewardView(PlayState play, Rewards rewards, PauseM
         }));
     }
 
-    private MarblePlate Point(string text)
+    private void Point(bool isOn)
+    {
+        _here?.IsOpen = isOn;
+        play.Pointing = isOn && _here is not null ? _here.GetRect() : default;
+    }
+
+    private MarblePlate BelowTheButton(string text)
     {
         var plate = Style.Quiet(new MarblePlate(6) { Name = "AchievementsHere" });
         plate.AddChild(Style.Row(Style.Tight, new Glyph(Sign.Less, 14, Style.TerracottaDark), Style.Text(text, Style.Body)));
@@ -194,7 +201,6 @@ internal sealed partial class RewardView(PlayState play, Rewards rewards, PauseM
         plate.ResetSize();
         plate.Position = new(Mathf.Clamp(TopBar.Laurel - (plate.Size.X / 2), 0, plate.GetViewportRect().Size.X - plate.Size.X), TopBar.End + 6);
         plate.Visible = false;
-        plate.IsOpen = true;
         return plate;
     }
 }

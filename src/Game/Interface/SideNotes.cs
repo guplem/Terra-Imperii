@@ -233,7 +233,8 @@ internal sealed partial class SideNotes : Control
             .Where(notice => !(hasWoodGoal && notice.Severity == Severity.Info && notice.Key == "notice.LittleFuel"))];
         _play.Notices = _play.NoticeRows.All;
         _notices.Show(all, new(Size.X - Side - Around - pageEnd, Size.Y - Top - CornerHigh));
-        _notices.Position = new(Size.X - _notices.Size.X - Side, Top);
+        var (left, pointing) = (Size.X - _notices.Size.X - Side, _play.Pointing);
+        _notices.Position = new(left, pointing.End.X > left ? Mathf.Max(Top, pointing.End.Y + Around) : Top);
     }
 
     // A face, a flag or a house says more than a sign.

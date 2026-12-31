@@ -1,3 +1,4 @@
+using Godot;
 using Terra.Play.Asks;
 using Terra.Play.Goods;
 using Terra.Play.History;
@@ -22,6 +23,9 @@ internal sealed partial class PlayState
 
     /// <summary>The page of the achievements is on the screen.</summary>
     public bool IsAchievementsOpen { get; private set; }
+
+    /// <summary>The words that point at the button of the achievements, or nothing. The notices make room for them.</summary>
+    public Rect2 Pointing { get; set; }
 
     /// <summary>Opens or closes the page of the achievements. The time goes on.</summary>
     public void ToggleAchievements()
