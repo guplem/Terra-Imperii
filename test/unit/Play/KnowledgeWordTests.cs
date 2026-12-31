@@ -31,11 +31,11 @@ public sealed class KnowledgeWordTests
         var baker = _town.Settler(30, 30);
         _town.Run(1);
         _town.Order(new Study(Piece.Arch));
-        Know(new Learning(Piece.Mortar, Learning.Full, Way.Practice, 5, new(baker.Id, 0, 0), new([baker.Id])), new Learning(Piece.DomeOven, Learning.Full / 4, Way.Idea, -1, null, Holders.None));
+        Know(new Learning(Piece.Mortar, Learning.Full, Way.Practice, 2 * Calendar.TicksPerYear, new(baker.Id, 0, 0)), new Learning(Piece.DomeOven, Learning.Full / 4, Way.Idea, -1, null));
         _town.Run(1);
         var (known, near, far) = (Card(Piece.Mortar), Card(Piece.DomeOven), Card(Piece.Arch));
         Assert.Equal((Nearness.Known, Nearness.Near, Nearness.Far), (known.Nearness, near.Nearness, far.Nearness));
-        Assert.Equal($"{PersonWords.Name(_town.World, English, baker.Id)} found it at work", known.Story);
+        Assert.Equal($"Year 3: {PersonWords.Name(_town.World, English, baker.Id)} found it at work", known.Story);
         Assert.Equal((0.25f, "Each batch gives 9 loaves, not 8"), (near.Share, near.Gives));
         Assert.Equal(["Wedges for stone"], far.Needs);
         Assert.True(far.IsWish);
@@ -51,7 +51,7 @@ public sealed class KnowledgeWordTests
     public void The_locked_card_and_the_page_say_which_work_brings_a_piece_and_how_far_it_is()
     {
         _town.Run(1);
-        Know(new Learning(Piece.Carpentry, Learning.Full * 2 / 5, Way.Practice, -1, null, Holders.None));
+        Know(new Learning(Piece.Carpentry, Learning.Full * 2 / 5, Way.Practice, -1, null));
         const string Work = "Your people learn this by cutting wood: 40%";
         Assert.Equal(Work, Card(Piece.Carpentry).AtWork);
         Assert.Equal($"{Work}\nClick: see all ways to learn it", Terra.Play.Build.BuildingCards.Of(_town.World, English, BuildingType.TimberHouse).Note);
@@ -69,7 +69,7 @@ public sealed class KnowledgeWordTests
     public void The_gain_of_a_second_piece_counts_from_the_first_one()
     {
         _town.Run(1);
-        Know(new Learning(Piece.SeedRows, Learning.Full, Way.School, 0, null, Holders.None));
+        Know(new Learning(Piece.SeedRows, Learning.Full, Way.School, 0, null));
         Assert.Equal("In ten minutes of work, a person sows 250 plots, not 200", Card(Piece.SeedRows).Gives);
         Assert.Equal("In ten minutes of work, a person sows 300 plots, not 250", Card(Piece.Plough).Gives);
         Assert.Equal("In ten minutes of work, a full school gives 12 lessons, not 10", Card(Piece.Writing).Gives);
@@ -101,7 +101,7 @@ public sealed class KnowledgeWordTests
         Assert.Equal("Not known yet: fired bricks", KnowledgeWords.Missing(_town.World, English, BuildingType.BrickHouse));
         Assert.Equal("First: Lime mortar and wedges for stone.", KnowledgeWords.First(English, Card(Piece.Arch)));
         Assert.Null(KnowledgeWords.First(English, Card(Piece.Mortar)));
-        Know(new Learning(Piece.Bricks, Learning.Full / 2, Way.School, -1, null, Holders.None));
+        Know(new Learning(Piece.Bricks, Learning.Full / 2, Way.School, -1, null));
         Assert.Equal(
             ["School: 6 lessons, with 6 logs and 6 loaves.", "Practice: Building. It counts after the first step.", "Deals: 12 loads of goods with a neighbor who knows it. The carriers teach one thing at a time."],
             Card(Piece.Bricks).Ways);
@@ -116,17 +116,12 @@ public sealed class KnowledgeWordTests
         var other = _town.Settler(31, 30);
         _town.Run(1);
         var name = PersonWords.Name(_town.World, English, baker.Id);
-        Discovery.Add(_town.World, 0, Piece.DomeOven, Learning.Full, Way.Idea, baker, () => [baker.Id]);
+        Discovery.Add(_town.World, 0, Piece.DomeOven, Learning.Full, Way.Idea, baker);
         _town.World.Destroy(baker);
         Assert.Equal([$"New knowledge: The dome oven. It was an idea of {name}. Each batch gives 9 loaves, not 8"], News(NoticeKind.Learned));
         Assert.False(CityWords.Notices(_town.World, English).Single(notice => notice.Key == "notice.Learned").HasPlace);
-        Discovery.Add(_town.World, 0, Piece.Wedges, Learning.Full, Way.Trade, other, () => [other.Id]);
+        Discovery.Add(_town.World, 0, Piece.Wedges, Learning.Full, Way.Trade, other);
         Assert.Equal(2, News(NoticeKind.Learned).Length);
-        _town.Run(100);
-        Assert.Contains("Nobody alive knows this: The dome oven", News(NoticeKind.KnowledgeFades)[0]);
-        Assert.EndsWith("Also in danger: 1 more", News(NoticeKind.KnowledgeFades)[0]);
-        _town.Building(BuildingType.School, 20, 20);
-        Assert.Empty(News(NoticeKind.KnowledgeFades));
     }
 
     [Fact]
@@ -143,7 +138,7 @@ public sealed class KnowledgeWordTests
             {
                 all.AddRange([card.Name, card.Gives, .. card.Ways, .. card.Needs]);
             }
-            foreach (var kind in (NoticeKind[])[NoticeKind.Learned, NoticeKind.NewIdea, NoticeKind.Forgotten, NoticeKind.KnowledgeFades])
+            foreach (var kind in (NoticeKind[])[NoticeKind.Learned, NoticeKind.NewIdea])
             {
                 foreach (var count in (int[])[1, 3])
                 {
@@ -155,26 +150,40 @@ public sealed class KnowledgeWordTests
         Assert.Equal("1 log and 1 loaf → 1 lesson", BuildingWords.Recipe(_town.World, English, BuildingKinds.Of(BuildingType.School, Civilization.Rome)));
     }
 
+    // The imperium holds the knowledge, so a death takes nothing away, and no page or notice may warn of it.
     [Fact]
-    public void The_page_says_who_knows_a_piece_and_warns_before_it_is_lost()
+    public void A_known_piece_reads_the_same_when_nobody_of_its_time_lives()
     {
-        var people = Enumerable.Range(0, 5).Select(i => _town.Settler(30 + i, 30)).ToArray();
+        var old = _town.Settler(30, 30);
         _town.Run(1);
-        PieceHolders With(int count)
-        {
-            Know(new Learning(Piece.Writing, Learning.Full, Way.Trade, 0, null, new(people.Take(count).Select(person => person.Id))));
-            return Card(Piece.Writing).Who!;
-        }
-        string Name(int number) => PersonWords.Name(_town.World, English, people[number].Id);
-        Assert.Null(Card(Piece.Writing).Who);
-        Assert.Equal((false, $"Known by {Name(0)}, {Name(1)}, {Name(2)} and 2 more"), (With(5).IsInDanger, With(5).Text));
-        Assert.Equal((false, $"Known by {Name(0)} and {Name(1)}"), (With(2).IsInDanger, With(2).Text));
-        Assert.Equal([people[0].Id, people[1].Id], With(2).People);
-        Assert.Equal((true, $"Only {Name(0)} knows this. Build a school, so that nobody forgets it"), (With(1).IsInDanger, With(1).Text));
-        Assert.Equal((true, "Nobody alive knows this. There is still time: a school saves it"), (With(0).IsInDanger, With(0).Text));
-        _town.Building(BuildingType.School, 20, 20);
-        Assert.Equal((false, "Nobody alive knows this, but the school or the building itself keeps it"), (With(0).IsInDanger, With(0).Text));
-        Assert.Equal((false, $"Known by {Name(0)}"), (With(1).IsInDanger, With(1).Text));
+        Discovery.Add(_town.World, 0, Piece.Weights, Learning.Full, Way.School, old);
+        var before = Card(Piece.Weights);
+        Assert.Equal((Nearness.Known, $"Year 1: {PersonWords.Name(_town.World, English, old.Id)} taught it in the school"), (before.Nearness, before.Story));
+        _town.World.Destroy(old);
+        _town.Settler(31, 30);
+        _town.Run(100);
+        Assert.Equal((before.Nearness, before.Story), (Card(Piece.Weights).Nearness, Card(Piece.Weights).Story));
+        Assert.DoesNotContain(CityWords.AllNotices(_town.World, English), notice => notice.Piece != Piece.None && notice.Key != "notice.Learned");
+
+        // Nobody saw the day of what the people always knew.
+        KnowledgeRules.Teach(_town.World, [Piece.Mortar]);
+        Assert.Equal("Your people have known it for a long time", Card(Piece.Mortar).Story);
+
+        // Some old saves lost the day of a lesson, and a teacher of another people has no name here.
+        Know(new Learning(Piece.Wedges, Learning.Full, Way.Lesson, -1, null));
+        Assert.Equal("Somebody came from a neighbor and taught it", Card(Piece.Wedges).Story);
+    }
+
+    [Theory]
+    [InlineData("en", @"\b(forg[eo]t|lost\b|nobody alive|remember)")]
+    [InlineData("es", @"\b(olvid|perd|pierd|nadie vivo|recuerd)")]
+    public void No_text_about_knowledge_speaks_of_forgetting(string language, string words)
+    {
+        var texts = Texts.Load(language);
+        string[] topics = ["knowledge.", "way.", "piece.", "gain.", "state.school", "brief.school", "brief.knowledge", "about.School", "goal.School", "notice.Learned", "notice.NewIdea", "deal.help.Knowledge"];
+        var about = texts.Keys.Where(key => topics.Any(topic => key.StartsWith(topic, StringComparison.Ordinal))).ToArray();
+        Assert.True(about.Length > 80, $"{about.Length}");
+        Assert.All(about, key => Assert.DoesNotMatch($"(?i){words}", texts[key]));
     }
 
     [Fact]
@@ -211,11 +220,11 @@ public sealed class KnowledgeWordTests
         _town.World.Destroy(store);
         _town.World.Set(school, Stock.Empty);
         _town.World.Set(_town.Settler(31, 30), new Sim.Work.Job(school.Id, true));
-        Know(new Learning(Piece.Mortar, Learning.Full - 1, Way.School, -1, null, Holders.None));
+        Know(new Learning(Piece.Mortar, Learning.Full - 1, Way.School, -1, null));
         Assert.Equal((Level.Good, "Homes need bread first", "The school teaches: Lime mortar. One lesson is left. The homes need the bread first. Another farm or oven helps."), (Sheet().Now.Level, Sheet().Now.Words, Sheet().Now.More));
-        Know([.. PieceKinds.All.Select(kind => new Learning(kind.Piece, Learning.Full, Way.Old, 0, null, Holders.None))]);
+        Know([.. PieceKinds.All.Select(kind => new Learning(kind.Piece, Learning.Full, Way.Old, 0, null))]);
         Assert.All(Sheet().Cards, card => Assert.Equal((Nearness.Known, 0), (card.Nearness, card.Price.Lessons)));
-        Assert.Equal((25, "Your people know all that is near. The school keeps it."), (Sheet().Cards.Count, Sheet().Now.More));
+        Assert.Equal((25, "Your people know all that is near."), (Sheet().Cards.Count, Sheet().Now.More));
     }
 
     [Fact]
@@ -224,12 +233,8 @@ public sealed class KnowledgeWordTests
         var person = _town.Settler(30, 30);
         _town.Run(1);
         Piece Of(NoticeKind kind) => CityWords.AllNotices(_town.World, English).Single(notice => notice.Key == $"notice.{kind}").Piece;
-        Discovery.Add(_town.World, 0, Piece.Wedges, Learning.Full, Way.Practice, person, () => [person.Id]);
+        Discovery.Add(_town.World, 0, Piece.Wedges, Learning.Full, Way.Practice, person);
         Assert.Equal(Piece.Wedges, Of(NoticeKind.Learned));
-        _town.Run(100);
-        Assert.Equal(Piece.Wedges, Of(NoticeKind.KnowledgeFades));
-        Sim.Notices.News.Report(_town.World, NoticeKind.Forgotten, Sim.Notices.Severity.Warning, new(0, 0), piece: Piece.Herbs);
-        Assert.Equal(Piece.Herbs, Of(NoticeKind.Forgotten));
         Sim.Notices.News.Report(_town.World, NoticeKind.NewIdea, Sim.Notices.Severity.Info, new(0, 0), person.Id, piece: Piece.DomeOven);
         Assert.Equal(Piece.DomeOven, Of(NoticeKind.NewIdea));
         Assert.Contains($"{PersonWords.Name(_town.World, English, person.Id)} had a good idea at work. Closer now: The dome oven", CityWords.AllNotices(_town.World, English).Select(notice => notice.Text));
@@ -351,7 +356,7 @@ public sealed class KnowledgeWordTests
         _town.World.Set(_town.Settler(30, 30), new Sim.Work.Job(school.Id, true));
         _town.Run(1);
         Assert.Equal("The homes need the bread first", BuildingWords.State(_town.World, English, school.Id));
-        Know([.. PieceKinds.All.Select(kind => new Learning(kind.Piece, Learning.Full, Way.Old, 0, null, Holders.None))]);
+        Know([.. PieceKinds.All.Select(kind => new Learning(kind.Piece, Learning.Full, Way.Old, 0, null))]);
         Assert.StartsWith("Your people know all that is near", BuildingWords.State(_town.World, English, school.Id));
     }
 }

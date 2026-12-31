@@ -53,6 +53,11 @@ public static class DealWords
     public static string? Cost(World world, Texts texts, DealDraft draft) =>
         draft.IsPresent || !(draft.Has(DealKind.Peace) || draft.Gives.Items.Count > 0) ? null : Cost(world, texts, draft.Has(DealKind.Peace));
 
+    /// <summary>A lesson costs no knowledge, and the player must read it before the deal. It is nothing when we teach nothing.</summary>
+    /// <param name="texts">The words.</param>
+    /// <param name="ours">What we give.</param>
+    public static string Keeps(Texts texts, DealParts ours) => ours.Find(DealKind.Knowledge) is null ? "" : texts["deal.keeps"];
+
     /// <summary>Why they said no, in some words: "they want more for their stone".</summary>
     public static string Why(Texts texts, Objection why, DealParts gets, DealPart? about = null) => why switch
     {
@@ -105,8 +110,9 @@ public static class DealWords
         DealKind.Land => texts[$"deal.help.Land.{Way(world, part, giver)}"],
         // The lesson counts only from the day of its stage, and the player must know it before the deal.
         DealKind.Knowledge when giver != Ownership.FirstCity && Sleepers.IsHidden(world, Ownership.FirstCity, part.Piece) =>
-            $"{texts["deal.help.Knowledge.later", StageWords.Name(world, texts, Sleepers.StageOf(world, Ownership.FirstCity, part.Piece))]} {KnowledgeWords.Gives(world, texts, PieceKinds.Of(part.Piece))}. {texts["deal.help.Knowledge"]}",
-        DealKind.Knowledge when giver != Ownership.FirstCity => $"{KnowledgeWords.Gives(world, texts, PieceKinds.Of(part.Piece))}. {texts["deal.help.Knowledge"]}",
+            $"{texts["deal.help.Knowledge.later", StageWords.Name(world, texts, Sleepers.StageOf(world, Ownership.FirstCity, part.Piece))]} {KnowledgeWords.Gives(world, texts, PieceKinds.Of(part.Piece))}. {texts["deal.help.Knowledge.theirs"]}",
+        DealKind.Knowledge when giver != Ownership.FirstCity => $"{KnowledgeWords.Gives(world, texts, PieceKinds.Of(part.Piece))}. {texts["deal.help.Knowledge.theirs"]}",
+        DealKind.Knowledge => texts["deal.help.Knowledge.ours"],
         DealKind.View => texts[$"deal.help.View.{Side(giver)}"],
         _ => texts[$"deal.help.{part.Kind}"],
     };

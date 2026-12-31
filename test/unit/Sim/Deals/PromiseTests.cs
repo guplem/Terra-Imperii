@@ -190,15 +190,39 @@ public sealed class PromiseTests
         AssertKept(town);
     }
 
+    // The school was faster than the teacher. The word is kept, and the story of the piece stays true.
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void A_city_that_forgot_the_lesson_breaks_the_deal(bool isOurs)
+    public void A_teacher_who_comes_too_late_changes_nothing(bool isOurs)
+    {
+        var town = Scholars(isOurs);
+        var taker = town.Side(!isOurs);
+        town.Agree(town.Side(isOurs), [DealPart.Teach(Piece.Weights)]);
+        town.Until(() => town.World.All<Journey>().Any(item => item.Component.Purpose == Purpose.Teach), Day);
+        var own = Ownership.All<Needs>(town.World, taker)[0].Entity;
+        Discovery.Add(town.World, taker, Piece.Weights, Learning.Full, Way.School, own);
+        var before = KnowledgeRules.Of(town.World, taker)!.Find(Piece.Weights);
+        var news = town.World.All<Notice>().Count(item => item.Component.Kind == NoticeKind.Learned);
+        town.Until(() => town.World.All<Deal>().Count == 0, Day);
+        Assert.Equal(before, KnowledgeRules.Of(town.World, taker)!.Find(Piece.Weights));
+        Assert.Equal(news, town.World.All<Notice>().Count(item => item.Component.Kind == NoticeKind.Learned));
+        AssertKept(town);
+    }
+
+    [Theory, Trait("Time", "Long")]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_teacher_who_never_comes_breaks_the_deal(bool isOurs)
     {
         var town = Scholars(isOurs);
         town.Agree(town.Side(isOurs), [DealPart.Teach(Piece.Weights)]);
-        KnowledgeRules.Change(town.World, town.Side(isOurs), known => known with { Pieces = Learnings.None });
+        foreach (var (person, _) in Ownership.All<Needs>(town.World, town.Side(isOurs)).ToArray())
+        {
+            town.World.Set(person, new Controlled());
+        }
         town.Until(() => town.World.All<Deal>().Count == 0, 6 * Day);
+        Assert.False(KnowledgeRules.Knows(town.World, Piece.Weights, town.Side(!isOurs)));
         AssertBroken(town, isOurs);
     }
 
@@ -330,7 +354,7 @@ public sealed class PromiseTests
     {
         var town = new DealTown();
         town.Run(1);
-        KnowledgeRules.Change(town.World, town.Side(isOurs), known => known with { Pieces = new([new(Piece.Weights, Learning.Full, Way.School, 0, null, new([1, 2, 3]))]) });
+        KnowledgeRules.Change(town.World, town.Side(isOurs), known => known with { Pieces = new([new(Piece.Weights, Learning.Full, Way.School, 0, null)]) });
         KnowledgeRules.Change(town.World, town.Side(!isOurs), known => known with { Pieces = Learnings.None });
         return town;
     }

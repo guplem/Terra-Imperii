@@ -105,7 +105,14 @@ internal sealed partial class KnowledgePanel : PageFrame
         {
             _tiles[card.Piece].Show(card, card.Piece == _shown);
         }
-        About(chosen, sheet.NeedsSchool);
+        if (cards.Length > 0)
+        {
+            About(chosen, sheet.NeedsSchool);
+        }
+        else
+        {
+            Nothing();
+        }
     }
 
     private WordButton? LinkOf(int school) => _play.World.TryGet<Building>(new(school), out var place)
@@ -148,7 +155,7 @@ internal sealed partial class KnowledgePanel : PageFrame
     // What the piece gives, what it costs, and what the player can do with it now.
     private void About(PieceCard? card, bool needsSchool)
     {
-        var told = card is null ? "" : $"{card}|{string.Join('|', card.Ways)}|{string.Join('|', card.Needs)}|{card.Who?.Text}|{needsSchool}|{HasRest}";
+        var told = card is null ? "" : $"{card}|{string.Join('|', card.Ways)}|{string.Join('|', card.Needs)}|{needsSchool}|{HasRest}";
         if (told == _told || card is null || Input.IsMouseButtonPressed(MouseButton.Left))
         {
             return;
@@ -158,7 +165,7 @@ internal sealed partial class KnowledgePanel : PageFrame
         var name = Style.Text(card.Name, Style.Name, Style.TerracottaDark, true);
         name.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         _about.AddChild(Style.Row(Style.Apart, name, Price(card)));
-        var first = card.Who?.IsInDanger == true ? card.Who.Text : KnowledgeWords.First(Texts, card);
+        var first = KnowledgeWords.First(Texts, card);
         var words = Style.Column(3, Style.Paragraph(card.Gives, Wide));
         words.CustomMinimumSize = new(Wide, WordsHigh);
         if (card.AtWork is { } work)
@@ -172,8 +179,8 @@ internal sealed partial class KnowledgePanel : PageFrame
         _about.AddChild(words);
         if (HasRest)
         {
-            // Who brought it, who knows it, and all ways to learn it.
-            string?[] rest = [card.Story, card.Who?.IsInDanger == true ? null : card.Who?.Text, .. card.Ways];
+            // Who brought it, or all ways to learn it.
+            string?[] rest = [card.Story, .. card.Ways];
             _about.AddChild(Rest(Style.Column(3, [.. rest.Where(line => line is { Length: > 0 }).Select(line => Style.Paragraph(line!, Wide, Style.Small, Style.SoftInk))])));
         }
         var row = new CommandRow();
@@ -182,6 +189,17 @@ internal sealed partial class KnowledgePanel : PageFrame
         {
             _about.AddChild(new PartLine());
             _about.AddChild(row);
+        }
+    }
+
+    // An empty group has no piece to explain, so the last one goes away.
+    private void Nothing()
+    {
+        if (_told != "-")
+        {
+            _told = "-";
+            Style.Clear(_about);
+            _about.AddChild(Style.Paragraph(Texts["knowledge.nothing"], Wide, Style.Body, Style.SoftInk));
         }
     }
 
@@ -212,10 +230,6 @@ internal sealed partial class KnowledgePanel : PageFrame
                 IsActive = card.IsWish,
                 Tip = () => new(Texts["knowledge.wish"], Texts[!card.IsWish ? "knowledge.wish.help" : needsSchool ? "knowledge.wished.later" : "knowledge.wished"]),
             };
-        }
-        if (card.Who is { People.Count: > 0 } who)
-        {
-            yield return new(Sign.Person, Texts["verb.Center"], "", () => _play.Show(who.People), CommandWide) { Name = "ShowHolders", Tip = () => new(Texts["knowledge.show"], Texts["knowledge.show.help"], who.Text) };
         }
         if (needsSchool)
         {

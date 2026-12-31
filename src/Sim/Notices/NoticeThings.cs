@@ -22,7 +22,7 @@ public static class NoticeThings
         : IsHere(world, notice.Then) ? notice.Then
         : notice.Kind switch
         {
-            NoticeKind.KnowledgeFades or NoticeKind.Learned or NoticeKind.Forgotten => First(world, building => building.Role == Role.School) is not 0 and var school ? school : Heart(world),
+            NoticeKind.Learned => First(world, building => building.Role == Role.School) is not 0 and var school ? school : Heart(world),
             NoticeKind.SoldiersGather or NoticeKind.SoldiersCome or NoticeKind.SoldiersLeft => Heart(world),
             NoticeKind.DealAgreed or NoticeKind.DealRefused when First(world, building => building.Role == Role.Square) is not 0 and var square => square,
             _ when notice.City != 0 => Envoy(world, notice.City) is not 0 and var envoy ? envoy : Heart(world),

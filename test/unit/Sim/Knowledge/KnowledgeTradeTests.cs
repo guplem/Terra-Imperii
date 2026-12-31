@@ -47,7 +47,7 @@ public sealed class KnowledgeTradeTests
         town.Run(1);
 
         // The wish of the player goes before the shorter ones.
-        KnowledgeRules.Change(town.World, Ownership.FirstCity, known => known with { Study = piece, Pieces = new([new(Piece.Mortar, Learning.Full, Way.School, 0, null, Holders.None)]) });
+        KnowledgeRules.Change(town.World, Ownership.FirstCity, known => known with { Study = piece, Pieces = new([new(Piece.Mortar, Learning.Full, Way.School, 0, null)]) });
         for (var load = 0; load < Books.Row(Civilization.Rome, piece).TradeLoads; load++)
         {
             Assert.Equal(Refusal.NotKnown, KnowledgeRules.Check(town.World, opens, Ownership.FirstCity));

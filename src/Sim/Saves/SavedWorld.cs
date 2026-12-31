@@ -151,6 +151,38 @@ internal sealed record SavedWorld(long Now, int NextId, ulong Random)
     /// <summary>Gives a value of an enum another name, in each record and in each list of amounts.</summary>
     public void RenameValue(string type, string value, string name) => Rename(type, true, value, name);
 
+    /// <summary>Takes a value away from an enum. No record may still use it.</summary>
+    public void DropValue(string type, string value)
+    {
+        foreach (var known in Of(type, true))
+        {
+            var at = known.Fields.IndexOf(value);
+            if (at < 0)
+            {
+                // An earlier step made this enum with only the values that it needed.
+                _unknown.Add($"{type}.{value}");
+                continue;
+            }
+            foreach (var thing in Things.Values.SelectMany(things => things))
+            {
+                for (var i = 0; i < thing.Values.Count; i++)
+                {
+                    thing.Values[i] = Moved(thing.Values[i]);
+                }
+            }
+            known.Fields.RemoveAt(at);
+
+            // The later values take the place before theirs.
+            object? Moved(object? old) => old switch
+            {
+                SavedName name when name.Kind == known && name.At > at => name with { At = name.At - 1 },
+                SavedAmounts amounts => new SavedAmounts([.. amounts.Items.Select(item => ((SavedName)Moved(item.Name)!, item.Amount))]),
+                object?[] list => list.Select(Moved).ToArray(),
+                _ => old,
+            };
+        }
+    }
+
     /// <summary>Gives a record or an enum another name.</summary>
     public void RenameKind(string kind, string name)
     {

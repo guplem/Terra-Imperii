@@ -51,7 +51,7 @@ public sealed class BookTests
     }
 
     private static void Teach(SmallTown town, Piece piece) => KnowledgeRules.Change(town.World, Ownership.FirstCity, known =>
-        known.With(new(piece, Learning.Full, Way.Trade, town.World.Now, null, Holders.None)));
+        known.With(new(piece, Learning.Full, Way.Trade, town.World.Now, null)));
 
     [Fact]
     public void The_table_has_each_piece_once_and_each_piece_gives_something()
@@ -199,9 +199,6 @@ public sealed class BookTests
         // It found the piece alone, so it does not build as the inventors do.
         Assert.All(Enum.GetValues<Civilization>(), other => Assert.Equal(
             Refusal.NotOfThisPeople, KnowledgeRules.Check(town.World, new(BuildingType.BrickHouse, other), Ownership.FirstCity)));
-        Construction.Found(town.World, Culture.Plan(town.World, BuildingType.BrickHouse, 20, 20, 0), true);
-        town.Settler(30, 30);
-        Assert.Empty(Memory.AtRisk(town.World));
     }
 
     [Fact]
@@ -241,20 +238,6 @@ public sealed class BookTests
         town.Order(new Replace(house.Id, BuildingType.BrickHouse, Civilization.Egypt));
         town.Run(1);
         Assert.Equal(Civilization.Egypt, town.World.Get<Demolition>(house).Next!.Builders);
-    }
-
-    // The villa stands, but nobody knows it any more. A brick house next to it would not help.
-    [Fact]
-    public void Only_a_building_of_the_same_people_keeps_its_piece()
-    {
-        var town = new SmallTown();
-        town.Settler(30, 30);
-        town.Building(BuildingType.BrickHouse, 20, 20);
-        town.Run(1);
-        Teach(town, Piece.WalledGarden);
-        Assert.Contains(Memory.AtRisk(town.World), item => item.Piece.Piece == Piece.WalledGarden);
-        Construction.Found(town.World, Culture.Plan(town.World, Villa, 40, 40, 0), true);
-        Assert.DoesNotContain(Memory.AtRisk(town.World), item => item.Piece.Piece == Piece.WalledGarden);
     }
 
     [Fact]
