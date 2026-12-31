@@ -51,7 +51,9 @@ public sealed class WishList(string kept = "", Func<World, Task<IReadOnlyList<Pe
     /// <summary>
     /// Looks at the world. It gives the wish of the people that came true now, or null.
     /// </summary>
-    public PeopleWish? Update(World world)
+    /// <param name="world">The world to look at.</param>
+    /// <param name="canThank">Without it, a wish that came true stays until somebody can read the thanks.</param>
+    public PeopleWish? Update(World world, bool canThank = true)
     {
         // During a pause the time stands still, but the search ends.
         if (world.Now - _lookedAt < Interval && _search is not { IsCompleted: true })
@@ -72,7 +74,7 @@ public sealed class WishList(string kept = "", Func<World, Task<IReadOnlyList<Pe
 
         // With no new building, only the people changed, and there is nothing to thank for.
         // Hungry or cold people do not feast, so their thanks wait.
-        var granted = _people.FirstOrDefault(wish => wish.New != 0 && wish.IsDone(world) && !wish.IsQuiet(world));
+        var granted = !canThank ? null : _people.FirstOrDefault(wish => wish.New != 0 && wish.IsDone(world) && !wish.IsQuiet(world));
         _people.RemoveAll(wish => wish == granted || (wish.New == 0 && !wish.HasUnknown(world) && wish.IsDone(world)) || wish.IsGone(world));
         TakeSearch(world);
         _calm.Clear();

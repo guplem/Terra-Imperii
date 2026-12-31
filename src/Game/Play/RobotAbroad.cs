@@ -94,7 +94,8 @@ internal sealed partial class Robot
             "knowledge" => play.IsKnowledgeOpen == (number != 0),
             "piece" => play.IsKnowledgeOpen && play.Piece == Named(),
             "study" => parts[1] == "0" ? known?.Study is null : $"{known?.Study}" == parts[1],
-            "chosen" => GetTree().Root.FindChild($"Practice{parts[1]}", owned: false) is Knowledge.PracticeTile { IsNow: true },
+            // The card of a land has the same question, and its name is no practice.
+            "chosen" => !Enum.TryParse<Sim.History.Statistic>(parts[1], out _) ? null : GetTree().Root.FindChild($"Practice{parts[1]}", owned: false) is Knowledge.PracticeTile { IsNow: true },
             "tally" => play.IsKnowledgeOpen && Headway.Of(play.World, known!, Sim.Civilizations.Culture.PeopleOf(play.World).Row(Named())!) is var way && way.Work == int.Parse(parts[2], System.Globalization.CultureInfo.InvariantCulture) && way.School == number,
             "practiced" => known?.School[Enum.Parse<Sim.History.Statistic>(parts[1])] >= number,
             "knows" => (known?.Knows(Named()) == true) == (number != 0),

@@ -41,7 +41,18 @@ internal sealed partial class WishPlate : MarblePlate
 
     private Texts Texts => _play.Texts;
 
+    private bool IsThanks => _granted is not null && _thanksLeft > 0;
+
+    private bool HasWords => IsThanks || _play.Wishes.Followed is not null || _play.Wishes.Offers.Count > 0;
+
     public override void _Process(double delta) => _thanksLeft -= IsOpen && !_play.IsMenuOpen ? delta : 0;
+
+    /// <summary>The closed plate looks at the world too. It says if it would show something, because a button to nothing is a lie.</summary>
+    public bool HasNews()
+    {
+        _play.Wishes.Update(_play.World, canThank: false);
+        return _play.Wishes.IsReady && HasWords;
+    }
 
     /// <summary>Looks at the world again. It is the time of the wishes when the hints and the goals are over.</summary>
     /// <param name="isTime">The plate has something to say.</param>
@@ -62,10 +73,10 @@ internal sealed partial class WishPlate : MarblePlate
         }
         var followed = _play.Wishes.Followed;
         var offers = _play.Wishes.Offers;
-        var isThanks = _granted is not null && _thanksLeft > 0;
+        var isThanks = IsThanks;
 
         // With nothing to say, nothing stands there.
-        IsOpen = isTime && hasRoom && _play.Wishes.IsReady && (isThanks || followed is not null || offers.Count > 0);
+        IsOpen = isTime && hasRoom && _play.Wishes.IsReady && HasWords;
         if (!IsOpen)
         {
             _shown = isTime ? _shown : null;

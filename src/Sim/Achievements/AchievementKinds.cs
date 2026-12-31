@@ -114,7 +114,9 @@ public static class AchievementKinds
     private static Progress WinterWood(World world)
     {
         var homes = Ours<Household>(world).Count;
-        return new(Pantry.SafeLogs(world), Pantry.WholeWinter(Math.Max(1, homes)), homes > 0 && Clock.SeasonOf(world.Now) == Season.Autumn);
+
+        // With no home there is nothing to count, in no season.
+        return homes == 0 ? new(0, 1, false) : new(Pantry.SafeLogs(world), Pantry.WholeWinter(homes), Clock.SeasonOf(world.Now) == Season.Autumn);
     }
 
     // The neighbor has the same rules, but only the city of the player gets achievements.

@@ -110,10 +110,11 @@ internal sealed partial class SideNotes : Control
         // The pages of the neighbor and of the city take the left side.
         var hasRoom = _play.Mode != Mode.Leading && !_play.IsPageOpen;
         _hint.IsOpen = hasRoom && _shownHint?.Length > 0;
-        _wishes.Refresh(_play.Hints.Key is null && _play.HasGoals && _goals.Current < 0 && !Goals.IsLateAutumn(_play.World), hasRoom);
+        var isWishTime = _play.Hints.Key is null && _goals.Current < 0 && !Goals.IsLateAutumn(_play.World);
+        _wishes.Refresh(isWishTime && _play.HasGoals, hasRoom);
 
-        // A closed plate leaves a small button, so the choice is not for ever.
-        _openFade.IsOpen = hasRoom && _play.Hints.Key is null && !_play.HasGoals;
+        // A closed plate leaves a small button, so the choice is not for ever. With no goal and no wish, a click would show nothing.
+        _openFade.IsOpen = hasRoom && _play.Hints.Key is null && !_play.HasGoals && (_goals.Current >= 0 || (isWishTime && _wishes.HasNews()));
         if (!_play.Clock.IsPaused)
         {
             _hasPauseLesson = _isPauseLesson = false;
@@ -205,11 +206,12 @@ internal sealed partial class SideNotes : Control
 
     private Step? NextGoal()
     {
+        // A closed plate looks too, because its button stands there only with something to show.
+        var reached = _goals.Update(_play.World);
         if (!_play.HasGoals)
         {
             return null;
         }
-        var reached = _goals.Update(_play.World);
         if (reached >= 0)
         {
             Say(Texts[_goals.IsOver ? "goal.all" : "goal.done", Goals.Name(_play.World, Texts, reached)]);
