@@ -1,10 +1,13 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Cities.Planning;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
+using Terra.Sim.Tests.Living;
 using Terra.Sim.Wilds;
 using Xunit;
 
@@ -73,5 +76,63 @@ public sealed class StrawTests
             town.Wild(WildType.Reeds, 60, 90);
         }
         Assert.Equal(begins, Hut(town, Huts()) is not null);
+    }
+
+    // The new building is wider than the old one, and the rest of its ground can be the last grass.
+    [Theory]
+    [InlineData(BuildingType.Hut, BuildingType.TimberHouse)]
+    [InlineData(BuildingType.Shrine, BuildingType.TimberTemple)]
+    [InlineData(BuildingType.Oven, BuildingType.Bakery)]
+    public void A_better_building_in_the_same_place_also_leaves_the_last_grass(BuildingType old, BuildingType better)
+    {
+        var town = Neighbors.Two([(Good.Wood, 90), (Good.Stone, 60), (Good.Bricks, 90), (Good.Clay, 60), (Good.Straw, 40), (Good.Bread, 80)], []).Town;
+        town.KnowsAll(Ownership.FirstCity);
+        town.Building(BuildingType.Quarry, 60, 20);
+        town.Building(BuildingType.Kiln, 60, 30);
+        town.Building(BuildingType.ClayPit, 60, 40);
+        town.Building(BuildingType.WoodCamp, 30, 60);
+        town.Tree(40, 70);
+        var place = town.Building(old, 40, 40);
+        if (old == BuildingType.Oven)
+        {
+            town.Building(BuildingType.Oven, 40, 56);
+        }
+        Plans plans = new() { Wishes = old == BuildingType.Hut ? [new Wish(Want.BetterHome, 10)] : [], WoodReserve = 0, BetterHomesFrom = 1, Climbs = true, MoreBeds = 10 };
+        bool Replaces() => CityPlannerTests.Decide(town, plans, mostBeds: 5).OfType<Replace>().Any(order => order.Building == place.Id);
+        Assert.True(Replaces());
+        var next = Demolishing.Successor(town.World, town.World.Get<Building>(place), new(better));
+        var ground = next.Cells().Except(town.World.Get<Building>(place).Cells()).Take(6).ToArray();
+        Sow(town, ground);
+        Assert.False(Replaces());
+        Sow(town, Enumerable.Range(0, 6).Select(i => new Cell(50 + i, 70)));
+        Assert.True(Replaces());
+    }
+
+    [Fact]
+    public void A_larger_field_also_leaves_the_last_grass()
+    {
+        var town = Neighbors.Two([(Good.Wood, 90), (Good.Stone, 60), (Good.Bricks, 90), (Good.Clay, 60), (Good.Straw, 40), (Good.Bread, 80)], []).Town;
+        town.KnowsAll(Ownership.FirstCity);
+        var old = town.Farm(40, 40, 20);
+        var better = FarmChange.PlaceFor(town.World, old, Culture.Plan(town.World, BuildingType.EstateFarm, 0, 0, 0), Ownership.FirstCity);
+        var plots = FarmChange.NewPlots(town.World, old, better, Ownership.FirstCity);
+        Assert.NotEmpty(plots);
+        Assert.DoesNotContain(plots, town.World.Get<Field>(old).Cells.Contains);
+    }
+
+    [Fact]
+    public void A_canal_goes_around_the_last_grass()
+    {
+        var town = new SmallTown(80, (c, _) => c < 4 ? Ground.River : Ground.Grass, climate: new(20, 10, 20, 20, 0, 1));
+        town.Building(BuildingType.Store, 62, 60, 0);
+        town.Settler(60, 45);
+        town.Farm(50, 30, 40);
+        CellList Dug() => Assert.Single(CityPlannerTests.Decide(town, new() { Wishes = [], WoodReserve = 0, Climbs = true }).OfType<PlaceCanal>()).Cells;
+        var straight = Dug();
+        var grass = straight.Skip(straight.Count / 2).Take(3).ToArray();
+        Sow(town, grass);
+        Assert.Empty(Dug().Intersect(grass));
+        Sow(town, Enumerable.Range(0, 7).Select(i => new Cell(50 + i, 70)));
+        Assert.Equal(straight, Dug());
     }
 }

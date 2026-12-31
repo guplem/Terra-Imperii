@@ -1,10 +1,14 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Cities.Planning;
+using Terra.Sim.Citizens;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Homes;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Orders;
+using Terra.Sim.Terrain;
 using Terra.Sim.Tests.Living;
 using Terra.Sim.Wilds;
 using Xunit;
@@ -141,20 +145,89 @@ public sealed class ClimbingTests
         Assert.Empty(Builds(town, Climbs(BetterHome), mostBeds: 10));
     }
 
-    // A store stands so near that the wider house has no room.
-    [Fact]
-    public void A_hut_in_a_narrow_street_moves_to_another_place()
+    // Stores stand so near that the wider house has no room.
+    private static Entity NarrowHut(SmallTown town)
     {
-        var town = Town();
         var hut = town.Building(BuildingType.Hut, 40, 40);
         for (var i = 0; i < 4; i++)
         {
             town.Building(BuildingType.Mill, 36 + (6 * (i % 2)), 34 + (9 * (i / 2)));
         }
         Assert.NotEqual(Refusal.None, Demolishing.CheckReplace(town.World, hut, new(BuildingType.TimberHouse)));
-        var orders = Builds(town, Climbs(BetterHome), mostBeds: 5);
-        Assert.Equal(BuildingType.TimberHouse, Assert.Single(orders.OfType<PlaceBuilding>()).Type);
-        Assert.Equal(new Demolish(hut.Id), Assert.Single(orders.OfType<Demolish>()));
+        return hut;
+    }
+
+    // The house stands at another place, so nobody has to wait outside for it. All five beds are full here.
+    [Fact]
+    public void A_hut_in_a_narrow_street_stays_until_the_house_at_another_place_is_ready()
+    {
+        var town = Town();
+        var hut = NarrowHut(town);
+        for (var i = 0; i < 3; i++)
+        {
+            town.Settler(14 + i, 60);
+        }
+        var order = Assert.IsType<PlaceBuilding>(Assert.Single(Builds(town, Climbs(BetterHome), mostBeds: 5)));
+        Assert.Equal(BuildingType.TimberHouse, order.Type);
+        town.Run(300);
+        Assert.False(town.World.Has<Demolition>(hut));
+
+        var site = town.World.All<Building>().Single(item => item.Component.Type == BuildingType.TimberHouse).Entity;
+        Assert.True(town.World.Has<Site>(site));
+        town.Until(() => Storage.IsReady(town.World, site), 40_000);
+        Assert.True(town.World.Has<Demolition>(hut));
+        Assert.All(Ownership.All<Citizen>(town.World, Ownership.FirstCity), person => Assert.Equal(site.Id, town.World.Get<Resident>(person.Entity).Home));
+    }
+
+    // A type that found no free place can still stand in the place of a hut. And without a place for brick, timber may fit.
+    [Fact]
+    public void A_type_with_no_free_place_still_takes_the_place_of_a_hut()
+    {
+        var town = Town(huts: 1);
+        var none = CityPlan.None with { NoPlace = new([BuildingType.TimberHouse]), NoPlaceUntil = 90_000 };
+        town.World.Set(town.World.All<Land>()[0].Entity, none);
+        Assert.Equal(BuildingType.TimberHouse, Assert.IsType<Replace>(Assert.Single(Builds(town, Climbs(BetterHome), mostBeds: 5))).Type);
+
+        var narrow = Town(known: [Piece.Carpentry, Piece.Bricks]);
+        NarrowHut(narrow);
+        narrow.World.Set(narrow.World.All<Land>()[0].Entity, none with { NoPlace = new([BuildingType.BrickHouse]) });
+        Assert.Equal(BuildingType.TimberHouse, Assert.IsType<PlaceBuilding>(Assert.Single(Builds(narrow, Climbs(BetterHome), mostBeds: 5))).Type);
+    }
+
+    // The people of a new site look only near for the first day. In spring that day is there, and in summer it is not.
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(1, false)]
+    public void In_summer_no_home_changes_for_straw_that_grows_far_away(int day, bool changes)
+    {
+        var town = Town(huts: 1);
+        var store = town.World.All<Building>().First(item => item.Component.Role == Role.Store).Entity;
+        town.Run(day * Calendar.TicksPerDay);
+        town.World.Set(store, new Stock(town.World.Get<Stock>(store).Held.With(Good.Straw, -12)));
+        void Sow(int c, int r)
+        {
+            for (var i = 0; i < 6; i++)
+            {
+                town.Wild(WildType.Reeds, c + i, r);
+            }
+        }
+        Sow(6, 90);
+        Assert.Equal(changes, Builds(town, Climbs(BetterHome), mostBeds: 5).OfType<Replace>().Any());
+        town.World.All<PendingOrder>().ToList().ForEach(item => town.World.Destroy(item.Entity));
+        Sow(50, 26);
+        Assert.IsType<Replace>(Assert.Single(Builds(town, Climbs(BetterHome), mostBeds: 5)));
+    }
+
+    [Fact]
+    public void A_change_that_waited_a_day_makes_room_for_another_one()
+    {
+        var town = Town(huts: 2);
+        var hut = town.World.All<Building>().First(item => item.Component.Type == BuildingType.Hut);
+        var next = Demolishing.Successor(town.World, hut.Component, new(BuildingType.TimberHouse));
+        town.World.Set(hut.Entity, new HomeChange(town.World.Now, next, ChangeWait.Goods));
+        Assert.Empty(Builds(town, Climbs(BetterHome), mostBeds: 10));
+        town.World.Set(hut.Entity, new HomeChange(town.World.Now - CityPlanner.LongWait, next, ChangeWait.Goods));
+        Assert.Equal(new CancelSite(hut.Entity.Id), Assert.Single(Builds(town, Climbs(BetterHome), mostBeds: 10)));
     }
 
     [Fact]
@@ -189,5 +262,16 @@ public sealed class ClimbingTests
         Assert.Equal(BuildingType.Temple, Assert.IsType<PlaceBuilding>(Assert.Single(Builds(town, Climbs()))).Type);
         town.Building(BuildingType.Temple, 70, 70);
         Assert.Empty(Builds(town, Climbs()));
+    }
+
+    // Each people has its own houses. In Egypt, a villa with a garden comes right after the hut.
+    [Fact]
+    public void A_city_of_Egypt_changes_its_hut_into_its_own_house()
+    {
+        var town = Town();
+        Culture.Settle(town.World, Civilization.Egypt);
+        KnowledgeRules.Teach(town.World, [Piece.WalledGarden]);
+        var hut = Construction.Found(town.World, Culture.Plan(town.World, BuildingType.Hut, 40, 40, 0), true);
+        Assert.Equal(new Replace(hut.Id, BuildingType.BrickHouse), Assert.Single(Builds(town, Climbs(BetterHome), mostBeds: 5)));
     }
 }

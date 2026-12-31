@@ -66,9 +66,9 @@ public sealed class LargerFarmTests
         return NewFarm;
     }
 
-    // Buildings and roads can take the last plot of an old farm. The game stopped when somebody looked at the larger farm then.
+    // A game from before can have such a farm: a neighbor began on a place with no soil. The game stopped when somebody looked at the larger farm then.
     [Fact]
-    public void A_farm_that_lost_its_whole_field_has_nothing_to_give()
+    public void A_farm_with_no_field_has_nothing_to_give()
     {
         var chest = Chest(plots: 0);
         Assert.Empty(World.Get<Field>(chest).Cells);
