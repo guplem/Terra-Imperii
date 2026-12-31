@@ -479,6 +479,7 @@ Then play `bun run rivals mayor-7-normal` and `bun run rivals skills`: each new 
 
 ## Add an achievement
 
-1. `Sim/Achievements/Achievement.cs`: the name, at the end of its branch. `AchievementKinds.cs`: its row, with a count and a goal that never close for ever. `Names` lists each building of its goal and its text. A people that lacks one does not have the achievement, and can still complete the branch. Never change a name that a release has, because the saves and the profiles keep the name.
+1. `Sim/Achievements/Achievement.cs`: the name, inside its branch, where the easy ones come first. `AchievementKinds.cs`: its row at the same place, with a count and a goal that never close for ever. A count that is true only in one season gives `IsTime`, and needs `.later` and `.when` in the texts. Never make a branch of easy first steps, because a complete branch wins the game. `Names` lists each building of its goal and its text. A people that lacks one does not have the achievement, and can still complete the branch. Never change a name that a release has, because the saves and the profiles keep the name.
 2. `Play/Words/en.json` and `es.json`: `achievement.<name>`, `.help`, `.done`, and `.progress` when the goal is more than one. A test names the missing ones.
-3. A new branch also needs a name in both files, and a look at the page at 1280x720 \*.
+3. `Game/Achievements/AchievementSigns.cs`: its picture on the page, a building, a good or a sign.
+4. A new branch also needs a name in both files, and a look at the page at 1280x720 \*.

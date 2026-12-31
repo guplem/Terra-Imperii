@@ -27,6 +27,7 @@ internal sealed partial class RewardView(PlayState play, Rewards rewards, PauseM
 
     private readonly List<Achievement> _waiting = [];
     private MarblePlate? _plate;
+    private MarblePlate? _here;
     private Tween? _life;
     private double _sinceReward;
 
@@ -76,6 +77,7 @@ internal sealed partial class RewardView(PlayState play, Rewards rewards, PauseM
         {
             // The rest of its time comes after the page.
             _plate.IsOpen = !isReading;
+            Point(!isReading);
             if (isReading)
             {
                 _life?.Pause();
@@ -149,8 +151,7 @@ internal sealed partial class RewardView(PlayState play, Rewards rewards, PauseM
             3,
             Style.Text(texts["achievements.reward"], Style.Body, Style.SoftInk),
             Style.Text(title, Style.Head, Style.TerracottaDark, true),
-            Style.Paragraph(text, width, Style.Body),
-            Style.Text(texts["achievements.where"], Style.Small, Style.SoftInk));
+            Style.Paragraph(text, width, Style.Body));
         words.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
         var plate = _plate = Style.Quiet(new MarblePlate(14));
         plate.AddChild(Style.Row(16, medal, words));
@@ -159,6 +160,10 @@ internal sealed partial class RewardView(PlayState play, Rewards rewards, PauseM
         plate.SetAnchorsPreset(Control.LayoutPreset.CenterTop);
         plate.GrowHorizontal = Control.GrowDirection.Both;
         plate.Position = new((plate.GetViewportRect().Size.X - plate.Size.X) / 2, Mathf.Max(Top, TopBar.End + 44));
+
+        // One time, a small plate below its button says where all of them are.
+        var here = _here = play.Mode != Mode.Leading && Lesson.Take("achievements", 1) ? BelowTheButton(texts["achievements.here"]) : null;
+        Point(true);
 
         plate.Visible = false;
         plate.IsOpen = true;
@@ -171,9 +176,31 @@ internal sealed partial class RewardView(PlayState play, Rewards rewards, PauseM
             // It goes more slowly than it hides from a page, because nobody asked for it.
             plate.Slowness = LeaveSlowness;
             plate.IsOpen = false;
-            (_plate, _life) = (null, null);
+            Point(false);
+            (_plate, _here, _life) = (null, null, null);
         }));
         tween.TweenInterval(1);
-        tween.TweenCallback(Callable.From(plate.QueueFree));
+        tween.TweenCallback(Callable.From(() =>
+        {
+            plate.QueueFree();
+            here?.QueueFree();
+        }));
+    }
+
+    private void Point(bool isOn)
+    {
+        _here?.IsOpen = isOn;
+        play.Pointing = isOn && _here is not null ? _here.GetRect() : default;
+    }
+
+    private MarblePlate BelowTheButton(string text)
+    {
+        var plate = Style.Quiet(new MarblePlate(6) { Name = "AchievementsHere" });
+        plate.AddChild(Style.Row(Style.Tight, new Glyph(Sign.Less, 14, Style.TerracottaDark), Style.Text(text, Style.Body)));
+        AddChild(plate);
+        plate.ResetSize();
+        plate.Position = new(Mathf.Clamp(TopBar.Laurel - (plate.Size.X / 2), 0, plate.GetViewportRect().Size.X - plate.Size.X), TopBar.End + 6);
+        plate.Visible = false;
+        return plate;
     }
 }

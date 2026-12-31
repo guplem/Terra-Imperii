@@ -80,27 +80,27 @@ public sealed class KeyChoice
             .Where(item => item.Key.Length > 0).ToArray();
         var all = KeyActions.All.ToDictionary(action => action, action => wanted.FirstOrDefault(item => item.Action == action).Key ?? action.Key);
 
-        // The key of the stages is newer than the keys of the player, so it waits outside until all others have theirs. A swap
-        // with it would move whole types.
-        var stages = KeyActions.NextStage;
-        var waits = wanted.All(item => item.Action != stages);
-        if (waits)
+        // A later key is newer than the keys of the player, so it waits outside until all others have theirs. A swap with it would
+        // move whole types.
+        KeyAction[] waits = [.. KeyActions.Later.Where(late => wanted.All(item => item.Action != late))];
+        foreach (var late in waits)
         {
-            all[stages] = "";
+            all[late] = "";
         }
         var choice = Of(all);
-        if (KeyActions.All.Any(action => KeyActions.All.Any(other => action.Meets(other) && all[action] == all[other])))
+        if (KeyActions.All.Any(action => KeyActions.All.Any(other => action.Meets(other) && all[action].Length > 0 && all[action] == all[other])))
         {
             // The cells come last, so an action of the whole game moves all of them, as it did before.
-            choice = wanted.OrderBy(item => item.Action.Group == KeyGroup.Menu).Aggregate(waits ? Of(new() { [stages] = "" }) : Default, (now, item) => now.With(item.Action, item.Key));
+            choice = wanted.OrderBy(item => item.Action.Group == KeyGroup.Menu).Aggregate(Of(waits.ToDictionary(late => late, _ => "")), (now, item) => now.With(item.Action, item.Key));
         }
-        if (waits)
+        foreach (var late in waits)
         {
-            bool IsAlone(string key) => KeyActions.All.All(other => !stages.Meets(other) || choice[other] != key);
-            var free = wanted.Select(item => item.Action.Key).Prepend(stages.Key).Concat(KeyNames.All).FirstOrDefault(IsAlone, stages.Key);
-            choice = Of(KeyActions.All.ToDictionary(action => action, action => action == stages ? free : choice[action]));
+            var now = choice;
+            bool IsAlone(string key) => KeyActions.All.All(other => !late.Meets(other) || now[other] != key);
+            var free = wanted.Select(item => item.Action.Key).Prepend(late.Key).Concat(KeyNames.All).FirstOrDefault(IsAlone, late.Key);
+            choice = Of(KeyActions.All.ToDictionary(action => action, action => action == late ? free : now[action]));
         }
-        var moved = KeyActions.All.Where(action => action != stages && choice[action] != action.Key && wanted.All(item => item.Action != action));
+        var moved = KeyActions.All.Where(action => !KeyActions.Later.Contains(action) && choice[action] != action.Key && wanted.All(item => item.Action != action));
         string[] lost =
         [
             .. wanted.Where(item => choice[item.Action] != item.Key).Select(item => item.Action.Words),

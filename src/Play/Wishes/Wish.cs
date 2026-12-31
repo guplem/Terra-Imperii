@@ -1,5 +1,4 @@
 using Terra.Play.Panels;
-using Terra.Play.Achievements;
 using Terra.Play.Cities;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
@@ -27,18 +26,6 @@ public abstract record Wish
 
     /// <summary>The bar and its two numbers.</summary>
     public abstract MeterState Way(World world);
-}
-
-/// <summary>The achievement of a branch that is nearest to its end.</summary>
-public sealed record AchievementWish(AchievementLine Line) : Wish
-{
-    public override string Key => KeyOf(Line);
-
-    public static string KeyOf(AchievementLine line) => $"{line.Achievement}";
-
-    public override float Share(World world) => Line.Share;
-
-    public override MeterState Way(World world) => Line.Way;
 }
 
 /// <summary>Some families lack a good reason for their mood, and one building gives it.</summary>
