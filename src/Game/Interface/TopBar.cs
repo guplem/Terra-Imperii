@@ -49,6 +49,7 @@ internal sealed partial class TopBar : HFlowContainer
     private readonly NeighborFlags _neighbors;
     private SlotButton? _life;
     private SlotButton? _knowledge;
+    private SlotButton? _achievements;
     private CityState _state = new(0, Level.Good, 0, Level.Good, 0, Level.Good, 0, 0, Level.Good);
     private bool _isNarrow;
 
@@ -79,6 +80,9 @@ internal sealed partial class TopBar : HFlowContainer
 
     /// <summary>Where the free part of the screen begins, in the middle.</summary>
     public static float End { get; private set; }
+
+    /// <summary>The middle of the button of the achievements, from the left side.</summary>
+    public static float Laurel { get; private set; }
 
     private Texts Texts => _play.Texts;
 
@@ -113,6 +117,7 @@ internal sealed partial class TopBar : HFlowContainer
         _neighbors.Refresh();
         _life!.IsActive = _play.IsLifeOpen;
         _knowledge!.IsActive = _play.IsKnowledgeOpen;
+        _achievements!.IsActive = _play.IsAchievementsOpen;
         _speeds[0].IsActive = _play.Clock.IsPaused;
         for (var i = 0; i < GameClock.Speeds.Count; i++)
         {
@@ -148,6 +153,7 @@ internal sealed partial class TopBar : HFlowContainer
         Scale = Vector2.One * share;
         (Position, Size) = (new(Edge, 8), new(room / share, 0));
         End = Position.Y + (Size.Y * share);
+        Laurel = _achievements!.GetGlobalRect().GetCenter().X;
     }
 
     private float OneRow()
@@ -257,10 +263,12 @@ internal sealed partial class TopBar : HFlowContainer
         _life.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         _knowledge = new SlotButton(ButtonSide, "", _play.ToggleKnowledge, sign: Sign.Knowledge) { Name = "Knowledge", Tip = () => new(Texts["knowledge.title"], Texts["knowledge.help"], Key: Texts.KeyOf(KeyActions.Knowledge)) };
         _knowledge.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        _achievements = new SlotButton(ButtonSide, "", _play.ToggleAchievements, sign: Sign.Laurel) { Name = "Achievements", Tip = () => new(Texts["menu.achievements"], Texts["achievements.help"], Key: Texts.KeyOf(KeyActions.Achievements)) };
+        _achievements.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         plate.AddChild(Style.Row(
             11,
             Opens(_play, TipLayer.For(Style.Row(0, _face), () => new(Texts["top.mood", MoodWords.Name(Texts, _state.Mood)], Texts[_state.Face == Level.Bad ? "top.mood.danger" : "top.mood.help"], Texts["life.open"])), LifePage.Mood),
-            Style.Row(5, _life, _knowledge)));
+            Style.Row(5, _life, _knowledge, _achievements)));
         return plate;
     }
 

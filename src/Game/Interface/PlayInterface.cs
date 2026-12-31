@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Game.Achievements;
 using Terra.Game.Audio;
 using Terra.Game.Buildings;
 using Terra.Game.History;
@@ -43,6 +44,7 @@ internal sealed partial class PlayInterface : CanvasLayer
     private readonly LifePanel _life;
     private readonly KnowledgePanel _knowledge;
     private readonly ChestPanel _chest;
+    private readonly AchievementPanel _achievements;
     private int _visitor;
     private int? _known;
     private int? _stage;
@@ -72,6 +74,7 @@ internal sealed partial class PlayInterface : CanvasLayer
         _life = new LifePanel(play, _studio);
         _knowledge = new KnowledgePanel(play, _studio);
         _chest = new ChestPanel(play, _studio);
+        _achievements = new AchievementPanel(play, _studio);
     }
 
     public PlayInterface()
@@ -88,7 +91,7 @@ internal sealed partial class PlayInterface : CanvasLayer
         _studio.ProcessMode = ProcessModeEnum.Always;
         AddChild(_studio);
         yield return part;
-        foreach (var panel in (Control[])[_plates, _bars, _top, _notes, _selection, _commands, _words, _hand, _relation, _deals, _life, _knowledge, _chest, _deeds])
+        foreach (var panel in (Control[])[_plates, _bars, _top, _notes, _selection, _commands, _words, _hand, _relation, _deals, _life, _knowledge, _chest, _achievements, _deeds])
         {
             AddChild(panel);
             yield return part;
@@ -181,6 +184,7 @@ internal sealed partial class PlayInterface : CanvasLayer
         _life.Refresh();
         _knowledge.Refresh();
         _chest.Refresh();
+        _achievements.Refresh();
         _selection.Refresh();
         if (!_isHalfDone)
         {
@@ -193,7 +197,7 @@ internal sealed partial class PlayInterface : CanvasLayer
     {
         _isHalfDone = false;
         var (width, height) = _top.GetViewportRect().Size;
-        var page = ((MarblePlate[])[_relation, _deals, _life, _knowledge, _chest]).FirstOrDefault(page => page.IsOpen);
+        var page = ((MarblePlate[])[_relation, _deals, _life, _knowledge, _chest, _achievements]).FirstOrDefault(page => page.IsOpen);
         _words.Cover = page;
         var pageEnd = page is null ? 0 : page.Position.X + (page.Size.X * page.Scale.X);
         _commands.Refresh();
