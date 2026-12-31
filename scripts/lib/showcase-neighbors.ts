@@ -9,6 +9,8 @@ export const neighbors: readonly Item[] = [
     // More than one year, so the towns met each other. A longer time would win the game and show another page.
     options: ["--scene=town", "--citizens=60", "--neighbor=3", "--play-for=5400", "--time=16.5"],
     steps: [
+      // The town can finish a branch of the achievements in this time.
+      "wins off",
       "wait 1",
       "key N",
       "wait 0.5",
@@ -98,6 +100,8 @@ export const neighbors: readonly Item[] = [
       "wait 0.3",
       "click part:PutPeace",
       "wait 0.3",
+      // The talk took the camera to the square. The picture shows the town.
+      "view ground:0,0 55 0 40",
       "move 900,600",
       "wait 6",
     ],
