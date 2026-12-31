@@ -20,6 +20,8 @@ export type ReleaseOptions = {
   damaged?: boolean;
   /** The newest release has no files for this system. The one before has them. */
   incomplete?: boolean;
+  /** A small file that is unpacked before the city, so a test can hold it while the city is unpacked. */
+  smallFirst?: boolean;
 };
 
 export class FakeRelease {
@@ -39,6 +41,7 @@ export class FakeRelease {
     const pack = randomBytes(options.megabytes * 1_000_000);
     writeFileSync(join(game, "game.pck"), pack);
     writeFileSync(join(game, "icon.png"), "icon");
+    if (options.smallFirst === true) writeFileSync(join(game, "a.txt"), "small");
     if (process.platform === "darwin") {
       const resources = join(game, "TerraImperiiGame.app", "Contents", "Resources");
       mkdirSync(resources, { recursive: true });
