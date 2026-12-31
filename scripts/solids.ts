@@ -4,9 +4,12 @@ import { join } from "node:path";
 import { programPath, toolEnvironment } from "./lib/tools.ts";
 
 const project = join(import.meta.dirname, "..", "test", "unit", "Game", "Terra.Game.Tests.csproj");
-const result = Bun.spawnSync([programPath("dotnet"), "test", project, "--filter", "FullyQualifiedName~SolidTests"], {
-  stdout: "inherit",
-  stderr: "inherit",
-  env: { ...toolEnvironment(), TERRA_WRITE_SOLIDS: "1" },
-});
+const result = Bun.spawnSync(
+  [programPath("dotnet"), "test", project, "--filter", "FullyQualifiedName~SolidTests"],
+  {
+    stdout: "inherit",
+    stderr: "inherit",
+    env: { ...toolEnvironment(), TERRA_WRITE_SOLIDS: "1" },
+  },
+);
 process.exit(result.exitCode);
