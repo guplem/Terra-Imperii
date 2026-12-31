@@ -338,6 +338,8 @@ A choice for one neighbor is a field of `NeighborChoice`, and a row in `GameSetu
 
 1. Ground that stays the same, such as the water below a well: a pure function of the land, as `Sim/Water/GroundWater`. Then no save changes.
 2. Things that the people use up, such as trees: count them as `Sim/Work/WoodNear` does. Such a building fits everywhere, and the words say how much is near.
+   Each building that lives from the land shows it while the player holds it, and `LandSourceTests` goes through all of them. The ground says where, the things that shine say what, and for a gatherers' camp one row at the pointer says how much (`Sim/Wilds/WildNear`, which finds the same things as the people: `Foraging`).
+
 3. `Play/Build/GiftPicture`: a value of `LandWish` and its picture, from 0 to 255 for each place. `Game/Land/GiftView` has its two colors, and `gifts.gdshaderinc` draws them on the ground.
 4. `Play/Words/LandWords`: the line for the pointer and the panel.
 

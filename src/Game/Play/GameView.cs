@@ -57,6 +57,7 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
     private GoodsView _goods = null!;
     private CoinsView _coins = null!;
     private PeopleView _people = null!;
+    private Crowd _crowd = null!;
     private WildHerdsView _herds = null!;
     private CartsView _carts = null!;
     private const float FarBark = 22; // metres
@@ -120,7 +121,7 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
         AddChild(new SpearsView(_clock, land, paints));
         yield return new(part, models);
 
-        var crowd = new Crowd(models.Result);
+        var crowd = _crowd = new Crowd(models.Result);
         yield return part;
         AddChild(crowd);
         AddChild(_coins = new(world, _city, crowd));
@@ -232,7 +233,7 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
         AddChild(marks);
         yield return part;
         AddChild(new StoneGuide(_play, land));
-        AddChild(_gifts = new GiftView(_play.World, _play.Wood));
+        AddChild(_gifts = new GiftView(_play.World, _play.Wood, _play.Wild, _herds));
         _placer = placer;
         AddChild(new BorderView(_play, land));
         var controls = new Controls(_play, _pointer, placer, marks);
@@ -273,11 +274,23 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
             AddChild(new TogetherView(_play, party, keeper));
         }
         AddChild(_rewards = new RewardView(_play, rewards, _menu, _play.Imperium, place => land.SurfaceAt(place.X, place.Y)));
+        AddInspect();
         if (Arguments.Value("lead") is { } view)
         {
             // `--lead=first` or `--lead=third` starts in the body of a person, for a picture or a measure.
             _direct.Start(DuelScene.Mine ?? world.Ours<Citizen>().First(item => Body.IsAdult(item.Component, world.Now)).Entity.Id, view == "first");
         }
+    }
+
+    // One own building, selected with nothing in the hand.
+    private (Building, Entity)? LookedAt()
+    {
+        if (_play.Mode != Mode.Normal || _play.Selection.Active(_play.World) is not [var id])
+        {
+            return null;
+        }
+        var entity = new Entity(id);
+        return _play.World.TryGet<Building>(entity, out var building) && !_play.World.IsForeign(id) ? (building, entity) : null;
     }
 
     public override void _Process(double delta)
@@ -305,6 +318,7 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
         {
             gifts.Held = _play.Mode == Mode.Placing ? _play.Type : null;
             gifts.Plan = _placer.Draft is { Fits: true } draft ? draft.Building : null;
+            gifts.Looked = LookedAt();
         }
         _waders.Show(_people.Figures, _people.Led is { IsAtEyes: true } led ? led.Person : 0, _clock.IsPaused ? 0 : (float)delta);
         if (camera.IsFlying)

@@ -8,7 +8,7 @@ description: Turn feedback of the person about the game into good GitHub issues.
 The person makes the game of their dreams, and other agents build it from your issues. So each issue must carry what they truly want.
 
 1. **Understand.** What do they want, why, and how do they imagine the finished game? A solution that they name is an idea, not an order.
-2. **Look at the real game first:** the code on `main`, the screen, `docs/product.md` and the open issues. Say where the game differs from what they think.
+2. **Look at the real game first:** the code on `main`, the screen, `docs/product.md` and the open issues. Say where the game differs from what they think. A screenshot with the text of F3 has two lines of options for `bun run capture`, to see the same place in the same land at its start.
 3. **Ask several agents** with different views, such as a player, the rules in the code and the balance. When a number matters, measure it in a copy. For a small wish, think alone.
 4. **Propose the simplest way.** When it shows on the screen, draw a mockup or try it in a copy of the game, and send the picture.
 5. **Ask only what changes the result.** Few questions, each with a concrete case and your advice. What is clear goes on without waiting.

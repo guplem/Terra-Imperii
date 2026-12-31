@@ -3,11 +3,15 @@ using Terra.Sim.Borders;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
+using Terra.Sim.Farming;
+using Terra.Sim.Goods;
+using Terra.Sim.Herding;
 using Terra.Sim.Hunting;
 using Terra.Sim.Paths;
 using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
 using Terra.Sim.Water;
+using Terra.Sim.Wilds;
 using Terra.Sim.Work;
 
 namespace Terra.Play.Build;
@@ -25,6 +29,15 @@ public enum LandWish
 
     /// <summary>A hunters' camp lives from the animals that its people can reach.</summary>
     Game,
+
+    /// <summary>A gatherers' camp lives from what grows and lies around it.</summary>
+    Gather,
+
+    /// <summary>A farm needs soil, and its plants need water.</summary>
+    Soil,
+
+    /// <summary>A sheepfold needs free grass and water near.</summary>
+    Grazing,
 }
 
 /// <summary>
@@ -36,7 +49,7 @@ public enum LandWish
 /// <param name="Step">The metres between two points.</param>
 /// <param name="First">The place of the first point, in metres from the corner of the land.</param>
 /// <param name="Shades">One byte for each point, row after row.</param>
-public sealed record GiftPicture(int Width, int Height, float Step, float First, byte[] Shades)
+public sealed partial record GiftPicture(int Width, int Height, float Step, float First, byte[] Shades)
 {
     public const int Fair = 85;
     public const int Good = 170;
@@ -52,12 +65,21 @@ public sealed record GiftPicture(int Width, int Height, float Step, float First,
         Role.Water when GroundWater.Of(world) is not null => LandWish.Water,
         Role.Wood => LandWish.Wood,
         Role.Hunt => LandWish.Game,
+        Role.Gather => LandWish.Gather,
+        Role.Farm => LandWish.Soil,
+        Role.Herd => LandWish.Grazing,
         _ => LandWish.None,
     };
 
     /// <summary>It takes longer than one picture, so another thread makes it from a copy of the world.</summary>
-    public static GiftPicture Make(World world, LandWish wish) => wish switch
+    /// <param name="world">The world.</param>
+    /// <param name="wish">What the building looks for.</param>
+    /// <param name="lacking">What the city lacks most of the things that people gather.</param>
+    public static GiftPicture Make(World world, LandWish wish, Good lacking = Sim.Goods.Good.None) => wish switch
     {
+        LandWish.Gather => Gather(world, lacking),
+        LandWish.Soil => Soil(world),
+        LandWish.Grazing => Grazing(world),
         LandWish.Wood => Wood(world),
         LandWish.Game => Game(world),
         _ => Water(world),

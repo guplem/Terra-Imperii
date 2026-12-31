@@ -61,6 +61,19 @@ internal sealed partial class DetailCopies : Node3D
         }
     }
 
+    /// <summary>Counts the copies of each detail. A copy that is gone does not count.</summary>
+    public void CountDetails(int[] counts)
+    {
+        var shown = _group.Shown;
+        for (var i = 0; i < shown.Length; i++)
+        {
+            if (_isGone?[i] != true)
+            {
+                counts[Math.Min(shown[i].Now, counts.Length - 1)]++;
+            }
+        }
+    }
+
     /// <summary>Says if the shapes of a group show at this moment.</summary>
     public Func<StringName, bool> IsShown { get; init; } = _ => true;
 

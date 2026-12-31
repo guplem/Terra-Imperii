@@ -43,6 +43,7 @@ internal sealed partial class PointerWords : Control
     private (int Source, long Now, Foreseen Words)? _wild;
     private int _trees;
     private (string Text, bool IsGood)? _ground;
+    private GoodLine? _found;
 
     // The keys show only the first times that the player places something.
     private const int Lessons = 3;
@@ -196,7 +197,8 @@ internal sealed partial class PointerWords : Control
             (_counted, _trees) = (draft, draft.Trees(_play.World));
             _ground = !draft.Fits ? null
                 : draft.Building.Role == Role.Farm ? WaterWords.Brief(_play.World, Texts, draft.Cells)
-                : LandWord.Of(_play.World, Texts, draft.Building, _play.Wood) is { } land ? (land.Brief, land.IsGood) : null;
+                : LandWord.Of(_play.World, Texts, draft.Building, _play.Wood, wild: _play.Wild) is { } land ? (draft.Building.Role == Role.Gather ? land.Text : land.Brief, land.IsGood) : null;
+            _found = draft.Fits && draft.Building.Role == Role.Gather ? WildWords.Row(_play.World, Texts, _play.Wild.Of(_play.World, draft.Building)) : null;
         }
         var name = BuildingWords.Name(_play.World, Texts, draft.Building);
         _title.Text = draft.Fits && draft.Building.Kind.Deck is not null ? Texts["place.long", name, draft.Building.Length * Terra.Sim.Terrain.Land.CellSize / 1000] : name;
@@ -221,7 +223,8 @@ internal sealed partial class PointerWords : Control
         var cost = draft.Building.Kind.Cost.Times(Math.Max(1, draft.Copies));
         var hasWork = draft.Copies != 0 && work is not null;
         var price = GoodLines.Costs(Texts, cost, BuildMenu.Missing(_play.World, cost), work: hasWork ? WorkWords.About(Texts, work) : "", time: hasWork ? draft.Copies > 1 || draft.Building.Kind.Open ? WorkWords.Whole(Texts, work!.Total) : $"{WorkWords.Whole(Texts, work!.Total)}, {WorkWords.Builders(Texts)}" : "");
-        _price.Set([hasWork ? CoinWords.Priced(_play.World, Texts, price, coins ?? 0) : price]);
+        var priced = hasWork ? CoinWords.Priced(_play.World, Texts, price, coins ?? 0) : price;
+        _price.Set(_found is null ? [priced] : [_found, priced with { Title = Texts["card.Build"] }]);
         Style.Say(_help, Texts[draft.Building.Role == Role.Farm ? "place.help-farm" : Placer.HasDrag(type) ? "place.help-drag" : _play.Digs ? "place.help-dig" : "place.help"], MostWide);
     }
 

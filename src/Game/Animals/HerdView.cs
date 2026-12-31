@@ -35,6 +35,8 @@ internal sealed partial class HerdView : Node3D
     private readonly int _width;
     private readonly Image _image;
     private readonly ImageTexture _texture;
+    private readonly ShaderMaterial[] _paints;
+    private float _shine;
 
     /// <param name="land">The land.</param>
     /// <param name="names">The model of each animal.</param>
@@ -49,6 +51,7 @@ internal sealed partial class HerdView : Node3D
         _texture = ImageTexture.CreateFromImage(_image);
         var (skin, changing, small) = (Paint("animal"), Paint("changing_animal"), Paint("animal"));
         small.SetShaderParameter("to_sun", ToSun);
+        _paints = [skin, changing, small];
         _batches = _bodies.Select(body => body.Model).Distinct().ToDictionary(model => model, model => new Batches(this, model, skin, changing, model.Tall < Small ? small : skin));
         foreach (var paint in new[] { skin, changing })
         {
@@ -60,6 +63,19 @@ internal sealed partial class HerdView : Node3D
                 InstanceCount = 1,
             };
             AddChild(new WarmUp(new MultiMeshInstance3D { Multimesh = one, MaterialOverride = paint }));
+        }
+    }
+
+    /// <summary>How much the animals shine, from 0 to 1.</summary>
+    public float Shine
+    {
+        set
+        {
+            if (value != _shine)
+            {
+                _shine = value;
+                Array.ForEach(_paints, paint => paint.SetShaderParameter("shine", value));
+            }
         }
     }
 

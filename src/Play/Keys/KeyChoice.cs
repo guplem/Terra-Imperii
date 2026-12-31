@@ -105,6 +105,8 @@ public sealed class KeyChoice
         [
             .. wanted.Where(item => choice[item.Action] != item.Key).Select(item => item.Action.Words),
             .. KeyActions.All.SelectMany(action => KeyActions.Before(action).Where(old => Free(old.Name) is { Length: > 0 } key && key != choice[action]).Select(old => old.Words)),
+            // F3 was free before, so an action can still have it on the disk.
+            .. KeyActions.All.Where(action => value(action.Name) == KeyNames.Inspect).Select(action => action.Words),
             .. moved.SelectMany(action => KeyActions.Before(action).Select(old => old.Words).DefaultIfEmpty(action.Words)),
         ];
         return lost.Length == 0 ? choice : new(choice._changed) { Lost = [.. lost.Distinct()] };
