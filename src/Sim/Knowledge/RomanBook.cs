@@ -4,7 +4,7 @@ namespace Terra.Sim.Knowledge;
 
 /// <summary>
 /// How a Roman city learns. The first houses, the farm, the well, the mill and the bakery need nothing. The numbers
-/// give something new about every 10 to 15 minutes: <c>bun run measure-rules --pace=20</c> shows it.
+/// give something new about every 13 minutes, and a small town can wait for up to 40: <c>bun run measure-rules --pace=20</c> shows it.
 /// </summary>
 internal static class RomanBook
 {
@@ -20,7 +20,7 @@ internal static class RomanBook
         new(Piece.Mortar, Statistic.BuildingsFinished, 8),
         new(Piece.Bricks, Statistic.ClayDug, 30, Piece.Mortar),
         new(Piece.Arch, Statistic.StonesLaid, 70, Piece.Mortar, Piece.Wedges),
-        new(Piece.Crane, Statistic.StonesLaid, 180, Piece.Arch, Piece.WellPulley),
+        new(Piece.Crane, Statistic.StonesLaid, 120, Piece.Arch, Piece.WellPulley),
 
         // Everybody works with wood, so it comes with no school soon after the village became a town.
         new(Piece.Carpentry, Statistic.TreesCut, 48),
@@ -36,6 +36,6 @@ internal static class RomanBook
         // Who mills the grain of others must weigh it. So the first market needs no school.
         new(Piece.Weights, Statistic.SacksMilled, 75),
         new(Piece.Accounts, Statistic.LessonsGiven, 60, Piece.Writing, Piece.Weights),
-        new(Piece.Herbs, Statistic.WildFoodGathered, 350),
+        new(Piece.Herbs, Statistic.WildFoodGathered, 250),
     ];
 }

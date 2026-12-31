@@ -4,6 +4,7 @@ using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
+using Terra.Sim.Deposits;
 using Terra.Sim.Goods;
 using Terra.Sim.History;
 using Terra.Sim.Wilds;
@@ -39,7 +40,12 @@ public static class WorkPause
 
     private static string? Reason(World world, Texts texts, Statistic statistic)
     {
-        foreach (var (place, building) in Places(world, statistic))
+        var places = Places(world, statistic).ToArray();
+        if (places.Length > 0 && places.All(item => IsEmpty(world, item.Place, item.Building)))
+        {
+            return texts[places[0].Building.Role == Role.Wood ? "idle.trees" : "idle.dug-out"];
+        }
+        foreach (var (place, building) in places.Where(item => !IsEmpty(world, item.Place, item.Building)))
         {
             var good = WorkGoods.Made(world, place);
             if (WorkGoods.IsNearlyFull(world, place))
@@ -66,7 +72,11 @@ public static class WorkPause
         : world.Ours<Doing>().Any(item => Brings(world, statistic, item.Component.Act.Deed, new(item.Component.Act.Target)))
             || world.Ours<Errand>().Any(item => item.Component.Kind is ErrandKind.Chop or ErrandKind.Gather
                 && Brings(world, statistic, item.Component.Kind == ErrandKind.Chop ? Deed.Chop : Deed.Gather, new(item.Component.To)))
-            || Places(world, statistic).Any(item => !WorkGoods.IsNearlyFull(world, item.Place) && PlaceParts.Workers(world, item.Place).Any(person => !BringsOther(world, statistic, person)));
+            || Places(world, statistic).Any(item => !WorkGoods.IsNearlyFull(world, item.Place) && !IsEmpty(world, item.Place, item.Building)
+                && PlaceParts.Workers(world, item.Place).Any(person => !BringsOther(world, statistic, person)));
+
+    /// <summary>The land near it gives nothing more.</summary>
+    private static bool IsEmpty(World world, Entity place, Building building) => ImportanceWords.HasNoTrees(world, place) || !Digging.HasLeft(world, building);
 
     // A road and a bridge grow cell by cell, so they do not count.
     private static bool IsSite(World world, Entity place, Statistic statistic) => world.Has<Site>(place) && world.TryGet<Building>(place, out var building) && !building.Kind.Open

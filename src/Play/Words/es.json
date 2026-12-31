@@ -2630,6 +2630,8 @@
   "idle.BuildingsFinished": "Nadie construye ahora",
   "idle.LessonsGiven": "Nadie da clases ahora",
   "idle.full": "Ya no hay sitio para más {0}.",
+  "idle.trees": "A los leñadores no les quedan árboles cerca. Construye otro puesto junto a un bosque.",
+  "idle.dug-out": "Allí ya no queda nada. Busca otro sitio.",
   "idle.help.build": "Construye algo y el trabajo seguirá.",
   "idle.help.use": "Cuando la gente gaste algo, el trabajo seguirá.",
   "knowledge.open": "Haz clic para ver qué lo trae",

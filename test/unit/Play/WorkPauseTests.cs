@@ -81,6 +81,9 @@ public sealed class WorkPauseTests
         // The closed card has the same reason, because the player looks there first.
         Assert.Equal($"Trees cut: 0 of 48\n{Why}", KnowledgeWords.HowToLearn(_town.World, English, Piece.Carpentry));
         _town.World.Set(place, new Stock(Amounts.Empty));
+        _town.World.Set(place, new BareCamp());
+        Assert.Equal("Nobody cuts trees now. The woodcutters have no trees near. Build a new place for them beside a forest.", Idle(Statistic.TreesCut));
+        _town.World.Remove<BareCamp>(place);
         Assert.Equal("Trees cut: 0 of 48", KnowledgeWords.HowToLearn(_town.World, English, Piece.Carpentry));
         Assert.Null(Idle(Statistic.TreesCut));
     }

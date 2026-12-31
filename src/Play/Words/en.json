@@ -2630,6 +2630,8 @@
   "idle.BuildingsFinished": "Nobody builds now",
   "idle.LessonsGiven": "Nobody gives lessons now",
   "idle.full": "There is no room for more {0}.",
+  "idle.trees": "The woodcutters have no trees near. Build a new place for them beside a forest.",
+  "idle.dug-out": "The ground there is empty. Dig in another place.",
   "idle.help.build": "Build something, and the work goes on.",
   "idle.help.use": "When people use some, the work goes on.",
   "knowledge.open": "Click: see what brings it",
