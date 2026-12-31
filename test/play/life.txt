@@ -1,6 +1,6 @@
 # options: --size=1280x720 --quality=low
 # options: --size=1280x720
-# The page of the city: its key, its four pages, its times, a problem and the reasons of the mood. Then the page of the
+# The page of the city: its key, its four pages with charts, its times, a problem and the reasons of the mood. Then the page of the
 # neighbor takes the same place.
 wait 1
 key L
