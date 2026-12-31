@@ -76,6 +76,7 @@ public sealed class FoodWayOutTests
     {
         var (town, _) = Village(3, logs: 60, bread: 4);
         town.Building(BuildingType.Square, 10, 20);
+        NoGame(town.World);
         var (row, step) = Look(town, Food);
         Assert.Null(step);
         Assert.DoesNotContain("field", row.Text, StringComparison.Ordinal);
@@ -126,8 +127,9 @@ public sealed class FoodWayOutTests
     public void In_autumn_with_nothing_in_the_land_the_button_shows_the_square()
     {
         var town = new DealTown();
-        town.Run((2 * Day) - (int)town.World.Now);
+        town.Run((2 * Calendar.TicksPerSeason) - (int)town.World.Now);
         town.World.Set(town.Ours, new Stock(Amounts.Of((Good.Wood, 70))));
+        NoGame(town.World);
         var (row, step) = Look(town.Town, Food);
         Assert.Equal((StepKind.Square, "See the square"), (step!.Kind, step.Text));
         Assert.EndsWith("Ask a neighbor for food with a deal at the square", row.Text, StringComparison.Ordinal);
@@ -229,6 +231,15 @@ public sealed class FoodWayOutTests
         for (var i = 0; i < town.World.Get<Building>(place).Kind.Jobs; i++)
         {
             town.World.Set(town.Person(20 + i, 40), new Job(place.Id, true));
+        }
+    }
+
+    // The herds that came by themselves in the days before, or the hunters are the way out.
+    private static void NoGame(World world)
+    {
+        foreach (var (herd, _) in world.All<WildHerd>())
+        {
+            world.Destroy(herd);
         }
     }
 

@@ -72,7 +72,7 @@ public sealed class BodyWorkTests
     [Fact]
     public void At_home_in_winter_a_person_lights_the_fire_and_sleeps()
     {
-        while (_town.World.Now < 3 * Calendar.TicksPerDay)
+        while (_town.World.Now < 3 * Calendar.TicksPerSeason)
         {
             _town.World.Tick();
         }

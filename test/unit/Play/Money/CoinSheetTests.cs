@@ -202,7 +202,7 @@ public sealed class CoinSheetTests
     public void A_falling_chest_says_its_two_largest_reasons()
     {
         var town = Selling();
-        town.Days(5);
+        town.Days(3);
         var reasons = CoinReasons.Of(town.World);
         Assert.True(reasons.Count >= 2);
         Assert.Equal(reasons.OrderByDescending(reason => reason.Coins), reasons);

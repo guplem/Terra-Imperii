@@ -96,7 +96,7 @@ public sealed class GrowthWordTests
         Says("Build another oven", BuildingType.Oven);
 
         // In winter the ripe grain still waits for people. After that the field sleeps, and a new one gives nothing before the spring.
-        town.WaitUntil(3 * Calendar.TicksPerDay);
+        town.WaitUntil(3 * Calendar.TicksPerSeason);
         foreach (var (place, _) in town.World.All<Stock>())
         {
             town.World.Set(place, Stock.Empty);
@@ -258,7 +258,7 @@ public sealed class GrowthWordTests
 
         // In winter nobody travels. The player can repair nothing, but the city does not grow.
         FillStore();
-        town.WaitUntil(3 * Calendar.TicksPerDay);
+        town.WaitUntil(3 * Calendar.TicksPerSeason);
         town.Building(BuildingType.Hut, 14, 44);
         FillStore();
         BeHappy();

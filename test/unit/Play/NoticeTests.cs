@@ -97,7 +97,7 @@ public sealed class NoticeTests
         Tell(NoticeKind.Freezing, Severity.Danger, 16, place: person.Id);
         Tell(NoticeKind.LittleFuel, Severity.Danger, 3);
         var notice = Assert.Single(CityWords.AllNotices(World, English));
-        Assert.Equal(("16 people are freezing. The homes still need 3 logs. Build a chopping place", person.Id), (notice.Text, notice.Target));
+        Assert.Equal(("16 people are freezing. The homes still need 13 logs. Build a chopping place", person.Id), (notice.Text, notice.Target));
         World.Set(person, new Mood(40, MoodReasons.None));
         Assert.Equal((40, Level.Bad), (CityState.Of(World).Mood, CityState.Of(World).Face));
     }

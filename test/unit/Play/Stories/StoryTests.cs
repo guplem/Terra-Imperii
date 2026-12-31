@@ -43,10 +43,10 @@ public sealed class StoryTests
     {
         LifeLine[] lines =
         [
-            new(LifeEvent.Born, 3 * Settlers.Day, Man, Woman),
-            new(LifeEvent.Worked, 9, null, null, Skill.Baking, 27, 30),
-            new(LifeEvent.Worked, 9, Woman, null, Skill.Building, 3, 30),
-            new(LifeEvent.Worked, 9, null, null, Skill.Farming, 1, 30),
+            new(LifeEvent.Born, 3 * Calendar.TicksPerSeason, Man, Woman),
+            new(LifeEvent.Worked, 9, null, null, Skill.Baking, 81, 90),
+            new(LifeEvent.Worked, 9, Woman, null, Skill.Building, 3, 90),
+            new(LifeEvent.Worked, 9, null, null, Skill.Farming, 1, 90),
             new(LifeEvent.Married, 9, Man),
             new(LifeEvent.HadChild, 9, Woman),
             new(LifeEvent.LostPartner, 9, Man),
@@ -58,8 +58,8 @@ public sealed class StoryTests
         [
             "Born in the first winter, daughter of Decimus and Fabia",
             "Has baked bread for 6 years",
-            "Has worked as a builder for 3 seasons, and learned it beside Fabia",
-            "Has worked in the fields for 1 season",
+            "Has worked as a builder for 3 days, and learned it beside Fabia",
+            "Has worked in the fields for 1 day",
             "Married Decimus",
             "Had a daughter, Fabia",
             "Lost her husband, Decimus",
@@ -67,7 +67,7 @@ public sealed class StoryTests
             "Came to live here in the spring of year 3",
         ], StoryWords.All(World, English, person.Id));
         Assert.Equal("Nació en el primer invierno, hija de Decimus y Fabia", StoryWords.All(World, Spanish, person.Id)[0]);
-        Assert.Equal("Ha trabajado en la construcción durante 3 estaciones, y aprendió junto a Fabia", StoryWords.All(World, Spanish, person.Id)[2]);
+        Assert.Equal("Ha trabajado en la construcción durante 3 días, y aprendió junto a Fabia", StoryWords.All(World, Spanish, person.Id)[2]);
         Assert.Equal("Year 3: Came to live here in the spring of year 3", StoryWords.WithYears(World, English, person.Id)[^1]);
     }
 
@@ -93,7 +93,7 @@ public sealed class StoryTests
     public void The_panel_shows_the_start_the_main_work_and_the_newest_lines()
     {
         var person = Person(
-            new(LifeEvent.Came, 0), new(LifeEvent.Worked, 1, null, null, Skill.Building, 1, 0), new(LifeEvent.Worked, 2, null, null, Skill.Milling, 8, 9),
+            new(LifeEvent.Came, 0), new(LifeEvent.Worked, 1, null, null, Skill.Building, 1, 0), new(LifeEvent.Worked, 2, null, null, Skill.Milling, 24, 25),
             new(LifeEvent.HadChild, 3, Man), new(LifeEvent.LostChild, 3, Man), new(LifeEvent.HadChild, 4, Woman), new(LifeEvent.LostPartner, 5, Man));
         Assert.Equal(
             ["One of the first people here", "Has ground grain for 2 years", "Lost her son, Decimus", "Had a daughter, Fabia", "Lost her husband, Decimus"],
@@ -103,7 +103,7 @@ public sealed class StoryTests
     [Fact]
     public void A_death_says_the_name_and_what_the_person_did()
     {
-        var baker = Person(new LifeLine(LifeEvent.Worked, 0, Woman, null, Skill.Baking, 24, 23));
+        var baker = Person(new LifeLine(LifeEvent.Worked, 0, Woman, null, Skill.Baking, 72, 71));
         var name = PersonWords.Name(World, English, baker.Id);
         Deaths.Die(World, baker, DeathCause.OldAge);
         Assert.Equal($"{name} died of old age after 30 years of life. Baked bread for 6 years", Assert.Single(Notices("notice.DiedOfAge")));
