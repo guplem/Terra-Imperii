@@ -223,7 +223,7 @@ A bridge is a building with a `Deck` in its row of `BuildingKinds`, and with a `
 
 1. `Prospect` says how the city is in some days: people, food, winter wood, the forest and the way to the water. A `Fear` is a number from 0 to 100.
 2. `PlanTable` gives the points of each `Wish`. A fear or the character of the city makes a wish louder. Nothing asks for a mill or a bakery by name. See "Add a wish of a computer city".
-3. `CityPlanner` takes the wish on top. When the goods are not there, it saves for it: `CityPlan` keeps the goal in the state. It also chooses what the school teaches: first what a closed wish needs, then what the character likes.
+3. `CityPlanner` takes the wish on top. When the goods are not there, it saves for it: `CityPlan` keeps the goal in the state. It also chooses what the school practices: first for what a closed wish needs, then for what the character likes.
 4. `Places` compares some allowed places by the walks of the people. `Paving` puts roads on the worn paths.
 
 ## The deals
