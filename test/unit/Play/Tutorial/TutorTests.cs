@@ -12,6 +12,7 @@ using Terra.Sim.Money;
 using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
 using Terra.Sim.Tests;
+using Terra.Sim.Tests.Cities;
 using Terra.Sim.Wilds;
 using Terra.Sim.Work;
 using Xunit;
@@ -36,7 +37,9 @@ public sealed class TutorTests
         _person = _town.Person(20, 20);
         _tutor = new(_memory);
         _now = new(_town.World, _town.World, []);
-        _tutor.Look(_now, 0);
+
+        // The buildings of the start are no news, and nothing shows yet.
+        _tutor.Look(_now with { HasRoom = false }, 0);
     }
 
     private string? Current => _tutor.Current?.Name;
@@ -114,7 +117,7 @@ public sealed class TutorTests
     {
         Only("Build", "Pause");
         Assert.Null(Look());
-        _town.World.Set(_store, new Stock(BuildingKinds.Of(BuildingType.Hut).Cost));
+        _town.World.Set(_store, new Stock(BuildingKinds.Of(BuildingType.Hut, Civilization.Rome).Cost));
         Assert.Equal("Build", Look());
         _tutor.Gave(_town.World, [new PlaceBuilding(BuildingType.Hut, 30, 30, 0)]);
         Assert.Null(Look());
@@ -149,7 +152,6 @@ public sealed class TutorTests
         _tutor.Gave(_town.World, [new AssignJob(_person.Id, mill.Id)]);
         _town.World.Set(_person, new Job(mill.Id, true));
         Select(_person);
-        Assert.Null(Look());
         Assert.Null(Look());
         Assert.Equal("Release", Look());
         Select();
@@ -196,7 +198,7 @@ public sealed class TutorTests
         // The way to a spear is short, so the lesson waits for it.
         _town.World.Set(_person, new Duty(DutyKind.Defend, 0, guard.Route, 0, 0, 0));
         Assert.Null(Look());
-        _town.World.Set(_person, _town.World.Get<Sim.Citizens.Hands>(_person) with { Weapon = Good.Spear });
+        _town.World.Set(_person, _town.World.Get<Sim.Citizens.Hands>(_person) with { Load = Good.Spear, Amount = 1 });
         Assert.Equal("March", Look());
         _tutor.Gave(_town.World, [guard]);
         Assert.Equal("March", Current);
@@ -240,7 +242,7 @@ public sealed class TutorTests
     {
         var world = _town.World;
         Only("School");
-        KnowledgeRules.Teach(world, [Piece.Writing]);
+        KnowledgeSystem.Begin(world);
         _town.Building(BuildingType.School, 30, 30);
         EndsWith("School", new Study(null), new Study(Statistic.TreesCut));
 
@@ -298,6 +300,7 @@ public sealed class TutorTests
         _town.World.Set(_person, new Job(_town.Building(BuildingType.Mill, 40, 40).Id));
         _town.World.Set(_store, new Stock(Amounts.Of((Good.Wood, 5))));
         Assert.Equal("Pause", Look());
+        _memory.Meet("Camera");
         _tutor.PutAway();
         Select(_store);
         Assert.Null(Look(Tutor.QuietSeconds / 2));

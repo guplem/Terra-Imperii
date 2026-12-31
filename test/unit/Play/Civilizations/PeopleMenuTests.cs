@@ -2,6 +2,7 @@ using Terra.Play.Achievements;
 using Terra.Play.Build;
 using Terra.Play.History;
 using Terra.Play.Selections;
+using Terra.Play.Tutorial;
 using Terra.Play.Words;
 using Terra.Sim.Achievements;
 using Terra.Sim.Buildings;
@@ -52,17 +53,13 @@ public sealed class PeopleMenuTests
         Assert.Equal("Needs bricks: build a kiln", BuildMenu.LackWords(new SmallTown().World, Texts.Load("en"), BuildingType.BrickHouse));
     }
 
-    // The save is older than the clay, and its land stays as it is. So the menu and the goals never send the player to look for it.
+    // The save is older than the clay, and its land stays as it is. So the menu never sends the player to look for it.
     [Fact]
     public void A_land_with_no_clay_keeps_the_way_to_bread_of_stone()
     {
         var world = new SmallTown().World;
         BuildingType[] closed = [BuildingType.Oven, BuildingType.Potter, BuildingType.ClayPit];
         Assert.Empty(BuildMenu.All(world).Select(design => design.Type).Intersect(closed));
-        var steps = Goals.Steps(world);
-        Assert.Empty(steps.SelectMany(goal => goal.Types).Intersect(closed));
-        Assert.Contains("Bakery", steps.Select(goal => goal.Name));
-        Assert.DoesNotContain("ClayPit", steps.Select(goal => goal.Name));
         Assert.Equal(BuildingType.Bakery, BuildMenu.First(world, Role.Kitchen));
     }
 
@@ -89,22 +86,7 @@ public sealed class PeopleMenuTests
         Assert.Equal((true, false), (Kind.Of(World, market.Id).HasJobs, Kind.Of(World, roman.Id).HasJobs));
     }
 
-    [Fact]
-    public void The_goals_ask_for_stone_after_the_well_and_then_for_the_place_where_these_people_cook()
-    {
-        Assert.Equal(["Well", "Quarry", "Market", "Homes", "Store", "Winter"], Goals.Steps(World).Select(goal => goal.Name));
-        var roman = new SmallTown(8);
-        roman.Deposit(1, 100, Good.Clay);
-        Assert.Equal(["Straw", "Tools", "NewHome", "Well", "Shrine", "ClayPit", "Mill", "Oven", "FirstBread", "Quarry", "Homes", "Store", "Winter", "Coins", "School", "Kiln", "BrickHouse", "GoodLife"], Goals.Steps(roman.World).Select(goal => goal.Name));
-        var english = Texts.Load("en");
-        Assert.Equal("You need this too: Market (B, Town, Community, then E).", Goals.Words(World, english, 2));
-        Assert.Equal(("Market", "More homes"), (Goals.Name(World, english, 2), Goals.Name(World, english, 3)));
-        Assert.False(Goals.IsDone(World, 2));
-        _town.Building(BuildingType.Market, 20, 20);
-        Assert.True(Goals.IsDone(World, 2));
-    }
-
-    // In each language, the menu, the goals and the achievements name only what these people build.
+    // In each language, the menu, the lessons and the achievements name only what these people build.
     [Fact]
     public void No_text_names_a_building_that_the_people_lack()
     {
@@ -113,7 +95,8 @@ public sealed class PeopleMenuTests
             string[] all =
             [
                 .. MaizePeople.Kind.Buildings.Select(type => $"{texts[$"building.{type}"]}: {texts[$"about.{type}"]}"),
-                .. Enumerable.Range(0, Goals.Steps(World).Count).SelectMany(step => (string[])[Goals.Words(World, texts, step), Goals.Name(World, texts, step)]),
+                // A lesson about a building needs this building.
+                .. LessonRows.All.Where(row => row.Place is null).Select(row => $"{LessonRows.Title(texts, row)}: {LessonRows.Again(texts, row)}"),
                 .. Enum.GetValues<Branch>().SelectMany(branch => AchievementWords.City(World, texts, branch)).Select(line => $"{line.Name}: {line.Text}"),
             ];
             Assert.True(all.Length > 30);

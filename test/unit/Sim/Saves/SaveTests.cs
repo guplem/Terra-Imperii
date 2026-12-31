@@ -227,7 +227,7 @@ public sealed partial class SaveTests
     [InlineData(long.MinValue, int.MaxValue)]
     public void A_strange_header_still_gives_numbers_that_the_menu_can_show(long number, int small)
     {
-        var strange = Header with { SavedAt = number, Played = number, Number = number, People = small, Speed = small, Version = null!, View = null!, Hints = null! };
+        var strange = Header with { SavedAt = number, Played = number, Number = number, People = small, Speed = small, Version = null!, View = null! };
         var (header, _) = SaveFile.ReadHeader(new MemoryStream(SaveFile.Pack(strange with { Format = 1 }, [], [])));
         Assert.InRange(header.SavedAt, 0, SaveHeader.Latest);
         Assert.InRange(DateTimeOffset.FromUnixTimeSeconds(header.SavedAt).Year, 1970, 6000);
@@ -235,7 +235,7 @@ public sealed partial class SaveTests
         Assert.InRange(header.Number, 0, SaveHeader.Latest);
         Assert.InRange(header.People, 0, int.MaxValue);
         Assert.InRange(header.Speed, 0, 4);
-        Assert.Equal(("", "", ""), (header.Version, header.View, header.Hints));
+        Assert.Equal(("", ""), (header.Version, header.View));
         Assert.Throws<SaveException>(() => SaveFile.ReadHeader(new MemoryStream(SaveFile.Pack(strange, [], []))));
         Assert.Throws<SaveException>(() => SaveFile.ReadHeader(new MemoryStream(SaveFile.Pack(null!, [], []))));
     }

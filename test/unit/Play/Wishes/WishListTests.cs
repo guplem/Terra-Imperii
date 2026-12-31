@@ -5,6 +5,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Homes;
 using Terra.Sim.Moods;
 using Terra.Sim.Tests;
+using Terra.Sim.Tests.Living;
 using Xunit;
 
 namespace Terra.Play.Tests.Wishes;
@@ -377,5 +378,19 @@ public sealed class WishListTests
             town.Run(10);
         }
         list.Update(town.World);
+    }
+
+    // The first half hour belongs to the lessons, and each log of the first late autumn is for the winter.
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(17_990, false)]
+    [InlineData(18_000, true)]
+    [InlineData(22_500, false)]
+    [InlineData(27_000, true)]
+    public void The_wishes_have_their_time(int now, bool isTime)
+    {
+        var town = new SmallTown();
+        town.WaitUntil(now);
+        Assert.Equal(isTime, WishList.IsTime(town.World));
     }
 }

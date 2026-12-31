@@ -12,7 +12,7 @@ expect menu:0
 expect land:1
 wait 2
 read-notices LittleFuel,LittleFood,Freezing 2
-expect part:GoalClose:0
+expect part:LessonClose:0
 key B
 key Q
 expect mode:Placing

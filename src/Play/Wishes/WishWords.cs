@@ -37,7 +37,7 @@ public static class WishWords
         var name = texts[$"building.{people.Build}"];
         if (Construction.CanBuild(world, site) || BuildingWords.StillNeeds(world, texts, site).Length == 0)
         {
-            return texts["goal.building", name];
+            return texts["wish.building", name];
         }
         var (wait, goods) = SiteWords.Waits(world, texts, site);
         return texts[$"notice.{wait}", name, goods];

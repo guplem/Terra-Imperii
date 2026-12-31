@@ -117,17 +117,6 @@ public sealed class SmartClickTests
     }
 
     [Fact]
-    public void Who_goes_to_build_ends_the_hint_about_it()
-    {
-        var response = Click(People(2), _town.Site(BuildingType.WoodCamp, 30, 30))!;
-        var hints = new Terra.Play.Words.Hints();
-        hints.CameraMoved();
-        hints.Gave(_town.World, new PlaceBuilding(BuildingType.WoodCamp, 1, 1, 0));
-        hints.Gave(_town.World, response);
-        Assert.Equal(3, hints.Current);
-    }
-
-    [Fact]
     public void A_workplace_takes_as_many_people_as_it_has_jobs()
     {
         var mill = _town.Building(BuildingType.Mill, 30, 30);

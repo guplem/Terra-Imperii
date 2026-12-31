@@ -6,7 +6,6 @@ import { loop, panels, quiet, workTown, type Item } from "./showcase-item.ts";
 const harvest = [...workTown, "--play-for=1020", "--size=1280x720"];
 const farmer = [
   ...quiet,
-  "click part:WishClose",
   "until doing:Harvest 60",
   "view doing:Harvest 7.5 120 34",
   "key Space",

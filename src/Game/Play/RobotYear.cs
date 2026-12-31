@@ -46,9 +46,9 @@ internal sealed partial class Robot
         var done = new HashSet<string>();
         while (play.World.Now < end)
         {
-            while (Part("GoalClose") is not null || Part("HintSkip") is not null)
+            while (Part("LessonClose") is not null)
             {
-                await Click("click", Place(Part("GoalClose") is null ? "part:HintSkip" : "part:GoalClose"));
+                await Click("click", Place("part:LessonClose"));
                 await Seconds(0.5f);
             }
             foreach (var kind in kinds)

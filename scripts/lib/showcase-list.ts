@@ -15,8 +15,8 @@ import { year } from "./showcase-year.ts";
 const crossing = ["--scene=crossing", "--bridge=350", "--citizens=16", "--time=16"];
 // The work of the day is over, so people come from the whole town.
 const market = ["--scene=town", "--citizens=100", "--seed=1", "--play-for=540", "--time=16.5"];
-// The plate of the first steps covers the town.
-const noPlate = ["click part:HintSkip", "wait 1", "click part:WishClose"];
+// The plate of the lessons covers the town.
+const noPlate = ["lessons known", "wait 1"];
 
 export const showcase: readonly Item[] = [
   {
@@ -246,10 +246,10 @@ export const showcase: readonly Item[] = [
   {
     ...picture,
     name: "wish",
-    // The first wish of the town, just after its goals.
-    options: ["--scene=town", "--citizens=60", "--play-for=630", "--time=16.5"],
+    // The first wish of the town, after its first half hour.
+    options: ["--scene=town", "--citizens=60", "--play-for=1830", "--time=16.5"],
     steps: [
-      "click part:HintSkip",
+      "lessons known",
       "until wishes:2 60",
       "click part:Wish0",
       "expect wish:1",

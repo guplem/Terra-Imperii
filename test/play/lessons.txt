@@ -1,0 +1,31 @@
+# options: --also=ToolBench --citizens=12 --lesson-quiet=1 --quality=low
+# The robot does what each lesson says, and with nothing else the lesson ends.
+wait 2
+expect lesson:Camera
+shot lesson-camera.png
+hold W 0.4
+until lesson:Choose 5
+click person:0
+until lesson:Food 5
+wait 1
+shot lesson-food.png
+# With somebody selected, right click some wild plants.
+key Space
+look wild:Greens
+right wild:Greens
+expect answer:order.gather.Greens
+until lesson:Build 5
+key Space
+# Open Build, choose a building and click where it fits.
+key Esc
+key H
+wait 1
+key B
+key Q
+click place:Hut:16,-18
+until site:Hut 3
+key Esc
+key Esc
+# The time stood still already, so the lesson about the pause does not come.
+wait 4
+expect lesson:0

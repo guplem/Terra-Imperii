@@ -66,8 +66,3 @@ click Hut:3
 click button:V
 click place:Hut:-8,14
 until site:Hut:2 3
-
-# The first log of the camp ends the hints.
-speed 20
-until hint:-1 90
-speed 1

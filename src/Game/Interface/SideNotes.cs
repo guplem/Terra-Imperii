@@ -7,6 +7,8 @@ using Terra.Play.Build;
 using Terra.Play.Diplomacy;
 using Terra.Play.Panels;
 using Terra.Play.Stories;
+using Terra.Play.Tutorial;
+using Terra.Play.Wishes;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
@@ -20,10 +22,10 @@ using Notice = Terra.Play.Words.Notice;
 
 namespace Terra.Game.Interface;
 
-/// <summary>The first hints, the next goal and then the wishes on the left, and the notices on the right.</summary>
+/// <summary>The lesson of this moment or the wishes on the left, and the notices on the right.</summary>
 internal sealed partial class SideNotes : Control
 {
-    private const float HintWidth = 270;
+    private const float LessonWidth = 270;
     private const float Side = 14;
     private const float Around = 10;
     private float _pageEnd;
@@ -40,19 +42,16 @@ internal sealed partial class SideNotes : Control
 
     private readonly PlayState _play;
     private readonly IconStudio _studio;
-    private readonly MarblePlate _hint = new(12);
+    private readonly MarblePlate _lesson = new(12);
     private readonly WishPlate _wishes;
     private readonly SlotButton _open;
     private readonly Fade _openFade;
     private readonly NoticeStack _notices;
     private readonly WordStrip _said = new(17, true);
-    private string? _shownHint;
+    private string _shownLesson = "";
     private string _shownPause = "";
     private bool _hasPauseLesson;
     private bool _isPauseLesson;
-    private readonly GoalList _goals = new();
-    private Label? _words;
-    private SeasonBar? _progress;
     private Tween? _fade;
 
     public SideNotes(PlayState play, IconStudio studio)
@@ -61,7 +60,7 @@ internal sealed partial class SideNotes : Control
         _notices = new(play.Texts, play.Help, PictureOf, notice => play.NoticeRows.Dismiss(notice), notice => play.NoticeRows.TogglePin(notice));
         _studio = studio;
         _wishes = new(play, studio);
-        _open = new(30, "", () => play.HasGoals = true, sign: Sign.Wish)
+        _open = new(30, "", () => play.ShowWishes(true), sign: Sign.Wish)
         {
             Name = "WishOpen",
             IsAlone = true,
@@ -71,11 +70,11 @@ internal sealed partial class SideNotes : Control
         _openFade = new(_open);
         Style.Quiet(this);
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        AddChild(_hint);
+        AddChild(_lesson);
         AddChild(_wishes);
         AddChild(_open);
         AddChild(_notices);
-        _hint.Visible = false;
+        _lesson.Visible = false;
         AddChild(_said);
         play.Said += Say;
     }
@@ -99,22 +98,23 @@ internal sealed partial class SideNotes : Control
     private bool IsPauseText => _said.Text.Length > 0 && _said.Text == _shownPause;
 
     /// <param name="pageEnd">The right end of an open page, or 0.</param>
-    /// <param name="played">The seconds of play since the last look.</param>
-    public void Refresh(float pageEnd, double played)
+    /// <param name="played">The seconds since the last look while the time went on.</param>
+    /// <param name="seconds">The seconds since the last look, also in a pause.</param>
+    public void Refresh(float pageEnd, double played, double seconds)
     {
         _pageEnd = pageEnd;
-        ShowHint();
+        ShowLesson(seconds);
         ShowNotices(pageEnd, played);
         _notices.IsOpen = _play.Mode != Mode.Leading;
-        _hint.Position = _wishes.Position = _open.Position = new(Side, Top);
+        _lesson.Position = _wishes.Position = _open.Position = new(Side, Top);
         // The pages of the neighbor and of the city take the left side.
         var hasRoom = _play.Mode != Mode.Leading && !_play.IsPageOpen;
-        _hint.IsOpen = hasRoom && _shownHint?.Length > 0;
-        var isWishTime = _play.Hints.Key is null && _goals.Current < 0 && !Goals.IsLateAutumn(_play.World);
-        _wishes.Refresh(isWishTime && _play.HasGoals, hasRoom);
+        _lesson.IsOpen = !_play.IsPageOpen && _play.Tutor.Current is not null;
+        var isWishTime = _play.Tutor.Current is null && WishList.IsTime(_play.World);
+        _wishes.Refresh(isWishTime && _play.HasWishes, hasRoom);
 
-        // A closed plate leaves a small button, so the choice is not for ever. With no goal and no wish, a click would show nothing.
-        _openFade.IsOpen = hasRoom && _play.Hints.Key is null && !_play.HasGoals && (_goals.Current >= 0 || (isWishTime && _wishes.HasNews()));
+        // A closed plate leaves a small button, so the choice is not for ever. With no wish, a click would show nothing.
+        _openFade.IsOpen = hasRoom && !_play.HasWishes && isWishTime && _wishes.HasNews();
         if (!_play.Clock.IsPaused)
         {
             _hasPauseLesson = _isPauseLesson = false;
@@ -161,78 +161,52 @@ internal sealed partial class SideNotes : Control
         PlaceWords();
     }
 
-    // The hints come first. After them, the same plate shows the next goal. The plate is new only for a new step, so a
-    // number that grows does not make it blink.
-    private void ShowHint()
+    // The plate is new only for a new lesson, so nothing blinks.
+    private void ShowLesson(double seconds)
     {
-        var step = _play.Hints.Key is { } key ? new Step("hint.title", Texts[key], _play.Hints.Current, Hints.Steps.Count, null) : NextGoal();
-        var name = step is null ? "" : $"{step.Title}{step.At}";
-        if (step is not null && name == _shownHint && _words is not null && _progress is not null)
-        {
-            Style.Say(_words, step.Words, HintWidth);
-            _progress.Share = step.Share ?? 0;
-            _hint.ResetSize();
-        }
-        if (name == _shownHint)
+        var isLeading = _play.Mode == Mode.Leading;
+        _play.Tutor.Look(
+            new(_play.World, _play.Whole, _play.Selection.Items)
+            {
+                HasMoved = _play.HasMoved,
+                HasWalked = _play.HasWalked,
+                IsPaused = _play.Clock.IsPaused && !_play.IsMenuOpen && _play.PausedWords == "paused",
+                IsChestOpen = _play.IsChestOpen,
+                IsDealOpen = _play.IsDealsOpen,
+                IsLeading = isLeading,
+                HasRoom = !_play.IsPageOpen && !_play.IsMenuOpen,
+                HasEnemies = LessonMoment.AreEnemiesNear(_play.World),
+            },
+            seconds);
+        _play.HasMoved = _play.HasWalked = false;
+        var words = _play.Tutor.Words(Texts);
+        if (_play.Tutor.Current is not { } lesson || words == _shownLesson)
         {
             return;
         }
-        _shownHint = name;
-        if (step is null)
-        {
-            return;
-        }
-        Style.Clear(_hint);
-        var skip = new SlotButton(24, "", step.Title == "hint.title" ? _play.Hints.Skip : () => _play.HasGoals = false, sign: Sign.Close)
+        _shownLesson = words;
+        Style.Clear(_lesson);
+        var isFirst = _play.Tutor.IsFirst;
+        var close = new SlotButton(24, "", _play.Tutor.PutAway, sign: Sign.Close)
         {
             IsBare = true,
-            Name = step.Title == "hint.title" ? "HintSkip" : "GoalClose",
-            Tip = () => new(Texts[step.Title == "hint.title" ? "hint.skip" : "wish.close"]),
+            Name = "LessonClose",
+
+            // Inside a person, the mouse turns the head, so nobody could click.
+            Visible = !isLeading,
+            Tip = () => new(Texts[isFirst ? "tutorial.skip" : "tutorial.close"]),
         };
-        var title = Style.Text(Texts[step.Title], Style.Name, Style.TerracottaDark, true);
+        var title = Style.Text(LessonRows.Title(Texts, lesson), Style.Name, Style.TerracottaDark, true);
         title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        _words = Style.Sentence(step.Words, HintWidth, Style.Body);
-        _progress = new SeasonBar { Share = step.Share ?? 0, Visible = step.Share is not null };
-        var head = Style.Row(8, title, new HintDots(step.Done ?? step.At, step.Count), skip);
-        head.CustomMinimumSize = new(HintWidth, 0);
-        _hint.AddChild(Style.Column(7, head, _words, _progress));
-        _hint.ResetSize();
-
-        // Only the words are new. The plate stays, because a plate that goes and comes back would blink.
-        var words = _hint.GetChild<Control>(0);
-        words.Modulate = Colors.Transparent;
-        words.CreateTween().TweenProperty(words, "modulate", Colors.White, 0.35f);
+        var head = Style.Row(8, title, close);
+        head.CustomMinimumSize = new(LessonWidth, 0);
+        _lesson.AddChild(Style.Column(7, head, Style.Sentence(words, LessonWidth, Style.Body)));
+        _lesson.ResetSize();
     }
-
-    private Step? NextGoal()
-    {
-        // A closed plate looks too, because its button stands there only with something to show.
-        var reached = _goals.Update(_play.World);
-        if (!_play.HasGoals)
-        {
-            return null;
-        }
-        if (reached >= 0)
-        {
-            Say(Texts[_goals.IsOver ? "goal.all" : "goal.done", Goals.Name(_play.World, Texts, reached)]);
-            Sounds.Play(CityLook.GoodNews);
-        }
-        if (_goals.Current is not (>= 0 and var goal))
-        {
-            return null;
-        }
-        float? share = Goals.IsWood(_play.World, goal) || Goals.Steps(_play.World)[goal].Count > 1 ? Goals.Share(_play.World, goal) : null;
-        return new("goal.title", Goals.Words(_play.World, Texts, goal), goal, Goals.Steps(_play.World).Count, share, _goals.Done);
-    }
-
-    private sealed record Step(string Title, string Words, int At, int Count, float? Share, int? Done = null);
 
     private void ShowNotices(float pageEnd, double played)
     {
-        // In summer, the goal of the wood already says it, with a bar.
-        var hasWoodGoal = _shownHint?.StartsWith("goal.title", StringComparison.Ordinal) == true && _goals.Current >= 0 && Goals.IsWood(_play.World, _goals.Current);
-        Notice[] all = [.. _play.NoticeRows.Update(_play.World, Texts, played)
-            .Where(notice => !(hasWoodGoal && notice.Severity == Severity.Info && notice.Key == "notice.LittleFuel"))];
+        var all = _play.NoticeRows.Update(_play.World, Texts, played);
         _play.Notices = _play.NoticeRows.All;
         _notices.Show(all, new(Size.X - Side - Around - pageEnd, Size.Y - Top - CornerHigh));
         var (left, pointing) = (Size.X - _notices.Size.X - Side, _play.Pointing);
@@ -276,44 +250,10 @@ internal sealed partial class SideNotes : Control
     // In the middle when no plate is there. Else beside the page, or below the notices when a page leaves no room there.
     private void PlaceWords()
     {
-        var left = Mathf.Max(_pageEnd, _hint.IsOpen || _wishes.IsOpen ? Side + (_wishes.IsOpen ? _wishes : _hint).Size.X : 0) + Around;
+        var left = Mathf.Max(_pageEnd, _lesson.IsOpen || _wishes.IsOpen ? Side + (_wishes.IsOpen ? _wishes : _lesson).Size.X : 0) + Around;
         var end = Size.X - Around;
         _said.FitIn(end - left);
         var beside = WordPlace.Beside(Size.X, _said.Size.X, left, _notices.IsOpen && _notices.Size.Y > 0 ? _notices.Position.X - Around : end);
         _said.GoTo(new(beside ?? WordPlace.Beside(Size.X, _said.Size.X, left, end) ?? left, beside is null ? Top + _notices.Size.Y : Top));
-    }
-}
-
-/// <summary>One dot for each hint or goal. The full ones are done.</summary>
-internal sealed partial class HintDots : Control
-{
-    private readonly int _now;
-    private readonly int _count;
-
-    public HintDots()
-        : this(0, 1)
-    {
-    }
-
-    public HintDots(int now, int count)
-    {
-        (_now, _count) = (now, count);
-        CustomMinimumSize = new(count * 12, 12);
-        MouseFilter = MouseFilterEnum.Ignore;
-        SizeFlagsVertical = SizeFlags.ShrinkCenter;
-    }
-
-    public override void _Draw()
-    {
-        for (var i = 0; i < _count; i++)
-        {
-            var at = new Vector2((i * 12) + 6, Size.Y / 2);
-            if (i <= _now)
-            {
-                DrawCircle(at, 4, i < _now ? Style.Good : Style.Terracotta, true, -1, true);
-                continue;
-            }
-            DrawArc(at, 3.5f, 0, Mathf.Tau, 20, Style.Accent, 1, true);
-        }
     }
 }

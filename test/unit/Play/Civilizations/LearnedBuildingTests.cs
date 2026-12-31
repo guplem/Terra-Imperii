@@ -130,14 +130,6 @@ public sealed class LearnedBuildingTests
     }
 
     [Fact]
-    public void The_goal_of_a_site_names_the_villa()
-    {
-        Construction.Found(World, Culture.Plan(World, Villa, 30, 30, 0), false);
-        var step = Enumerable.Range(0, Goals.Steps(World).Count).First(number => Goals.Steps(World)[number].Types.Contains(BuildingType.BrickHouse));
-        Assert.StartsWith("Egyptian villa", Goals.Words(World, English, step));
-    }
-
-    [Fact]
     public void The_villa_of_others_does_not_open_the_own_house_for_a_full_family()
     {
         _town.Building(BuildingType.Hut, 20, 28);

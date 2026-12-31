@@ -103,10 +103,10 @@ internal sealed partial class Robot
         };
     }
 
-    // The plate on the left: `hint:0` (the number of the hint), `wishes:2` (at least so many offers) and `wish:1` (the player follows one).
+    // The plate on the left: `lesson:Build` (this lesson stands there), `lesson:0` (none does), `wishes:2` (at least so many offers) and `wish:1` (the player follows one).
     private bool? Plate(string[] parts, int number) => parts[0] switch
     {
-        "hint" => play.Hints.Current == number,
+        "lesson" => (play.Tutor.Current?.Name ?? "0") == parts[1],
         "wishes" => play.Wishes.IsReady && play.Wishes.Offers.Count >= number,
         "wish" => play.Wishes.Followed is not null == (number != 0),
         _ => null,

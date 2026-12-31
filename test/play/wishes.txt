@@ -1,6 +1,6 @@
-# options: --scene=town --play-for=500 --size=1280x720 --quality=low --time=11
-# After the goals, the plate offers wishes. The player follows one, looks at its place, and closes and opens the plate.
-click part:HintSkip
+# options: --scene=town --play-for=1850 --size=1280x720 --quality=low --time=11
+# After the first half hour, the plate offers wishes. The player follows one, looks at its place, and closes and opens the plate.
+lessons known
 until wishes:2 60
 expect wish:0
 click part:Wish0
