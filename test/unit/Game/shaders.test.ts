@@ -56,6 +56,9 @@ test("the wind never makes a plant longer when it is short and wide", async () =
     ? /vec3 sway_of\(mat4 (\w+), vec3 (\w+)\) \{([^}]*)\}/.exec(text)?.[3]
     : undefined;
   // Each axis has its own size, and a short plant moves less.
-  expect(formula).toContain("vec3 size = vec3(dot(model[0].xyz, model[0].xyz), dot(model[1].xyz, model[1].xyz), dot(model[2].xyz, model[2].xyz));");
+  expect(formula).toContain(
+    "vec3 size = vec3(dot(model[0].xyz, model[0].xyz), dot(model[1].xyz, model[1].xyz), dot(model[2].xyz, model[2].xyz));",
+  );
+  expect(formula).toContain("push * mat3(model) / max(size, vec3(0.000001))");
   expect(formula).toContain("min(1.0, sqrt(size.y / max(size.x, 0.000001)))");
 });
