@@ -45,16 +45,17 @@ internal sealed partial class LifePanel
     private HBoxContainer StatisticLine(StatisticSheet first, StatisticRow row)
     {
         var (year, total) = (Number(NumberWide, Style.SoftInk), Number(NumberWide, Style.Ink));
-        var name = Style.Text(row.Name);
-        var picture = StatisticSigns.GoodOf(row.Statistic) is var good and not Good.None ? TopBar.Picture(_studio.Of(good), PictureSize)
-            : (Control)new Glyph(StatisticSigns.Of(row.Statistic), PictureSize - 2, Style.SoftInk) { SizeFlagsVertical = SizeFlags.ShrinkCenter };
-        picture.CustomMinimumSize = new(PictureSize, PictureSize);
-        var line = Columns(first, Style.Row(Style.Near, picture, name), year, total);
+        var next = Style.Text("", Style.Mark, Style.TerracottaDark);
+        next.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        var names = Style.Column(0, Style.Text(row.Name), next);
+        (names.SizeFlagsHorizontal, names.SizeFlagsVertical) = (SizeFlags.ExpandFill, SizeFlags.ShrinkCenter);
+        var line = Columns(first, Style.Row(Style.Near, StatisticSigns.Picture(_studio, row.Statistic, PictureSize), names), year, total);
         line.Name = $"Statistic{row.Statistic}";
         _live.Add(sheet =>
         {
             if (sheet.Statistics?.Rows.FirstOrDefault(item => item.Statistic == row.Statistic) is { } now)
             {
+                (next.Text, next.Visible) = (now.Next, now.Next.Length > 0);
                 (year.Text, total.Text, line.AccessibilityName) = (now.InYear, now.Total, $"{now.Name}: {now.Total}");
             }
         });

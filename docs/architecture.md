@@ -40,6 +40,7 @@ A new part needs its test project in the list of `scripts/lib/check-plan.ts`. Wi
 1. `Sim/History/Statistic.cs`: its name, at the place where the page shows it. When people make, dig, gather or eat the thing, a row in `StatisticKinds` with the deed and the goods counts it. For all others, call `Statistics.Add` where the thing is finished.
 2. `Play/Words/en.json` and `es.json`: `statistic.<name>` and `statistic.<name>.help`, which says what counts.
 3. `Game/History/StatisticSigns.cs`: its picture.
+4. When it shall bring knowledge: `Practice.OfLesson` says what one lesson counts for, and the words are `practice.<name>`, `lesson.<name>`, `counted.<name>` and `idle.<name>`. `PieceCount.Works` says who does this work.
 
 The saves keep the names, so a new one needs no step.
 
@@ -442,11 +443,13 @@ People visit it when nothing needs them, and the visit makes them happier.
 
 1. `Sim/Knowledge/Piece.cs`: the name, at the end of the list.
 2. `Sim/Knowledge/PieceKinds.cs`: what it gives, in one row for all peoples. `Opens` is a list, so one piece can open several buildings. `Opens = [BuildingType.Market]` opens the market of each people. `Opens = [new(BuildingType.Temple, Civilization.Rome)]` also says who invented it. A people with this piece in its own book builds its own temple. A city that heard of it from others builds the Roman one. So peoples can share bricks and the arch, and a building opens with any of its pieces.
-3. The book of each people that can find it alone, such as `Sim/Knowledge/RomanBook.cs`: how they learn it. `Lessons` must not be 0, because the school is the only way that each city has. The row also says what the piece needs, and which work or trade teaches it.
+3. The book of each people that can find it alone, such as `Sim/Knowledge/RomanBook.cs`: its statistic, its number and the pieces that come first. The statistic must be one that a school can practice (`Practice.OfLesson`), so no city has a dead end. `bun run measure-rules --pace=20` shows when each piece comes.
 4. A new kind of gain: `Gain` in `Piece.cs`, `Gains.Shown` (the number that the player reads), and the rule that uses it. For a kind of work, `Gains.OfWork` is that rule. `Gains.IsFor` says which peoples have a use for it. Its text is `gain.<Name>` in `en.json` and `es.json`.
 5. `Play/Words/en.json` and `es.json`: its name, such as `piece.Mortar`. The files of a people, such as `en/rome.json`, have `learned.<People>.<Type>` for its building. The rest of its text comes from the table (`Play/Knowledge/KnowledgeWords.cs`).
 
-A piece that is not in the book of a people comes to it only by trade. Then it has the row of the people that it comes from: `Books.Row` finds it. So a piece that another people lacks needs `TradeDays`, and so does each piece on the way to it. `BookTests` checks this, and it also refuses a row that gives nothing to its people.
+`Headway` says how far a city is: the work from `Statistics`, the lessons from `CityKnowledge.School`, and what an old save had. Nothing keeps a bar. `Discovery.Settle` looks after each count which pieces are there now, and one notice names all of them.
+
+A piece that is not in the book of a people comes to it only from a deal. Then it has the row of the people that it comes from: `Books.Row` finds it. `BookTests` finds a dead end, and it also refuses a row that gives nothing to its people.
 
 **A learned building** is a `Design`: a type and the people whose building it is. Ask `BuildingWords.Name` for its name and `Culture.Plan` for the building. The city keeps its own building of the same type, and the learned one has a cell in the last row of its type. An order has the people in `Builders`. The own people and null mean the same: the own way.
 
@@ -466,7 +469,7 @@ A computer city builds only what its table asks for. `CityPlannerTests` fails wh
 - **A good:** one row such as `new(Good.Clothes, 22) { From = 55 }`. The city then builds each workplace from the first step on, so the steps need no rows.
 - **A good that only a building costs** needs no row. The city builds its workplaces when it wants that building. A good for each day, such as oil, does need a row.
 - **A home** needs no row. The city takes the home with the highest `Stage` that it knows and can spare the goods for.
-- **A building that waits for knowledge** needs nothing more. The city learns its piece in the school, the wish with the most points first.
+- **A building that waits for knowledge** needs nothing more. Its school practices for this piece, the wish with the most points first.
 - **A character:** `Taste` names the trait that wants it more and earlier.
 - **A new kind of place,** such as a harbor, needs a line in `Places.Find`. A workplace on stone finds its place already.
 

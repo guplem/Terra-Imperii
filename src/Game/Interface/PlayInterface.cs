@@ -145,7 +145,7 @@ internal sealed partial class PlayInterface : CanvasLayer
     {
         // A piece that sleeps is no news, and on the day of its stage it is.
         var world = _play.World;
-        var now = KnowledgeRules.Of(world)?.Pieces.Items.Count(item => item.IsKnown && !Sleepers.IsHidden(world, Ownership.FirstCity, item.Piece));
+        var now = KnowledgeRules.Of(world)?.Pieces.Items.Count(item => !Sleepers.IsHidden(world, Ownership.FirstCity, item.Piece));
         var stage = StageRules.Last(world);
         if (now > _known || stage > _stage)
         {

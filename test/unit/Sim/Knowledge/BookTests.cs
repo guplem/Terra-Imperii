@@ -229,13 +229,14 @@ public sealed class BookTests
         Assert.Equal([Piece.Shaduf, Piece.WalledGarden], KnowledgeRules.Of(world)!.Pieces.Items.Select(item => item.Piece));
     }
 
-    // People with no market have no use for fair weights, and people with no mill none for millstones.
+    // People with no mill have no use for millstones.
     [Fact]
     public void A_deal_never_teaches_what_gives_nothing()
     {
         Assert.False(Books.Helps(MaizePeople.Civilization, Piece.Millstones));
         Assert.True(Books.Helps(MaizePeople.Civilization, Piece.Weights));
-        Assert.False(Books.Helps(MaizePeople.GrainEaters, Piece.Weights));
+        // With no market, the weights give them nothing alone. But who weighs can keep the books of the store.
+        Assert.True(Books.Helps(MaizePeople.GrainEaters, Piece.Weights));
 
         // With no school, writing gives them nothing itself. But the healers write their herbs down.
         Assert.False(Gains.IsFor(PieceKinds.Of(Piece.Writing), MaizePeople.GrainEaters));

@@ -83,7 +83,7 @@ internal sealed partial class Robot
         && Sim.History.Statistics.Of(play.World).Total[statistic] >= least
         && GetTree().Root.FindChild($"Statistic{statistic}", owned: false) is Control { AccessibilityName: var shown } && shown == $"{row.Name}: {row.Total}";
 
-    // `knowledge:1` (the page is open), `piece:Bricks` (it shows this one), `study:Bricks` (the school teaches it next) and `knows:Mortar` or `knows:Mortar:0`.
+    // `knowledge:1` (the page is open), `piece:Bricks` (it shows this one), `study:TreesCut` (the player chose it for the school), `practiced:TreesCut:8` (the lessons added so much) and `knows:Mortar` or `knows:Mortar:0`.
     private bool? Knowledge(string[] parts, int number)
     {
         Piece Named() => Enum.Parse<Piece>(parts[1]);
@@ -92,7 +92,8 @@ internal sealed partial class Robot
         {
             "knowledge" => play.IsKnowledgeOpen == (number != 0),
             "piece" => play.IsKnowledgeOpen && play.Piece == Named(),
-            "study" => known?.Study == Named(),
+            "study" => $"{known?.Study}" == parts[1],
+            "practiced" => known?.School[Enum.Parse<Sim.History.Statistic>(parts[1])] >= number,
             "knows" => (known?.Knows(Named()) == true) == (number != 0),
             _ => null,
         };

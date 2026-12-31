@@ -61,6 +61,19 @@ public sealed class StatisticWordTests
     }
 
     [Fact]
+    public void Each_number_says_at_which_count_the_next_piece_comes()
+    {
+        var town = new SmallTown();
+        town.Run(1);
+        string Next(Statistic statistic) => Look(town).Rows.Single(row => row.Statistic == statistic).Next;
+        Statistics.Add(town.World, 0, Statistic.TreesCut, 5);
+        Statistics.Add(town.World, 0, Statistic.LoavesEaten, 5);
+        Assert.Equal(("at 40: carpentry", ""), (Next(Statistic.TreesCut), Next(Statistic.LoavesEaten)));
+        Statistics.Add(town.World, 0, Statistic.TreesCut, 35);
+        Assert.Equal("at 64: heads for axes", Next(Statistic.TreesCut));
+    }
+
+    [Fact]
     public void Each_number_has_a_name_and_says_what_it_counts()
     {
         var town = new SmallTown();

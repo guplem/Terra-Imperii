@@ -53,10 +53,12 @@ public static class Schools
         {
             return null;
         }
-        if (known.Study is { } study && Practice.Next(world, known, study) is not null)
-        {
-            return study;
-        }
+        return known.Study is { } study && Practice.Next(world, known, study) is not null ? study : Nearest(world, known);
+    }
+
+    /// <summary>What the school practices when the player chose nothing.</summary>
+    public static Statistic? Nearest(World world, CityKnowledge known)
+    {
         var (best, fewest) = ((Statistic?)null, int.MaxValue);
         foreach (var statistic in Practice.All)
         {

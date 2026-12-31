@@ -11,6 +11,7 @@ using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.History;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Pastimes;
 using Terra.Sim.Tests;
@@ -97,7 +98,7 @@ public sealed class StageWordTests
         Assert.DoesNotContain("brick", Page(), StringComparison.OrdinalIgnoreCase);
 
         // An old save can have the wish, and an ally can have taught it.
-        KnowledgeRules.Change(town.World, 0, known => known with { Study = Piece.Bricks });
+        KnowledgeRules.Change(town.World, 0, known => known with { Study = Statistic.ClayDug });
         KnowledgeRules.Teach(town.World, [Piece.Mortar, Piece.Bricks]);
         Assert.NotEqual(Piece.Bricks, KnowledgeSheet.First(town.World));
         Assert.DoesNotContain("brick", Page(), StringComparison.OrdinalIgnoreCase);
@@ -110,7 +111,7 @@ public sealed class StageWordTests
     {
         var town = Hamlet();
         var sheet = KnowledgeSheet.Of(town.World, English);
-        Assert.Equal((false, "You can build a school in the stage Town. Until then, people learn from their work and from trade."), (sheet.NeedsSchool, sheet.Now.More));
+        Assert.Equal((false, "You can build a school in the stage Town. Until then, your people learn from what they do."), (sheet.NeedsSchool, sheet.Now.More));
         StageRules.Open(town.World, Town);
         Assert.True(KnowledgeSheet.Of(town.World, English).NeedsSchool);
     }
