@@ -20,6 +20,7 @@ public sealed partial class WishList(string kept = "", Func<World, Task<IReadOnl
     private Task<IReadOnlyList<PeopleWish>>? _judges;
     private string _kept = kept;
     private bool _hasSearched;
+    private Func<string, bool> _isPinned = _ => false;
     private BuildingType[] _blocked = [];
     private long _lookedAt = long.MinValue / 2;
     private long _searchedAt = long.MinValue / 2;
@@ -38,6 +39,7 @@ public sealed partial class WishList(string kept = "", Func<World, Task<IReadOnl
             return null;
         }
         _lookedAt = world.Now;
+        _isPinned = isPinned ?? (_ => false);
         ReadKept(world);
         JudgeNew(world);
         for (var i = 0; i < _people.Count; i++)
@@ -52,7 +54,7 @@ public sealed partial class WishList(string kept = "", Func<World, Task<IReadOnl
         TakeSearch(world);
         _comfort = ComfortWish.Find(world, _comfort);
         var isThanked = granted is not null && Thank(world, granted);
-        Tell(world, isPinned ?? (_ => false));
+        Tell(world);
         return isThanked ? granted : null;
     }
 

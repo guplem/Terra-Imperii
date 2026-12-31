@@ -84,23 +84,24 @@ public sealed partial class WishList
 
     private bool CanTell(World world) => world.Now >= FirstTime && world.Now - LastAt >= Pause;
 
-    // The next wish can come, and nobody has one. Before that, a search would be work for nothing.
-    private bool LacksNext(World world) => CanTell(world) && !All.Any(wish => IsNext(world, wish));
+    // The next wish can come, and nobody has one. Before that, a search would be work for nothing. Nothing is told before the
+    // first search, so that one never waits for a wish.
+    private bool LacksNext(World world) => CanTell(world) && (!_hasSearched || !All.Any(wish => IsNext(world, wish)));
 
     // Something can take the place while a wish waits for its turn. The next search finds another place.
-    private bool IsNext(World world, Wish wish) => IsTrue(world, wish) && (wish is not PeopleWish people || people.IsPossible(world)) && (!_told.TryGetValue(wish.Key, out var told) || world.Now - told.At >= Again);
+    private bool IsNext(World world, Wish wish) => IsTrue(world, wish) && !_isPinned(IdOf(wish.Key)) && (wish is not PeopleWish people || people.IsPossible(world)) && (!_told.TryGetValue(wish.Key, out var told) || world.Now - told.At >= Again);
 
-    private void Tell(World world, Func<string, bool> isPinned)
+    private void Tell(World world)
     {
         Wish[] open = world.Now < FirstTime ? [] : [.. All.Where(wish => IsTrue(world, wish))];
         foreach (var (key, told) in _told)
         {
             // It ended, so it comes back only after its time. A pinned row stays pinned for a short end.
-            told.IsOver |= !open.Any(wish => wish.Key == key) && !isPinned(IdOf(key));
+            told.IsOver |= !open.Any(wish => wish.Key == key) && !_isPinned(IdOf(key));
             told.Waits &= _people.Exists(wish => wish.Key == key);
         }
         // The search takes a moment, and a comfort must not take the turn of water near home in that time.
-        if (_hasSearched && CanTell(world) && open.Where(wish => IsNext(world, wish) && !isPinned(IdOf(wish.Key))).MinBy(wish => _told.TryGetValue(wish.Key, out var told) ? told.At : -1) is { } next)
+        if (_hasSearched && CanTell(world) && open.Where(wish => IsNext(world, wish)).MinBy(wish => _told.TryGetValue(wish.Key, out var told) ? told.At : -1) is { } next)
         {
             _told[next.Key] = new() { At = world.Now, Waits = next is PeopleWish };
         }

@@ -1,3 +1,4 @@
+using Terra.Play.Wishes;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
@@ -68,6 +69,11 @@ public sealed partial class NoticeList
         {
             var row = Meet(all[i], played);
             var notice = all[i];
+            if (row.IsPinned && notice.Key == WishList.Key)
+            {
+                // Another person can speak for the wish by now, and the words name that one.
+                row.Thing = notice.Target;
+            }
             if (row.IsPinned && row.Thing != 0)
             {
                 if (Pinned(world, row) is var thing && thing == 0)
