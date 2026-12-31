@@ -109,15 +109,25 @@ public sealed class StrawTests
     }
 
     [Fact]
-    public void A_larger_field_also_leaves_the_last_grass()
+    public void A_larger_farm_also_leaves_the_last_grass_that_its_field_would_cover()
     {
         var town = Neighbors.Two([(Good.Wood, 90), (Good.Stone, 60), (Good.Bricks, 90), (Good.Clay, 60), (Good.Straw, 40), (Good.Bread, 80)], []).Town;
         town.KnowsAll(Ownership.FirstCity);
+        town.Building(BuildingType.Quarry, 60, 20);
+        town.Building(BuildingType.Kiln, 60, 30);
+        town.Building(BuildingType.ClayPit, 60, 40);
+        town.Building(BuildingType.WoodCamp, 30, 60);
+        town.Tree(40, 70);
         var old = town.Farm(40, 40, 20);
-        var better = FarmChange.PlaceFor(town.World, old, Culture.Plan(town.World, BuildingType.EstateFarm, 0, 0, 0), Ownership.FirstCity);
-        var plots = FarmChange.NewPlots(town.World, old, better, Ownership.FirstCity);
-        Assert.NotEmpty(plots);
-        Assert.DoesNotContain(plots, town.World.Get<Field>(old).Cells.Contains);
+        town.Farm(20, 84, 20);
+        Replace? Change() => CityPlannerTests.Decide(town, new() { Wishes = [], WoodReserve = 0, Climbs = true }).OfType<Replace>().SingleOrDefault(order => order.Building == old.Id);
+        var better = Change();
+        Assert.NotNull(better);
+        var next = Demolishing.Successor(town.World, town.World.Get<Building>(old), new(better.Type));
+        Sow(town, FarmChange.NewPlots(town.World, old, next, Ownership.FirstCity).Take(6));
+        Assert.Null(Change());
+        Sow(town, Enumerable.Range(0, 6).Select(i => new Cell(50 + i, 70)));
+        Assert.NotNull(Change());
     }
 
     [Fact]
