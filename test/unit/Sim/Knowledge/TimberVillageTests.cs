@@ -47,8 +47,8 @@ public sealed class TimberVillageTests
         Place(world, BuildingType.Quarry);
         Place(world, BuildingType.ClayPit);
 
-        // A player builds on, and each hut needs logs. With a full heap nobody cuts a tree, so this village, which builds only one hut
-        // after the other, needs longer than a town that grows.
+        // The slowest village: it builds only one hut after the other, and its chopping place stands where the first trees soon end.
+        // A player reads that then, and a second place beside a forest brings carpentry in about 110 minutes.
         while (!KnowledgeRules.Knows(world, Piece.Carpentry))
         {
             Assert.True(world.Now < 3 * Year, "Nobody learned carpentry.");

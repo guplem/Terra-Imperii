@@ -229,6 +229,11 @@ internal sealed partial class KnowledgePanel : PageFrame
 
     private IEnumerable<CommandButton> Offers(PieceCard card, bool needsSchool)
     {
+        // Where no practice helps, the button stays gray at its place, so the next one never moves below the pointer.
+        if (card.Practice is null && card.Count is { } count)
+        {
+            yield return new(Sign.Wish, Texts["verb.Practice"], "", () => { }, CommandWide) { Name = "PracticeOff", IsOff = true, Tip = () => new(Texts["knowledge.practice"], KnowledgeWords.First(Texts, card) ?? count.Lesson) };
+        }
         if (card.Practice is { } practice)
         {
             yield return new(Sign.Wish, Texts["verb.Practice"], "", () => _play.Practice(practice), CommandWide)

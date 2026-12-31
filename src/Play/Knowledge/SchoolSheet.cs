@@ -56,9 +56,11 @@ public sealed record SchoolSheet(IReadOnlyList<PracticeRow> Rows, bool IsOwn, Am
             return null;
         }
         var way = Headway.Of(world, known, next);
+        var parts = PieceCount.PartsOf(texts, statistic, way);
         var canChoose = statistic != Statistic.LessonsGiven;
         return new(
             statistic, texts[$"practice.{statistic}"], PieceCount.Say(texts, way), way, next.Piece, texts["practice.leads", KnowledgeWords.Inside(KnowledgeWords.Name(texts, next.Piece))],
-            statistic == now, statistic == study, canChoose, $"{PieceCount.EachLesson(texts, statistic)}{(canChoose ? $" {texts["practice.click"]}" : "")}");
+            statistic == now, statistic == study, canChoose,
+            $"{(parts.Count > 0 ? $"{string.Join(", ", parts.Select(part => part.Words))}. " : "")}{PieceCount.EachLesson(texts, statistic)}{(canChoose ? $" {texts["practice.click"]}" : "")}");
     }
 }

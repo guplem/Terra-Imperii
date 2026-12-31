@@ -23,17 +23,23 @@ public sealed record PieceCount(
     public static PieceCount Of(World world, Texts texts, CityKnowledge known, BookRow row)
     {
         var way = Headway.Of(world, known, row);
+        return new(
+            row.Statistic, texts[$"statistic.{row.Statistic}"], Say(texts, way), way, PartsOf(texts, row.Statistic, way),
+            way.IsReached ? "" : Practice.All.Contains(row.Statistic) ? Lessons(world, texts, Practice.Lessons(row.Statistic, way.Left)) : EachLesson(texts, row.Statistic),
+            way.IsReached ? null : WorkPause.Of(world, texts, row.Statistic));
+    }
+
+    /// <summary>Where the number comes from, or nothing when work is all of it.</summary>
+    internal static IReadOnlyList<(CountSource Source, string Words)> PartsOf(Texts texts, Statistic statistic, Headway way)
+    {
         List<(CountSource, string)> parts = [];
         if (way.School + way.Before > 0)
         {
-            Add(CountSource.Work, way.Work, texts[$"counted.{row.Statistic}", StatisticWords.Number(texts, way.Work)]);
+            Add(CountSource.Work, way.Work, texts[$"counted.{statistic}", StatisticWords.Number(texts, way.Work)]);
             Add(CountSource.School, way.School, texts["counted.school", StatisticWords.Number(texts, way.School)]);
             Add(CountSource.Before, way.Before, texts["counted.before", StatisticWords.Number(texts, way.Before)]);
         }
-        return new(
-            row.Statistic, texts[$"statistic.{row.Statistic}"], Say(texts, way), way, parts,
-            way.IsReached ? "" : Practice.All.Contains(row.Statistic) ? Lessons(world, texts, Practice.Lessons(row.Statistic, way.Left)) : EachLesson(texts, row.Statistic),
-            way.IsReached ? null : WorkPause.Of(world, texts, row.Statistic));
+        return parts;
 
         void Add(CountSource source, int number, string words)
         {

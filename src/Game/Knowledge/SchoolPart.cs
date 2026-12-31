@@ -15,12 +15,13 @@ internal sealed partial class SchoolPart : VBoxContainer
     private const float MostHigh = 186;
     private const float LeastHigh = 88;
     private const float GoodSize = 22;
+    private const int Between = 1;
 
     private readonly PlayState _play;
     private readonly IconStudio _studio;
     private readonly Func<float> _room;
     private readonly ScrollPart _scroll;
-    private readonly VBoxContainer _list = Style.Column(1);
+    private readonly VBoxContainer _list = Style.Column(Between);
     private readonly Dictionary<Statistic, PracticeTile> _tiles = [];
     private readonly Glyph _pin = new(Sign.Pin, 16, Style.TerracottaDark);
     private readonly Label _who = Style.Text("", Style.Small, Style.SoftInk);
@@ -82,7 +83,15 @@ internal sealed partial class SchoolPart : VBoxContainer
             _looked = now;
             Look(First);
         }
-        _scroll.CustomMinimumSize = new(0, Mathf.Min(Mathf.Clamp(_room() + _scroll.CustomMinimumSize.Y, LeastHigh, MostHigh), _list.GetCombinedMinimumSize().Y));
+        var all = _list.GetCombinedMinimumSize().Y;
+        var high = Mathf.Clamp(_room() + _scroll.CustomMinimumSize.Y, LeastHigh, MostHigh);
+        if (high < all && _tiles.Count > 0)
+        {
+            // Only whole lines are in sight. The bar at the side says that there are more.
+            var line = (all + Between) / _tiles.Count;
+            high = (Mathf.Max(1, Mathf.Floor((high + Between) / line)) * line) - Between;
+        }
+        _scroll.CustomMinimumSize = new(0, Mathf.Min(high, all));
     }
 
     private void Look(SchoolSheet sheet)
