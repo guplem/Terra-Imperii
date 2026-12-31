@@ -1,4 +1,5 @@
 using Terra.Sim.Actions;
+using Terra.Sim.Core;
 using Terra.Sim.Goods;
 
 namespace Terra.Sim.History;
@@ -43,10 +44,10 @@ public static class StatisticKinds
     private static readonly Good[] Stones = [Good.Stone, Good.Block];
 
     // Which goods count, and the deeds that bring them.
-    private static readonly (Statistic Statistic, Deed[] Deeds, IReadOnlyList<Good> Goods)[] Kinds =
+    private static readonly (Statistic Statistic, Deed[] Deeds, Good[] Goods)[] Kinds =
     [
         (Statistic.SacksHarvested, [Deed.Harvest], [.. GoodKinds.All.Where(good => GoodKinds.Of(good).Crop is not null)]),
-        (Statistic.WildFoodGathered, [Deed.Gather], GoodKinds.Foods),
+        (Statistic.WildFoodGathered, [Deed.Gather], [.. GoodKinds.Foods]),
         (Statistic.SacksMilled, [Deed.Grind], [Good.Flour]),
         (Statistic.LoavesBaked, [Deed.Bake], [Good.Bread]),
         (Statistic.WaterDrawn, [Deed.DrawWater], [Good.Water]),
@@ -57,9 +58,18 @@ public static class StatisticKinds
 
     public static IReadOnlyList<Statistic> All { get; } = Enum.GetValues<Statistic>();
 
-    /// <summary>The statistics that count this good, when it comes from this deed.</summary>
-    internal static IEnumerable<Statistic> Of(Deed deed, Good good) =>
-        Kinds.Where(kind => kind.Deeds.Contains(deed) && kind.Goods.Contains(good)).Select(kind => kind.Statistic);
+    /// <summary>Counts this good in each statistic that has it, when it comes from this deed.</summary>
+    internal static void Count(World world, int city, Deed deed, Good good, int amount)
+    {
+        // Many deeds end in each tick, so this makes no query and no new memory.
+        foreach (var (statistic, deeds, goods) in Kinds)
+        {
+            if (Array.IndexOf(deeds, deed) >= 0 && Array.IndexOf(goods, good) >= 0)
+            {
+                Statistics.Add(world, city, statistic, amount);
+            }
+        }
+    }
 
     /// <summary>The units of these goods that count as stones in a wall.</summary>
     internal static int StonesIn(Amounts goods) => Stones.Sum(stone => goods[stone]);

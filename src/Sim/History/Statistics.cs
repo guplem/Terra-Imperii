@@ -34,13 +34,8 @@ public sealed record Statistics(long Since, long Year, Counts Total, Counts Befo
     }
 
     /// <summary>A deed gave or used up these goods. The table says which statistics count them.</summary>
-    internal static void Add(World world, int city, Deed deed, Good good, int amount)
-    {
-        foreach (var statistic in StatisticKinds.Of(deed, good))
-        {
-            Add(world, city, statistic, amount);
-        }
-    }
+    internal static void Add(World world, int city, Deed deed, Good good, int amount) =>
+        StatisticKinds.Count(world, city, deed, good, amount);
 
     private static Entity Keeper(World world, int city) => city == Ownership.FirstCity ? CityHistory.Keeper(world) : new(city);
 }
