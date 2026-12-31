@@ -68,6 +68,11 @@ public sealed class SleepingLessonTests
         town.Until(() => KnowledgeRules.Knows(town.World, Piece.Bricks), 4 * DealTown.Day);
         Assert.Equal(Refusal.LaterStage, KnowledgeRules.Check(town.World, BuildingType.BrickHouse, Us));
 
+        // One of them taught it, and they still know it.
+        var lesson = KnowledgeRules.Of(town.World, Us)!.Find(Piece.Bricks)!;
+        Assert.Equal((Way.Lesson, town.City), (lesson.Way, Ownership.Of(town.World, new(lesson.Finder!.Person))));
+        Assert.True(KnowledgeRules.Knows(town.World, Piece.Bricks, town.City));
+
         for (var i = 0; i < CityStage.Shared[Town].People; i++)
         {
             town.Town.Settler(14 + i, 60);
