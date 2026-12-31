@@ -49,7 +49,7 @@ window.spanish = {
     "Un cazador arroja su lanza a una manada de ciervos en un prado junto al río. Un ciervo cae y los demás huyen.",
   "zones.text": "Encuentra las zonas ricas en piedra.",
   "zones.alt":
-    "Una cantera antes de construirla, sobre un campo de roca que brilla en verde en el centro y en amarillo en el borde. Una placa dice lo rico que es el suelo y cuántas piedras tiene.",
+    "Una cantera pequeña antes de construirla, sobre un campo de roca que brilla en verde en el centro y en amarillo en el borde. Una placa dice lo rico que es el suelo y lo que cuesta la cantera.",
   "canal.text": "Lleva agua a los campos secos con un canal.",
   "canal.alt": "Un canal va del río a un campo arado y a una aldea pequeña junto al mar.",
   "explore.title": "Descubre qué hay tras el horizonte",

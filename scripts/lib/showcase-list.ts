@@ -16,7 +16,7 @@ const crossing = ["--scene=crossing", "--bridge=350", "--citizens=16", "--time=1
 // The work of the day is over, so people come from the whole town.
 const market = ["--scene=town", "--citizens=100", "--seed=1", "--play-for=540", "--time=16.5"];
 // The plate of the first steps covers the town.
-const noPlate = ["click part:HintSkip", "wait 1", "click part:WishClose"];
+const noPlate = ["click part:HintSkip", "wait 1", "click part:GoalClose"];
 
 export const showcase: readonly Item[] = [
   {
