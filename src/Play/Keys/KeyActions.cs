@@ -32,6 +32,9 @@ public static class KeyActions
 
     public static readonly KeyAction Knowledge = Own("Knowledge", KeyGroup.People, KeyTime.Above, "K");
 
+    /// <summary>Beside the keys of the two other pages about the imperium.</summary>
+    public static readonly KeyAction Achievements = Own("Achievements", KeyGroup.People, KeyTime.Above, "J");
+
     /// <summary>The page of the chest. While the switch of the coins is off, it is no action: else a player who gave this key to another action would lose it.</summary>
     public static readonly KeyAction Chest = Own("Chest", KeyGroup.People, KeyTime.Above, "P");
 
@@ -73,13 +76,16 @@ public static class KeyActions
         .. ((KeyAction[])
         [
             CameraAhead, CameraBack, CameraLeft, CameraRight, TurnLeft, TurnRight, Home,
-            .. OfCommands.Values, NextIdle, NextType, Neighbors, Life, Knowledge, Chest,
+            .. OfCommands.Values, NextIdle, NextType, Neighbors, Life, Knowledge, Achievements, Chest,
             Build, Rotate, GoToStone,
             NextMenuType, NextStage, .. OfCells.Keys,
             Pause, Faster, Slower, Save, Music,
             WalkAhead, WalkBack, WalkLeft, WalkRight, Work, Dodge, ChangeView,
         ]).OrderBy(action => action.Group),
     ];
+
+    /// <summary>These came when players had their own keys already, so they give way. A new action of the whole game belongs here.</summary>
+    internal static IReadOnlyList<KeyAction> Later { get; } = [NextStage, Achievements];
 
     private static readonly Dictionary<string, KeyAction> ByName = All.ToDictionary(action => action.Name);
 

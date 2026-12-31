@@ -15,6 +15,7 @@ public enum Achievement : byte
 {
     // Welfare
     FreshWater,
+    WinterWood,
     SafeYear,
     RoofForAll,
     GoodLife,
@@ -34,6 +35,7 @@ public enum Achievement : byte
     // Crafts
     FirstCamp,
     OwnBread,
+    FirstSchool,
     AllCrafts,
     PavedRoads,
     Master,

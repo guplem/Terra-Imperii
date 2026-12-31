@@ -19,6 +19,9 @@ public sealed record AchievementLine(Achievement Achievement, string Name, strin
 {
     /// <summary>What the city has and what it needs.</summary>
     public MeterState Way { get; init; } = new(0, 1);
+
+    /// <summary>All of it is there, and only its season is missing.</summary>
+    public bool IsLater { get; init; }
 }
 
 /// <summary>The achievements in words.</summary>
@@ -44,15 +47,22 @@ public static class AchievementWords
             }
 
             // The rules look only every 10 seconds, so the count can be full before the achievement comes.
-            var (has, needs) = kind.Look(world);
+            var (has, needs, isTime) = kind.Look(world);
             if (kind.Achievement == Achievement.AllCrafts)
             {
                 text += Idle(world, texts);
             }
 
             // "0 of 1" says nothing.
-            var state = needs == 1 ? "" : texts[$"achievement.{kind.Achievement}.progress", Math.Min(has, needs), needs];
-            return new(kind.Achievement, name, text, state, Math.Clamp(has / (float)needs, 0, 1), false) { Way = new(Math.Min(has, needs), needs) };
+            var state = needs == 1 ? "" : texts[$"achievement.{kind.Achievement}.{(isTime ? "progress" : "later")}", Math.Min(has, needs), needs];
+
+            // A full bar with no medal needs its reason in sight.
+            var isLater = !isTime && has >= needs;
+            return new(kind.Achievement, name, text, state, Math.Clamp(has / (float)needs, 0, 1), false)
+            {
+                Way = new(Math.Min(has, needs), needs, Words: isLater ? texts[$"achievement.{kind.Achievement}.when"] : null),
+                IsLater = isLater,
+            };
         })];
     }
 

@@ -5,6 +5,7 @@ enum Terra.Sim.Achievements.Achievement
   CityOfBrick
   FirstCamp
   FirstChild
+  FirstSchool
   FreshWater
   FullStores
   GoodLife
@@ -20,6 +21,7 @@ enum Terra.Sim.Achievements.Achievement
   TenChildren
   Town
   Village
+  WinterWood
 enum Terra.Sim.Achievements.Branch
   Crafts
   Families

@@ -1,6 +1,5 @@
 using Terra.Play.Wishes;
 using Terra.Play.Words;
-using Terra.Sim.Achievements;
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 using Terra.Sim.Homes;
@@ -15,43 +14,27 @@ public sealed class WishListTests
     private static readonly Texts English = Texts.Load("en");
 
     [Fact]
-    public void The_plate_offers_two_wishes_of_the_people_and_the_nearest_achievement()
+    public void The_plate_offers_two_wishes_of_the_people()
     {
         var town = PeopleWishTests.Quarter(4);
         var list = List();
-        list.Update(town.World, English);
+        list.Update(town.World);
         Assert.False(list.IsReady);
         Look(town, list);
         Assert.True(list.IsReady);
         Assert.Equal(["people:DugWell", "people:Market"], list.Offers.Take(2).Select(wish => wish.Key));
-        var achievement = Assert.IsType<AchievementWish>(list.Offers[2]);
-        Assert.InRange(achievement.Share(town.World), 0, 0.99f);
-        Assert.Equal(achievement.Line.Name, WishWords.Title(English, achievement));
+        Assert.Equal(WishList.Most, list.Offers.Count);
         Assert.Null(list.Followed);
     }
 
+    // The achievements have their own page.
     [Fact]
-    public void With_no_wish_of_the_people_each_branch_has_one_and_an_earned_one_gives_its_place_to_the_next()
+    public void With_no_wish_of_the_people_there_is_no_offer()
     {
         var town = PeopleWishTests.Quarter(1);
         var list = new WishList("", _ => Task.FromResult<IReadOnlyList<PeopleWish>>([]));
         Look(town, list);
-        Assert.Equal(Enum.GetValues<Branch>(), list.Offers.Select(BranchOf).Order());
-        var first = (AchievementWish)list.Offers[0];
-        list.Follow(first);
-        Assert.Equal(first.Key, list.Followed!.Key);
-        town.World.Set(town.World.Create(), new Earned(first.Line.Achievement, town.World.Now));
-        Look(town, list);
-        Assert.Null(list.Followed);
-        Assert.Equal(3, list.Offers.Count);
-        Assert.DoesNotContain(first.Key, list.Offers.Select(wish => wish.Key));
-
-        // A city with everything has no offers, and the plate says so.
-        foreach (var kind in AchievementKinds.All)
-        {
-            town.World.Set(town.World.Create(), new Earned(kind.Achievement, town.World.Now));
-        }
-        Look(town, list);
+        Assert.True(list.IsReady);
         Assert.Empty(list.Offers);
     }
 
@@ -65,10 +48,10 @@ public sealed class WishListTests
         list.Follow(well);
         town.World.Set(town.Building(well.Build, well.Place.Column, well.Place.Row), well.Place);
         PeopleWishTests.Describe(town);
-        Assert.Equal(well.Key, list.Update(town.World, English)?.Key);
+        Assert.Equal(well.Key, list.Update(town.World)?.Key);
         Assert.Null(list.Followed);
         town.Run(10);
-        Assert.Null(list.Update(town.World, English));
+        Assert.Null(list.Update(town.World));
         town.Run(200);
         Look(town, list);
         Assert.Equal(["people:Market", "people:Shrine"], list.Offers.Take(2).Select(wish => wish.Key));
@@ -91,7 +74,7 @@ public sealed class WishListTests
         Assert.Equal((true, 0.9f), (ready.IsPossible(town.World), ready.Share(town.World)));
         Assert.Contains("it is ready", WishWords.Words(town.World, English, ready), StringComparison.Ordinal);
         PeopleWishTests.Describe(town);
-        Assert.Equal(well.Key, list.Update(town.World, English)?.Key);
+        Assert.Equal(well.Key, list.Update(town.World)?.Key);
     }
 
     [Fact]
@@ -132,7 +115,7 @@ public sealed class WishListTests
         {
             town.World.Set(person, mood with { Reasons = new(mood.Reasons.Items.Append(new(MoodCause.Cold, -35))) });
         }
-        list.Update(town.World, English);
+        list.Update(town.World);
         Assert.Null(list.Followed);
         Assert.Empty(list.Offers.OfType<PeopleWish>());
         Assert.Equal(well.State, list.State);
@@ -151,14 +134,14 @@ public sealed class WishListTests
             {
                 town.World.Set(person, mood with { Reasons = new(mood.Reasons.Items.Append(new(MoodCause.Cold, -35))) });
             }
-            Assert.Null(list.Update(town.World, English));
+            Assert.Null(list.Update(town.World));
         }
         foreach (var (person, mood) in moods)
         {
             town.World.Set(person, mood);
         }
         town.Run(10);
-        Assert.Equal(well.Key, list.Update(town.World, English)?.Key);
+        Assert.Equal(well.Key, list.Update(town.World)?.Key);
     }
 
     [Fact]
@@ -172,8 +155,8 @@ public sealed class WishListTests
         {
             town.World.Set(person, mood with { Reasons = new(mood.Reasons.Items.Append(new(MoodCause.Cold, -35))) });
         }
-        list.Update(town.World, English);
-        list.Update(town.World, English);
+        list.Update(town.World);
+        list.Update(town.World);
         Assert.Equal((true, null, state), (list.IsReady, list.Followed, list.State));
         town.Run(210);
         Look(town, list);
@@ -202,7 +185,7 @@ public sealed class WishListTests
             searches.Add(new());
             return searches[^1].Task;
         });
-        list.Update(town.World, English);
+        list.Update(town.World);
         searches[0].SetResult([market]);
         town.Run(210);
         Look(town, list);
@@ -212,7 +195,7 @@ public sealed class WishListTests
         Look(town, list);
         Assert.Equal("people:Market", list.Followed?.Key);
         town.Run(210);
-        list.Update(town.World, English);
+        list.Update(town.World);
         searches[2].SetResult([]);
         Look(town, list);
         Assert.Null(list.Followed);
@@ -233,7 +216,7 @@ public sealed class WishListTests
         PeopleWish? granted = null;
         for (var i = 0; i < 130 && granted is null; i++)
         {
-            granted = list.Update(town.World, English);
+            granted = list.Update(town.World);
             Assert.True(granted is not null || i < 2 || list.Followed?.Key == wish.Key);
             town.Run(10);
         }
@@ -290,11 +273,11 @@ public sealed class WishListTests
         var town = PeopleWishTests.Quarter(4);
         var search = new TaskCompletionSource<IReadOnlyList<PeopleWish>>();
         var list = new WishList(StateOf(town, BuildingType.Market), _ => search.Task);
-        list.Update(town.World, English);
-        list.Update(town.World, English);
+        list.Update(town.World);
+        list.Update(town.World);
         Assert.False(list.IsReady);
         search.SetResult(PeopleWishes.Find(town.World));
-        list.Update(town.World, English);
+        list.Update(town.World);
         Assert.Equal((true, "people:Market"), (list.IsReady, list.Followed?.Key));
     }
 
@@ -315,17 +298,15 @@ public sealed class WishListTests
         Assert.True(moved.IsPossible(town.World));
     }
 
-    [Theory]
-    [InlineData("people:Shrine")]
-    [InlineData("City")]
-    public void A_loaded_game_goes_on_with_the_wish_that_the_player_followed(string key)
+    [Fact]
+    public void A_loaded_game_goes_on_with_the_wish_that_the_player_followed()
     {
         var town = PeopleWishTests.Quarter(4);
-        var kept = key == "City" ? key : StateOf(town, BuildingType.Shrine);
+        var kept = StateOf(town, BuildingType.Shrine);
         var list = List(kept);
         Assert.Equal(kept, list.State);
         Look(town, list);
-        Assert.Equal(key, list.Followed?.Key);
+        Assert.Equal("people:Shrine", list.Followed?.Key);
         Assert.Equal(kept, list.State);
         list.Leave();
         Assert.Equal("", list.State);
@@ -335,6 +316,9 @@ public sealed class WishListTests
     // Another version can write another text, or a person can change the file.
     [Theory]
     [InlineData("Nothing")]
+
+    // An older game offered an achievement here.
+    [InlineData("City")]
     [InlineData("people:Market")]
     [InlineData("people:Bakery|3|1,1,0|2|")]
     [InlineData("people:Market|3|1,1,9|2|")]
@@ -354,7 +338,7 @@ public sealed class WishListTests
         var list = new WishList();
         for (var i = 0; i < 400 && list.Offers.OfType<PeopleWish>().Count() < 2; i++)
         {
-            list.Update(town.World, English);
+            list.Update(town.World);
             await Task.Delay(5, TestContext.Current.CancellationToken);
             town.Run(10);
         }
@@ -370,11 +354,9 @@ public sealed class WishListTests
     {
         for (var i = 0; i < 2; i++)
         {
-            list.Update(town.World, English);
+            list.Update(town.World);
             town.Run(10);
         }
-        list.Update(town.World, English);
+        list.Update(town.World);
     }
-
-    private static Branch BranchOf(Wish wish) => AchievementKinds.Of(((AchievementWish)wish).Line.Achievement).Branch;
 }

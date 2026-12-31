@@ -13,9 +13,12 @@ using Terra.Sim.Work;
 namespace Terra.Sim.Achievements;
 
 /// <summary>How far the city is, such as 38 of 50.</summary>
-public readonly record struct Progress(int Has, int Needs)
+/// <param name="Has">What is there.</param>
+/// <param name="Needs">The goal.</param>
+/// <param name="IsTime">It counts now. The wood for the winter counts only in autumn.</param>
+public readonly record struct Progress(int Has, int Needs, bool IsTime = true)
 {
-    public bool IsDone => Has >= Needs;
+    public bool IsDone => IsTime && Has >= Needs;
 }
 
 /// <summary>One row of the table of achievements.</summary>
@@ -59,6 +62,7 @@ public static class AchievementKinds
     public static IReadOnlyList<AchievementKind> All { get; } =
     [
         new(Achievement.FreshWater, Branch.Welfare, world => new(Ours<Household>(world).Count(item => item.Component.WaterMetres <= NearWater), 4)),
+        new(Achievement.WinterWood, Branch.Welfare, WinterWood) { Names = [Role.Home, Role.Wood] },
         new(Achievement.SafeYear, Branch.Welfare, world => new((int)((world.Now - SafeSince(world)) / Calendar.TicksPerDay), Calendar.DaysPerYear)),
         new(Achievement.RoofForAll, Branch.Welfare, world => new(Ours<Resident>(world).Count, 20)),
         new(Achievement.GoodLife, Branch.Welfare, world => new(Ours<Household>(world).Count(item => item.Component is { HasTemple: true, HasMarket: true }), 5)) { Names = [Role.Temple, Role.Market] },
@@ -76,6 +80,7 @@ public static class AchievementKinds
 
         new(Achievement.FirstCamp, Branch.Crafts, world => new(IsWorking(world, Role.Wood) ? 1 : 0, 1)) { Names = [Role.Wood] },
         new(Achievement.OwnBread, Branch.Crafts, world => Working(world, Culture.PeopleOf(world).FoodChain)) { Makes = Good.Bread },
+        new(Achievement.FirstSchool, Branch.Crafts, world => new(IsWorking(world, Role.School) ? 1 : 0, 1)) { Names = [Role.School] },
         new(Achievement.AllCrafts, Branch.Crafts, world => Working(world, Crafts(Culture.PeopleOf(world)))),
         new(Achievement.PavedRoads, Branch.Crafts, world => new(Count(world, building => building.Role == Role.Road), 50)) { Names = [Role.Road] },
         new(Achievement.Master, Branch.Crafts, world => new(BestLevel(world) / 10, MasterLevel / 10)),
@@ -103,6 +108,14 @@ public static class AchievementKinds
 
     /// <summary>The people who died because the city did not care for them.</summary>
     internal static int Losses(World world) => CityLog.Of(world) is var log ? log.DiedOfHunger + log.DiedOfThirst + log.DiedOfCold : 0;
+
+    // The same logs as in the notice about the wood. In winter the notice needs less each hour, so it would bring this to each city
+    // on the last evening. So the goal is always a whole winter, and it counts only in the season that prepares it.
+    private static Progress WinterWood(World world)
+    {
+        var homes = Ours<Household>(world).Count;
+        return new(Pantry.SafeLogs(world), Pantry.WholeWinter(Math.Max(1, homes)), homes > 0 && Clock.SeasonOf(world.Now) == Season.Autumn);
+    }
 
     // The neighbor has the same rules, but only the city of the player gets achievements.
     private static IReadOnlyList<(Entity Entity, T Component)> Ours<T>(World world)

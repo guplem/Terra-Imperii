@@ -1,6 +1,3 @@
-using Terra.Play.Achievements;
-using Terra.Play.Words;
-using Terra.Sim.Achievements;
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 
@@ -14,16 +11,13 @@ namespace Terra.Play.Wishes;
 /// <param name="search">Another way to look for the wishes of the people. A test gives one that ends at once.</param>
 public sealed class WishList(string kept = "", Func<World, Task<IReadOnlyList<PeopleWish>>>? search = null)
 {
-    public const int Most = 3;
-
-    private const int MostOfPeople = 2;
+    public const int Most = 2;
     private const int Interval = World.TicksPerSecond;
     private const int SearchInterval = 20 * World.TicksPerSecond;
 
     private readonly Func<World, Task<IReadOnlyList<PeopleWish>>> _look = search ?? LookBeside;
     private readonly List<PeopleWish> _people = [];
     private readonly List<PeopleWish> _calm = [];
-    private readonly List<AchievementWish> _achievements = [];
     private ComfortWish? _comfort;
     private Task<IReadOnlyList<PeopleWish>>? _search;
     private Task<IReadOnlyList<PeopleWish>>? _judges;
@@ -34,10 +28,10 @@ public sealed class WishList(string kept = "", Func<World, Task<IReadOnlyList<Pe
     private long _lookedAt = long.MinValue / 2;
     private long _searchedAt = long.MinValue / 2;
 
-    /// <summary>Up to three wishes. The people come first, and what they would buy is the first of all.</summary>
-    public IReadOnlyList<Wish> Offers => [.. All.Except(_achievements).Take(MostOfPeople), .. _achievements.Take(Most - Math.Min(All.Count() - _achievements.Count, MostOfPeople))];
+    /// <summary>Up to two wishes. What the people would buy comes first.</summary>
+    public IReadOnlyList<Wish> Offers => [.. All.Take(Most)];
 
-    private IEnumerable<Wish> All => _comfort is null ? _calm.Concat<Wish>(_achievements) : _calm.Concat<Wish>(_achievements).Prepend(_comfort);
+    private IEnumerable<Wish> All => _comfort is null ? _calm : _calm.Prepend<Wish>(_comfort);
 
     /// <summary>The wish that the player follows, or null.</summary>
     /// <remarks>It is also null while the people of the wish have a worse trouble. Then it comes back.</remarks>
@@ -55,9 +49,9 @@ public sealed class WishList(string kept = "", Func<World, Task<IReadOnlyList<Pe
     public void Leave() => (_followed, _kept) = ("", "");
 
     /// <summary>
-    /// Looks at the world. It gives the wish of the people that came true now, or null. An achievement has its own feast.
+    /// Looks at the world. It gives the wish of the people that came true now, or null.
     /// </summary>
-    public PeopleWish? Update(World world, Texts texts)
+    public PeopleWish? Update(World world)
     {
         // During a pause the time stands still, but the search ends.
         if (world.Now - _lookedAt < Interval && _search is not { IsCompleted: true })
@@ -83,11 +77,10 @@ public sealed class WishList(string kept = "", Func<World, Task<IReadOnlyList<Pe
         TakeSearch(world);
         _calm.Clear();
         _calm.AddRange(_people.Where(wish => !wish.IsQuiet(world)));
-        LookAtAchievements(world, texts);
         _comfort = ComfortWish.Find(world, _comfort);
         if (_kept.Length > 0)
         {
-            // An achievement or a comfort. When it is earned or strange, it goes away below.
+            // A comfort. A strange one goes away below, and so does an achievement that an older game offered here.
             (_followed, _kept) = (_kept, "");
         }
         if (!All.Concat(_people).Any(wish => wish.Key == _followed))
@@ -131,7 +124,7 @@ public sealed class WishList(string kept = "", Func<World, Task<IReadOnlyList<Pe
                 Take(world, done.Result);
             }
         }
-        if (_search is null && world.Now - _searchedAt >= SearchInterval && (_people.Count < MostOfPeople || _people.Exists(wish => !wish.IsPossible(world))))
+        if (_search is null && world.Now - _searchedAt >= SearchInterval && (_people.Count < Most || _people.Exists(wish => !wish.IsPossible(world))))
         {
             _searchedAt = world.Now;
             _blocked = [.. _people.Where(wish => !wish.IsPossible(world)).Select(wish => wish.Build)];
@@ -163,26 +156,11 @@ public sealed class WishList(string kept = "", Func<World, Task<IReadOnlyList<Pe
         }
         foreach (var wish in fresh.Where(wish => !_people.Exists(wish.IsSameAs)))
         {
-            if (_people.Count < MostOfPeople)
+            if (_people.Count < Most)
             {
                 _people.Add(wish);
             }
         }
-    }
-
-    // One for each branch, the nearest to its end first.
-    private void LookAtAchievements(World world, Texts texts)
-    {
-        var open = Enum.GetValues<Branch>().Select(branch => AchievementWords.City(world, texts, branch).Where(line => !line.IsDone).ToArray())
-            .Where(lines => lines.Length > 0).ToArray();
-        var before = _achievements.Select(wish => wish.Key).ToArray();
-        var next = open.Select(lines => new AchievementWish(
-            lines.FirstOrDefault(line => AchievementWish.KeyOf(line) == _kept)
-            ?? lines.FirstOrDefault(line => before.Contains(AchievementWish.KeyOf(line)))
-            ?? lines.MaxBy(line => line.Share)!)).ToArray();
-        _achievements.Clear();
-        _achievements.AddRange(next.OrderBy(wish => Array.IndexOf(before, wish.Key) is >= 0 and var place ? place : before.Length)
-            .ThenByDescending(wish => wish.Line.Share));
     }
 
     // The picture goes on, so the search has a copy of the world for itself.

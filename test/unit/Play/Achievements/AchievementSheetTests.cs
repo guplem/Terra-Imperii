@@ -43,6 +43,13 @@ public sealed class AchievementSheetTests
         return building;
     }
 
+    private void Home(int waterMetres, int logs)
+    {
+        var home = Building(BuildingType.Hut);
+        _world.Set(home, new Household(3, false, waterMetres, false, false));
+        _world.Set(home, new Stock(Amounts.Of((Good.Wood, logs))));
+    }
+
     private void Work(BuildingType type) => _world.Set(Person(), new Job(Building(type).Id, false));
 
     [Fact]
@@ -52,8 +59,8 @@ public sealed class AchievementSheetTests
         {
             Person();
         }
-        _world.Set(_world.Create(), new Household(3, false, 10, false, false));
-        _world.Set(_world.Create(), new Household(3, false, 10, false, false));
+        Home(10, 0);
+        Home(10, 0);
         Assert.Equal([Achievement.Village, Achievement.FreshWater, Achievement.FirstCamp], Near());
         var near = Sheet().Near;
         Assert.Equal(("27/30", "2/4"), (near[0].Way.Text, near[1].Way.Text));
@@ -79,11 +86,7 @@ public sealed class AchievementSheetTests
     [Fact]
     public void Full_stores_of_wood_wait_for_the_autumn_and_say_so()
     {
-        _world.Set(_world.Create(), new Household(3, false, 1000, false, false));
-        foreach (var (home, _) in _world.All<Household>())
-        {
-            _world.Set(home, new Stock(Amounts.Of((Good.Wood, 60))));
-        }
+        Home(1000, 60);
         var line = Sheet().Branches[0].Lines.Single(line => line.Achievement == Achievement.WinterWood);
         Assert.False(line.IsDone);
         Assert.Equal("In autumn", line.Way.Text);

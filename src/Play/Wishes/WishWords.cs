@@ -10,7 +10,6 @@ public static class WishWords
     /// <summary>Such as "Water near home".</summary>
     public static string Title(Texts texts, Wish wish) => wish switch
     {
-        AchievementWish achievement => achievement.Line.Name,
         ComfortWish comfort => texts[$"wish.comfort.{comfort.Good}"],
         _ => texts[$"wish.{Build(wish)}"],
     };
@@ -25,7 +24,7 @@ public static class WishWords
         }
         if (wish is not PeopleWish people)
         {
-            return wish is AchievementWish { Line: var line } ? line.State.Length > 0 ? $"{line.Text} {line.State}." : line.Text : "";
+            return "";
         }
         if (people.New != 0)
         {

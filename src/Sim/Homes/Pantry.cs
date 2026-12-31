@@ -18,6 +18,9 @@ public static class Pantry
     /// <summary>The logs that a home burns in one day of winter, with some to spare.</summary>
     public const int LogsPerWinterDay = 5;
 
+    // Each of the four seasons is equally long.
+    private const int WinterTicks = Calendar.TicksPerYear / 4;
+
     /// <summary>In winter, a home without wood calls louder than the oldest site: a wall can wait, and a cold child cannot.</summary>
     private const int ColdHome = 3_000;
 
@@ -133,11 +136,13 @@ public static class Pantry
     public static int ForSites(World world, int city = Ownership.FirstCity) =>
         Ownership.All<Site>(world, city).Sum(item => Math.Max(0, Storage.Room(world, item.Entity, Good.Wood)));
 
-    private static int FireNeed(World world, int city)
-    {
-        var left = Clock.IsWinter(world.Now) ? Calendar.TicksPerDay - Clock.TimeOfDay(world.Now) : Calendar.TicksPerDay;
-        return Ownership.All<Household>(world, city).Count * LogsPerWinterDay * left / Calendar.TicksPerDay;
-    }
+    /// <summary>The logs that this number of homes burns in one whole winter, with some to spare.</summary>
+    public static int WholeWinter(int homes) => FireNeed(homes, WinterTicks);
+
+    private static int FireNeed(World world, int city) =>
+        FireNeed(Ownership.All<Household>(world, city).Count, Clock.IsWinter(world.Now) ? WinterTicks - (int)(world.Now % WinterTicks) : WinterTicks);
+
+    private static int FireNeed(int homes, int ticks) => (int)((long)homes * LogsPerWinterDay * ticks / Calendar.TicksPerDay);
 
     /// <summary>
     /// Some home still needs more logs for this winter than lie free in the city. The logs in another home or beside the

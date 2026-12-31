@@ -228,55 +228,70 @@ public sealed class AchievementTests
         Assert.Equal(new Progress(1, 5), Of(town.World, Achievement.GoodLife));
     }
 
+    // Two homes and a store with this wood, and nobody who burns it.
+    private static (World World, Entity Store) Homes(int logs)
+    {
+        var world = Empty();
+        Person(world);
+        for (var i = 0; i < 2; i++)
+        {
+            world.Set(Building(world, BuildingType.Hut), new Household(3, false, 1000, false, false));
+        }
+        var store = Building(world, BuildingType.Store);
+        world.Set(store, new Stock(Amounts.Of((Good.Wood, logs))));
+        return (world, store);
+    }
+
+    private static void WaitUntil(World world, long tick)
+    {
+        while (world.Now < tick)
+        {
+            world.Tick();
+        }
+    }
+
     // The third autumn counts as well as the first one, so a hard year never closes the branch.
     [Theory]
     [InlineData(1)]
     [InlineData(3)]
     public void The_wood_for_the_winter_counts_in_each_autumn_and_never_the_logs_that_a_site_still_takes(int year)
     {
-        var (town, store) = Hamlet(2, 1, (Good.Bread, 80), (Good.Wood, 30));
+        var (world, store) = Homes(0);
         var autumn = ((year - 1) * Calendar.TicksPerYear) + ((long)Season.Autumn * Calendar.TicksPerYear / 4);
-        town.WaitUntil(autumn - 1);
-        var need = Pantry.MissingWinterLogs(town.World) + Pantry.SafeLogs(town.World);
+        WaitUntil(world, autumn - 1);
+        world.Set(store, new Stock(Amounts.Of((Good.Wood, 30))));
+        var need = Pantry.MissingWinterLogs(world) + Pantry.SafeLogs(world);
 
-        // All of it is there, but the winter is not near enough to say so.
-        Assert.Equal(new Progress(30, need, false), Of(town.World, Achievement.WinterWood));
-        Assert.False(Of(town.World, Achievement.WinterWood).IsDone);
-        town.WaitUntil(autumn);
-        Assert.Equal(Season.Autumn, Clock.SeasonOf(town.World.Now));
-        Assert.True(Of(town.World, Achievement.WinterWood).IsDone);
-
-        var sites = Enumerable.Range(0, 6).Select(i => town.Site(BuildingType.Hut, 4 + (i * 6), 4)).ToArray();
-        town.World.Set(store, new Stock(Amounts.Of((Good.Wood, 30))));
-        Assert.False(Of(town.World, Achievement.WinterWood).IsDone);
-        Look(town.World);
-        Assert.False(Earned.Has(town.World, Achievement.WinterWood));
+        // All of it is there, but only the autumn prepares the winter.
+        Assert.Equal(new Progress(30, need, false), Of(world, Achievement.WinterWood));
+        Assert.False(Earned.Has(world, Achievement.WinterWood));
+        var site = Building(world, BuildingType.WoodCamp);
+        world.Set(site, new Site(0));
+        world.Set(store, new Stock(Amounts.Of((Good.Wood, 10))));
+        WaitUntil(world, autumn);
+        Look(world);
+        Assert.False(Earned.Has(world, Achievement.WinterWood));
 
         // The number is the one of the notice.
-        var (has, needs, _) = Of(town.World, Achievement.WinterWood);
-        Assert.Equal(Pantry.MissingWinterLogs(town.World), needs - has);
-        foreach (var site in sites)
-        {
-            town.World.Destroy(site);
-        }
-        Look(town.World);
-        Assert.True(Earned.Has(town.World, Achievement.WinterWood));
-        town.World.Set(store, Stock.Empty);
-        Look(town.World);
-        Assert.True(Earned.Has(town.World, Achievement.WinterWood));
+        var (has, needs, isTime) = Of(world, Achievement.WinterWood);
+        Assert.Equal((Pantry.MissingWinterLogs(world), true), (needs - has, isTime));
+        world.Destroy(site);
+        Look(world);
+        Assert.True(Earned.Has(world, Achievement.WinterWood));
+        world.Set(store, Stock.Empty);
+        Look(world);
+        Assert.True(Earned.Has(world, Achievement.WinterWood));
     }
 
     // In winter the homes need less each hour, so on its last evening each city would have enough.
     [Fact]
     public void The_wood_that_is_left_in_winter_brings_nothing()
     {
-        var (town, store) = Hamlet(2, 1, (Good.Bread, 80));
-        town.WaitUntil(((long)Season.Winter + 1) * Calendar.TicksPerYear / 4 - 10);
-        town.World.Set(store, new Stock(Amounts.Of((Good.Wood, 5))));
-        Assert.True(Pantry.MissingWinterLogs(town.World) <= 0);
-        var wood = Of(town.World, Achievement.WinterWood);
-        Assert.False(wood.IsDone);
-        Assert.InRange(wood.Has, 1, wood.Needs - 1);
+        var (world, _) = Homes(5);
+        WaitUntil(world, Calendar.TicksPerYear - 1);
+        Assert.True(Pantry.MissingWinterLogs(world) <= 0);
+        Assert.Equal(new Progress(5, Pantry.WholeWinter(2), false), Of(world, Achievement.WinterWood));
+        Assert.False(Earned.Has(world, Achievement.WinterWood));
     }
 
     [Fact]
