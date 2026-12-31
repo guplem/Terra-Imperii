@@ -79,7 +79,7 @@ internal sealed class Reader(World world, bool isDeaf)
             builder?.Tick(world);
             world.Tick();
             cold += world.Now % Look == 0 ? Look * Ownership.All<Needs>(world, Ownership.FirstCity).Count(item => item.Component.Warmth == 0) : 0;
-            missing = world.Now == 3 * Calendar.TicksPerDay ? Math.Max(0, Pantry.MissingFuel(world)) : missing;
+            missing = world.Now == 3 * Calendar.TicksPerSeason ? Math.Max(0, Pantry.MissingFuel(world)) : missing;
         }
         return new(land, first, People(world), CityLog.Of(world), cold, missing, reader.Diary);
     }
