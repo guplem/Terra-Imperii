@@ -47,7 +47,7 @@ public sealed class CountedKnowledgeTests
     [Fact]
     public void What_people_did_before_the_first_step_counts()
     {
-        var (town, cutter) = New();
+        var (town, cutter) = New(SmallTown.LastStage);
         Statistics.Add(town.World, Us, Statistic.StonesLaid, 1_000, cutter);
         Assert.False(KnowledgeRules.Knows(town.World, Piece.Arch));
         KnowledgeRules.Teach(town.World, [Piece.Wedges]);

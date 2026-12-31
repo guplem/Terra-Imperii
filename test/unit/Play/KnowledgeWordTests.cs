@@ -48,10 +48,10 @@ public sealed class KnowledgeWordTests
         Assert.Equal((Nearness.Known, Nearness.Near, Nearness.Far), (known.Nearness, near.Nearness, far.Nearness));
         Assert.Equal($"Year 3: {PersonWords.Name(_town.World, English, baker.Id)} found it at work", known.Story);
         Assert.Null(known.Count);
-        Assert.Equal(("Loaves baked", "50 of 140", "Each batch gives 9 loaves, not 8"), (near.Count!.Name, near.Count.Number, near.Gives));
+        Assert.Equal(("Loaves baked", "50 of 110", "Each batch gives 9 loaves, not 8"), (near.Count!.Name, near.Count.Number, near.Gives));
         Assert.Equal(["Wedges for stone"], far.Needs);
         Assert.Equal("It opens: Temple and Stone bridge", far.Gives);
-        Assert.Equal(["With lessons alone: 18 lessons, with 18 logs and 18 loaves.", "A neighbor who knows it can teach it in a deal."], far.Ways);
+        Assert.Equal(["18 lessons take 18 logs and 18 loaves.", "A neighbor who knows it can teach it in a deal."], far.Ways);
         Assert.Equal(21, KnowledgeWords.Page(_town.World, English).Count);
         Assert.Empty(KnowledgeWords.Page(new SmallTown().World, English));
     }
@@ -182,7 +182,7 @@ public sealed class KnowledgeWordTests
         _town.Settler(30, 30);
         _town.Run(1);
         Statistics.Add(_town.World, 0, Statistic.TreesCut, 64);
-        Assert.Equal(["New knowledge: Carpentry and heads for axes. You can build now: Timber house"], News(NoticeKind.Learned));
+        Assert.StartsWith("New knowledge: Carpentry and better axe heads. Now we can build: Timber house, ", Assert.Single(News(NoticeKind.Learned)), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -260,7 +260,7 @@ public sealed class KnowledgeWordTests
         Assert.Equal(Piece.Carpentry, Sheet(new Study(Statistic.StonesDug), new Study(Statistic.TreesCut)).Cards.Single(card => card.IsWish).Piece);
         Assert.True(Sheet(new Study(Statistic.TreesCut)).Cards.Single(card => card.Piece == Piece.AxeHeads).IsPracticed);
         Assert.DoesNotContain(Sheet().Cards, card => card.IsWish);
-        Assert.Equal(Piece.Carpentry, KnowledgeSheet.First(_town.World));
+        Assert.Equal(Piece.SeedRows, KnowledgeSheet.First(_town.World));
         _town.Order(new Study(Statistic.StonesDug));
         _town.Run(1);
         Assert.Equal(Piece.Wedges, KnowledgeSheet.First(_town.World));

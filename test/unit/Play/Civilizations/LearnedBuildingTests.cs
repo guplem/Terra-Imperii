@@ -163,7 +163,7 @@ public sealed class LearnedBuildingTests
     [Fact]
     public void The_page_shows_the_price_of_the_own_people_and_a_piece_of_others_only_when_it_is_known()
     {
-        Assert.StartsWith("With lessons alone: 20 lessons", Card(Piece.Writing).Ways[0]);
+        Assert.StartsWith("20 lessons take", Card(Piece.Writing).Ways[0]);
         Assert.DoesNotContain(KnowledgeWords.Page(World, English), card => card.Piece == Piece.WalledGarden);
         Assert.Equal("Only a neighbor can teach it, in a deal\nFirst: The shaduf.", KnowledgeWords.HowToLearn(World, English, Piece.WalledGarden));
         Assert.Equal("Not known yet: the walled garden", KnowledgeWords.Missing(World, English, Villa));
@@ -174,7 +174,7 @@ public sealed class LearnedBuildingTests
         Culture.Settle(egypt.World, Civilization.Egypt);
         egypt.Run(1);
         var pages = KnowledgeWords.Page(egypt.World, English.In(Civilization.Egypt));
-        Assert.StartsWith("With lessons alone: 12 lessons", pages.Single(item => item.Piece == Piece.Writing).Ways[0]);
+        Assert.StartsWith("12 lessons take", pages.Single(item => item.Piece == Piece.Writing).Ways[0]);
         Assert.Equal("It opens: Villa", pages.Single(item => item.Piece == Piece.WalledGarden).Gives);
         Assert.DoesNotContain(pages, item => item.Piece == Piece.Bricks);
     }

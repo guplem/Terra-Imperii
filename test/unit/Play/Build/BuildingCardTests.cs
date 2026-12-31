@@ -104,7 +104,7 @@ public sealed class BuildingCardTests
         _town.Run(1);
         var card = BuildingCards.Of(World, English, new(BuildingType.BrickHouse));
         Assert.StartsWith("Not known yet: ", card.Block, StringComparison.Ordinal);
-        Assert.Equal("Click: see all ways to learn it", card.Note);
+        Assert.Equal("Baskets of clay dug: 0 of 30\nFirst: Lime mortar.\nClick: see what brings it", card.Note);
         Assert.NotEmpty(card.Rows);
     }
 

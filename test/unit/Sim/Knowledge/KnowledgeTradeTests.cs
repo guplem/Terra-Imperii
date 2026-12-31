@@ -35,7 +35,10 @@ public sealed class KnowledgeTradeTests
         var (town, city) = Partners();
         town.Until(() => town.World.All<Deal>().Count == 0, 3 * Day);
         Assert.True(KnowledgeRules.Knows(town.World, Piece.Weights, city));
-        Assert.Empty(KnowledgeRules.Of(town.World)!.Pieces.Items);
+
+        // Only what its own first buildings show, see the next test.
+        Assert.All(KnowledgeRules.Of(town.World)!.Pieces.Items, item => Assert.Equal(Way.Old, item.By));
+        Assert.False(KnowledgeRules.Knows(town.World, Piece.Weights));
     }
 
     // The same rules for both: a computer city gets no knowledge as a gift, and it must learn before it can teach.

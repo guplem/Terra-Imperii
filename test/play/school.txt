@@ -1,0 +1,59 @@
+# options: --scene=hamlet --size=1280x720 --quality=low
+# The panel of a school asks what the pupils practice. The player chooses to cut trees. A lesson ends, and the page of the
+# knowledge shows 8 more from the school. Nobody cut a tree, so the statistics have no row for it.
+wait 1
+key K
+wait 0.5
+click part:BuildSchool
+expect mode:Placing
+wait 0.5
+look place:School:4,14
+click place:School:4,14
+until site:School 3
+speed 30
+until ready:School 200
+speed 1
+look place:School:4,14
+click School
+wait 1
+expect part:PracticeTreesCut
+move part:PracticeTreesCut
+until part:Tip 3
+click part:PracticeTreesCut
+expect study:TreesCut
+until chosen:TreesCut 3
+
+# The right button gives the choice back, and the left one takes it again.
+right part:PracticeTreesCut
+until study:0 3
+click part:PracticeTreesCut
+until study:TreesCut 3
+
+# The homes of a hamlet eat nearly all bread, so the player asks for some loaves for the school.
+click part:AskNew
+wait 0.3
+click part:NewBringBread
+wait 0.3
+key Esc
+speed 30
+until practiced:TreesCut:8 280
+speed 1
+
+key K
+wait 0.5
+click part:GroupNear
+wait 0.5
+click part:PieceAxeHeads
+wait 0.5
+expect piece:AxeHeads
+expect part:PieceCount
+expect tally:AxeHeads:0:8
+key K
+key L
+click part:LifeStatistics
+wait 0.5
+expect life:Statistics
+expect counted:LessonsGiven:1
+expect part:StatisticTreesCut:0
+key L
+expect life:0

@@ -70,7 +70,7 @@ public sealed class StatisticWordTests
         Statistics.Add(town.World, 0, Statistic.LoavesEaten, 5);
         Assert.Equal(("at 40: carpentry", ""), (Next(Statistic.TreesCut), Next(Statistic.LoavesEaten)));
         Statistics.Add(town.World, 0, Statistic.TreesCut, 35);
-        Assert.Equal("at 64: heads for axes", Next(Statistic.TreesCut));
+        Assert.Equal("at 64: better axe heads", Next(Statistic.TreesCut));
     }
 
     [Fact]

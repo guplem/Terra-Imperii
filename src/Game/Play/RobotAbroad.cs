@@ -83,7 +83,7 @@ internal sealed partial class Robot
         && Sim.History.Statistics.Of(play.World).Total[statistic] >= least
         && GetTree().Root.FindChild($"Statistic{statistic}", owned: false) is Control { AccessibilityName: var shown } && shown == $"{row.Name}: {row.Total}";
 
-    // `knowledge:1` (the page is open), `piece:Bricks` (it shows this one), `study:TreesCut` (the player chose it for the school), `practiced:TreesCut:8` (the lessons added so much) and `knows:Mortar` or `knows:Mortar:0`.
+    // `knowledge:1` (the page is open), `piece:Bricks` (it shows this one), `study:TreesCut` (the player chose it for the school), `practiced:TreesCut:8` (the lessons added so much), `chosen:TreesCut` (the panel of the school shows it), `tally:Carpentry:3:8` (3 from work and 8 from the school) and `knows:Mortar` or `knows:Mortar:0`.
     private bool? Knowledge(string[] parts, int number)
     {
         Piece Named() => Enum.Parse<Piece>(parts[1]);
@@ -92,7 +92,9 @@ internal sealed partial class Robot
         {
             "knowledge" => play.IsKnowledgeOpen == (number != 0),
             "piece" => play.IsKnowledgeOpen && play.Piece == Named(),
-            "study" => $"{known?.Study}" == parts[1],
+            "study" => parts[1] == "0" ? known?.Study is null : $"{known?.Study}" == parts[1],
+            "chosen" => GetTree().Root.FindChild($"Practice{parts[1]}", owned: false) is Knowledge.PracticeTile { IsNow: true },
+            "tally" => play.IsKnowledgeOpen && Headway.Of(play.World, known!, Sim.Civilizations.Culture.PeopleOf(play.World).Row(Named())!) is var way && way.Work == int.Parse(parts[2], System.Globalization.CultureInfo.InvariantCulture) && way.School == number,
             "practiced" => known?.School[Enum.Parse<Sim.History.Statistic>(parts[1])] >= number,
             "knows" => (known?.Knows(Named()) == true) == (number != 0),
             _ => null,

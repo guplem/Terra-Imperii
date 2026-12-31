@@ -46,6 +46,9 @@ internal sealed partial class PracticeTile : PanelContainer
         Show(row);
     }
 
+    /// <summary>The pupils practice it, and the line is gold.</summary>
+    public bool IsNow => _row?.IsNow == true;
+
     public void Show(PracticeRow row)
     {
         _row = row;
@@ -79,9 +82,8 @@ internal sealed partial class PracticeTile : PanelContainer
     private void Paint()
     {
         // The same look as a line of the page of the knowledge: only the chosen one and the one below the mouse have a ground.
-        var isNow = _row?.IsNow == true;
-        var box = Style.Box(isNow ? new Color(Style.StoneActive, 0.75f) : new Color(Style.StoneLight, _isHovered && _row?.CanChoose == true ? 0.9f : 0), Style.Terracotta, Style.Round, 0);
-        box.BorderWidthLeft = isNow ? 4 : 0;
+        var box = Style.Box(IsNow ? new Color(Style.StoneActive, 0.75f) : new Color(Style.StoneLight, _isHovered && _row?.CanChoose == true ? 0.9f : 0), Style.Terracotta, Style.Round, 0);
+        box.BorderWidthLeft = IsNow ? 4 : 0;
         (box.ContentMarginLeft, box.ContentMarginRight, box.ContentMarginTop, box.ContentMarginBottom) = (7, 7, 2, 4);
         AddThemeStyleboxOverride("panel", box);
     }

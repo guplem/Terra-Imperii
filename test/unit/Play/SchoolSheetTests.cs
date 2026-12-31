@@ -35,7 +35,7 @@ public sealed class SchoolSheetTests
 
         // The next piece takes the place of the first one, and what is done stays done.
         Statistics.Add(_town.World, 0, Statistic.TreesCut, 24);
-        Assert.Equal(("40 of 64", "Leads to: heads for axes"), (Row(Statistic.TreesCut).Number, Row(Statistic.TreesCut).LeadsTo));
+        Assert.Equal(("40 of 64", "Leads to: better axe heads"), (Row(Statistic.TreesCut).Number, Row(Statistic.TreesCut).LeadsTo));
         Assert.Equal(Sheet().Rows.Select(row => row.Statistic).Order(), Sheet().Rows.Select(row => row.Statistic));
     }
 

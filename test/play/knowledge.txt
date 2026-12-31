@@ -1,6 +1,6 @@
 # options: --scene=hamlet --knows=Mortar --size=1280x720 --quality=low
-# The page of the knowledge: a closed building leads to it, the player wishes for bricks and builds a school. The city
-# learns, and then a brick house has its place. It knows mortar already, because the lessons take long to draw.
+# The page of the knowledge: a closed building leads to it, the player chooses that a school shall practice for bricks, and
+# builds it. The lessons bring the bricks, and then a brick house has its place. The city knows mortar already, because the lessons take long to draw.
 wait 1
 key B
 key T
@@ -10,10 +10,11 @@ until part:Tip 3
 key A
 expect mode:Menu
 expect piece:Bricks
-move part:Wish
+expect part:PieceCount
+move part:Practice
 until part:Tip 3
-click part:Wish
-expect study:Bricks
+click part:Practice
+expect study:ClayDug
 key K
 expect knowledge:0
 key Esc
@@ -25,7 +26,7 @@ wait 0.5
 expect part:PieceArch:0
 click part:PiecePlough
 expect piece:Plough
-expect study:Bricks
+expect study:ClayDug
 
 # The panel of a house has the same place as the page, so a click on a house closes the page.
 click Bakery
@@ -61,14 +62,15 @@ speed 30
 until knows:Bricks 280
 speed 1
 
-# The city knows it now, so the page says who brought it, and the school has nothing more to teach about it.
+# The city knows it now, so the page says who brought it, and no number and no practice is left for it.
 key K
 click part:GroupKnown
 wait 0.5
 click part:PieceBricks
 wait 0.5
 expect piece:Bricks
-expect part:Wish:0
+expect part:PieceCount:0
+expect part:Practice:0
 key K
 expect knowledge:0
 # The menu is still at the town.
