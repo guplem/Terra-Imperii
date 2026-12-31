@@ -58,6 +58,25 @@ public sealed class WishListTests
     }
 
     // The homes look around once in a minute, so a new building stands there for a while before they use it.
+    // The player closed the plate, so nobody would read the thanks.
+    [Fact]
+    public void A_closed_plate_keeps_the_thanks_until_the_player_opens_it()
+    {
+        var town = PeopleWishTests.Quarter(4);
+        var list = List();
+        Look(town, list);
+        var well = (PeopleWish)list.Offers[0];
+        town.World.Set(town.Building(well.Build, well.Place.Column, well.Place.Row), well.Place);
+        PeopleWishTests.Describe(town);
+        for (var i = 0; i < 3; i++)
+        {
+            Assert.Null(list.Update(town.World, canThank: false));
+            town.Run(10);
+        }
+        Assert.Contains(well.Key, list.Offers.Select(wish => wish.Key));
+        Assert.Equal(well.Key, list.Update(town.World)?.Key);
+    }
+
     [Fact]
     public void A_ready_building_keeps_its_wish_until_the_families_use_it()
     {

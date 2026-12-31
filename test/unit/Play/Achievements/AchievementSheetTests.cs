@@ -97,6 +97,14 @@ public sealed class AchievementSheetTests
     }
 
     [Fact]
+    public void With_no_home_the_wood_for_the_winter_speaks_of_no_season()
+    {
+        Building(BuildingType.Store);
+        var line = Sheet().Branches[0].Lines.Single(line => line.Achievement == Achievement.WinterWood);
+        Assert.Equal((false, false, "", 0f), (line.IsDone, line.IsLater, line.State, line.Share));
+    }
+
+    [Fact]
     public void Each_branch_says_how_many_are_done_and_a_full_one_is_a_win()
     {
         Earn(AchievementKinds.Of(Branch.Families).Select(kind => kind.Achievement));
