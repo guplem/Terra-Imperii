@@ -1,6 +1,5 @@
 using Terra.Play.Build;
 using Terra.Play.Cities;
-using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
@@ -14,7 +13,6 @@ namespace Terra.Play.Words;
 /// <summary>What a building of ours waits for: goods, people or room. Nobody suffers from it.</summary>
 internal static class Remarks
 {
-    private const int SiteWaits = 90 * World.TicksPerSecond;
     private const string NoWorkers = "notice.no-workers";
     private const string StoreFull = "notice.store-full";
     private const string GoodsWait = "notice.GoodsWait";
@@ -52,33 +50,7 @@ internal static class Remarks
     // The place that needs people most is the first one.
     public static List<Notice> Of(World world, Texts texts)
     {
-        List<Notice> notices = [];
-        Amounts? there = null;
-        foreach (var (entity, site) in world.Ours<Site>())
-        {
-            var building = world.Get<Building>(entity);
-            var type = building.Type;
-            if (BuildingKinds.IsOpen(type) || world.Now - site.Since < SiteWaits || Construction.CanBuild(world, entity) || !Construction.IsClear(world, entity))
-            {
-                continue;
-            }
-            var lacks = SiteWords.Lacks(world, entity, there ??= SiteWords.There(world));
-            foreach (var good in GoodKinds.All.Where(good => lacks[good] > 0).Take(1))
-            {
-                var help = SiteWords.Maker(world, good) is { } maker && !SiteWords.HasMaker(world, maker) ? maker : (BuildingType?)null;
-
-                // The camp needs wood itself, so without a first tree nothing goes on.
-                var isStuck = building.Role == Role.Wood && good == Good.Wood && help is null
-                    && !world.Ours<Building>().Any(item => item.Component.Role == Role.Wood && Storage.IsReady(world, item.Entity));
-                notices.Add(new(
-                    texts[isStuck ? "notice.needs.Tree" : good == Good.Straw ? "notice.needs.Straw" : help is null ? "notice.site-waits" : $"notice.needs.{help}", BuildingWords.Name(world, texts, building), texts[$"good.{good}"]], entity.Id, help, Key: "notice.site-waits")
-                {
-                    Id = $"site:{entity.Id}",
-                    IsRemark = true,
-                    Line = texts["short.site-waits", BuildingWords.Name(world, texts, building), texts[$"good.{good}"]],
-                });
-            }
-        }
+        List<Notice> notices = [.. LackWords.Notices(world, texts)];
         foreach (var (entity, building) in world.Ours<Building>().OrderBy(item => NeedOf(world, item.Component)))
         {
             if (ImportanceWords.LacksPeople(world, entity))
