@@ -151,7 +151,7 @@ public static class RelationWords
 
     /// <summary>What the player learned about them, from the talks.</summary>
     public static IReadOnlyList<string> Character(World world, Texts texts, int city) =>
-        [.. Terra.Sim.Diplomacy.Character.Known(world, city).Select(trait => texts[Terra.Sim.Diplomacy.Character.Key(trait)])];
+        [.. Terra.Sim.Diplomacy.Character.Known(world, city).Select(trait => texts[Terra.Sim.Diplomacy.Character.Key(trait, Terra.Sim.Diplomacy.Character.Of(world, city).IsClear(trait))])];
 
     /// <summary>What they feel about the other neighbors: friends, goods on the way or closed doors. Without a second one there is nothing.</summary>
     public static IReadOnlyList<Tie> Ties(World world, Texts texts, int city) =>

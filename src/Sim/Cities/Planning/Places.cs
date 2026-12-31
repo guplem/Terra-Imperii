@@ -20,7 +20,7 @@ namespace Terra.Sim.Cities.Planning;
 /// Finds the place of a building. It compares some places that are allowed, and takes the one with the shortest walks.
 /// Lengths are cells, and 10 is one cell of flat grass where the real way counts.
 /// </summary>
-internal sealed class Places(World world, int city, Mayor mayor, Prospect prospect, Woods woods, Territory territory, Surveyor surveyor)
+internal sealed class Places(World world, int city, Mayor mayor, Plans plans, Prospect prospect, Woods woods, Territory territory, Surveyor surveyor)
 {
     private const int Farthest = 44;
     private const int NearStone = 80;
@@ -56,6 +56,7 @@ internal sealed class Places(World world, int city, Mayor mayor, Prospect prospe
     /// <summary>The wear of a path that a new building should not close.</summary>
     private const int Worn = 250;
     private const int OnAPath = 12;
+    private readonly StrawGround? _straw = plans.Climbs ? new(world, city, territory) : null;
 
     private readonly Cell _middle = Cell.Of(Ownership.Middle(world, city));
     // The goods go to the store, and the middle of a city can lie under a house.
@@ -108,8 +109,8 @@ internal sealed class Places(World world, int city, Mayor mayor, Prospect prospe
     private Building? Best(BuildingType type, Cell around, int from, Func<Building, int> walk) =>
         Best(Near(type, around, from, Farthest, MiddleWalk), walk) ?? Best(Near(type, around, from, Farthest), walk);
 
-    private static Building? Best(IEnumerable<Building> places, Func<Building, int> walk) =>
-        places.Take(Compared).Select(place => (Place: place, Walk: walk(place)))
+    private Building? Best(IEnumerable<Building> places, Func<Building, int> walk) =>
+        places.Take(Compared).Select(place => (Place: place, Walk: walk(place) + (_straw?.Worth(place.Cells()) ?? 0)))
             .OrderBy(item => item.Walk).ThenBy(item => item.Place.Row).ThenBy(item => item.Place.Column).FirstOrDefault().Place;
 
     // The longest walk to a store from a place that still counts as near.
@@ -137,11 +138,11 @@ internal sealed class Places(World world, int city, Mayor mayor, Prospect prospe
         for (var from = 12; from < Farthest && fields.Count < ComparedFields; from += 8)
         {
             if (Near(type, _middle, from, Farthest, farthest).FirstOrDefault() is { } place
-                && Farms.Suggest(world, place, FieldCells, city: city, asKnown: true) is { } field && field.Count >= Math.Min(LeastField, place.Kind.MostPlots * 3 / 4) && field.All(IsFree)
+                && Farms.Suggest(world, place, FieldCells, city: city, asKnown: true) is { } field && field.Count >= Math.Min(LeastField, place.Kind.MostPlots * 3 / 4) && field.All(IsFree) && KeepsStraw(field.Concat(place.Cells()))
                 && Farms.Check(world, place, field, city, true) == Refusal.None)
             {
                 fields.Add((place, new(place.Column, place.Row, place.Turn, field, type),
-                    (field.Sum(cell => land.FertilityAt(cell.Center.X, cell.Center.Z)) / FieldCells) - Apart(place.Entrance, _middle)));
+                    (field.Sum(cell => land.FertilityAt(cell.Center.X, cell.Center.Z)) / FieldCells) - Apart(place.Entrance, _middle) - (_straw?.Worth(field) ?? 0)));
             }
         }
         return fields.Count == 0 ? null : fields.OrderByDescending(item => item.Value).Select(item => (item.Place, item.Order)).First();
@@ -232,11 +233,21 @@ internal sealed class Places(World world, int city, Mayor mayor, Prospect prospe
         }
     }
 
-    private bool CanStand(Building place) => !surveyor.IsRefused(place) && Placement.Check(world, place, city, asKnown: true) == Refusal.None
+    private bool CanStand(Building place) => !surveyor.IsRefused(place) && KeepsStraw(place.Cells()) && Placement.Check(world, place, city, asKnown: true) == Refusal.None
         && woods.CanWalk(world, _door, place.Entrance);
 
     // One free cell on each side, so that nobody walks around a long wall of houses.
     private bool HasLane(Building place) => prospect.Buildings.All(item => item.Building is { Kind.Open: true } || place.Bounds.HasLane(item.Building.Bounds));
+
+    /// <summary>The city still has enough high grass when this ground is gone.</summary>
+    public bool KeepsStraw(IEnumerable<Cell> cells) => _straw?.Keeps(cells) != false;
+
+    /// <summary>No high grass that the city counts on grows here.</summary>
+    public bool IsBare(Cell cell) => _straw?.Worth([cell]) is null or 0;
+
+    /// <summary>Somebody of the city can still gather this good from the land. Only a city that climbs looks: the older ones believe it always. The other wild
+    /// goods are food, and no building costs them.</summary>
+    public bool HasWild(Good good) => good != Good.Straw || _straw?.IsLeft != false;
 
     /// <summary>The land of nobody else.</summary>
     public bool IsFree(Cell cell) => territory.At(world, cell) is not { } holder || holder == city;
