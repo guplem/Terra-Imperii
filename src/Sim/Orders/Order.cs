@@ -181,6 +181,12 @@ public sealed record GiveIn(int City) : Order;
 /// <summary>Marks a person, so that the player gets news of this life and of the family. Or it takes the mark away.</summary>
 public sealed record Remember(int Person, bool IsOn) : Order;
 
+/// <summary>A cheat. <paramref name="By"/> is the name of the player in a shared city, or empty.</summary>
+public sealed record Cheat(Cheats.CheatKind Kind, string By = "") : Order
+{
+    public const int LongestName = 40;
+}
+
 /// <summary>An order that waits for its tick. It is a component of its own entity.</summary>
 /// <param name="Tick">The tick.</param>
 /// <param name="Order">The order.</param>

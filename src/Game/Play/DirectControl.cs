@@ -151,7 +151,8 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
 
     public override void _Input(InputEvent @event)
     {
-        if (_lead is null)
+        // The line and its question take each key and click.
+        if (_lead is null || Keyboard.IsWriting)
         {
             return;
         }

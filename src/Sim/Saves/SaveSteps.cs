@@ -370,6 +370,8 @@ internal static class SaveSteps
         LastingKnowledge.Keep,
         // 53: a piece of knowledge comes from one number, and no bar, idea or load brings it.
         CountedKnowledge.Begin,
+        // 54: a game can allow cheats. No older game does.
+        saved => Add(saved, "Terra.Sim.Terrain.GameChoices", "Cheats", 0L),
     ];
 
     // Not each old save has the kind.

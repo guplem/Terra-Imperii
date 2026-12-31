@@ -708,6 +708,9 @@ Falling trees, stones and bodies use physics near the camera. Physics is only vi
 - A wish of the people comes from a real reason of their mood, and the rules must allow the building at a place that helps them. Hungry, cold or ill people have no such wish, because the warnings speak then. [A]
 - When half of the homes that asked have it, the people nearby cheer, petals fall and a row says thank you for one minute. Only a wish that the player could read gets thanks. A wish for goods to buy gets none. [A] (#592)
 - The profile is a file on the computer of the player, with no account and no internet. It keeps the first time and the imperium of each achievement, also from an old save or the save of a friend. [A]
+- A choice of a new game allows cheats, and it is off for a new player. Enter opens a line that takes them, the same line as the chat (#623). [P] (#633)
+- A cheat begins with `/`, in Spanish or in English. It is an order, so all computers of a shared game do the same, and all players read who used it. The first one of a game asks. [A] (#633)
+- Cheats turn off the achievements of the profile. [P] From the first cheat that somebody uses, a new achievement counts only inside that game, and a load or a save of a friend does not bring it later. [A] (#633)
 
 ## Performance
 

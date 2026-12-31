@@ -367,6 +367,7 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
         _play.AfterTick();
         _direct.AfterTick();
         _rewards?.Follow();
+        TellCheats(world);
         foreach (var (entity, refused) in world.All<RefusedOrder>())
         {
             if (entity.Id > _lastRefusal)

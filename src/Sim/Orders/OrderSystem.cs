@@ -1,6 +1,7 @@
 using Terra.Sim.Actions;
 using Terra.Sim.Asks;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cheats;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Civilizations;
@@ -47,6 +48,13 @@ public sealed class OrderSystem(Ways ways) : ISystem
                 world.Destroy(entity);
             }
         }
+        foreach (var (entity, news) in world.All<CheatNews>())
+        {
+            if (news.Tick + RefusalStays <= world.Now)
+            {
+                world.Destroy(entity);
+            }
+        }
         foreach (var (entity, pending) in world.All<PendingOrder>())
         {
             if (pending.Tick > world.Now)
@@ -56,6 +64,7 @@ public sealed class OrderSystem(Ways ways) : ISystem
             world.Destroy(entity);
             var form = OrderCheck.Form(pending.Order);
             var refusal = form != Refusal.None ? form
+                : OrderCheck.Allowed(world, pending.Order) is var barred and not Refusal.None ? barred
                 : !IsOwn(world, pending) ? Refusal.NotOurs
                 : IsForLeaver(world, pending.Order) ? Refusal.LeavesTheCity
                 : Do(world, pending.Order, pending.City);
@@ -117,6 +126,7 @@ public sealed class OrderSystem(Ways ways) : ISystem
 
     private Refusal Do(World world, Order order, int city) => order switch
     {
+        Cheat cheat => CheatRules.Do(world, cheat.Kind, cheat.By, city),
         PlaceBuilding place => Place(world, place, city),
         PlaceFarm farm => Farm(world, farm, city),
         PlaceRoad road => Road(world, road, city),

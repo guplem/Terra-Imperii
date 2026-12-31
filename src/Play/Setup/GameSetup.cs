@@ -28,6 +28,7 @@ public sealed partial class GameSetup
     public const string Neighbors = "neighbors";
     public const string Amount = "materials";
     public const string Map = "map";
+    public const string Cheats = "cheats";
     public const string Sight = "sight";
 
     private const string Surprise = "surprise";
@@ -47,6 +48,8 @@ public sealed partial class GameSetup
     private const string Explore = "explore";
     private const string All = "all";
     private const string Fog = "fog";
+    private const string Off = "off";
+    private const string On = "on";
 
     private readonly Dictionary<string, string> _chosen;
 
@@ -83,6 +86,7 @@ public sealed partial class GameSetup
                 game with { Materials = Enum.Parse<Materials>(option, true) }),
             new(Map, SetupPart.World, [Known, Explore], "setup.map", (game, option, _) => game with { Vision = game.Vision with { IsMapKnown = option == Known } }),
             new(Sight, SetupPart.World, [Fog, All], "setup.sight", (game, option, _) => game with { Vision = game.Vision with { HasFog = option == Fog } }),
+            new(Cheats, SetupPart.World, [Off, On], "setup.cheats", (game, option, _) => game with { Cheats = option == On }),
         ];
         // Older versions had no number, only a neighbor or none. Later ones had one skill and one character for all neighbors.
         string Last(SetupChoice choice) => last(choice.Key) is { Length: > 0 } option ? option

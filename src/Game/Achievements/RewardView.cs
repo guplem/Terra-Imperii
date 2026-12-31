@@ -117,7 +117,7 @@ internal sealed partial class RewardView(PlayState play, Rewards rewards, PauseM
     {
         if (news.Count > 0)
         {
-            PlayerProfile.Keeper.Give(Profile.Of(news, DateTimeOffset.UtcNow.ToUnixTimeSeconds(), city, play.World.All<Won>().Select(item => item.Component.Branch)));
+            PlayerProfile.Keeper.Give(Rewards.ForProfile(play.World, news, DateTimeOffset.UtcNow.ToUnixTimeSeconds(), city));
         }
     }
 

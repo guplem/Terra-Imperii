@@ -188,6 +188,10 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
             return;
         }
         var key = Response.KeyOf(refused.Reason);
+        if (refused.Order is Cheat cheat && refused.Reason == Refusal.NothingThere)
+        {
+            key = $"cheat.nothing.{cheat.Kind}";
+        }
         Vector2? place = refused.Order switch
         {
             PlaceBuilding order => new(order.Column * 2, order.Row * 2),
