@@ -100,7 +100,7 @@ public static class FarmChange
     private static Refusal Problem(World world, Entity old, Building next, int city, out Field? field)
     {
         field = world.TryGet<Field>(old, out var its) ? its : null;
-        return field == null || world.Get<Building>(old).Kind.Gathers != next.Kind.Gathers ? Refusal.WrongPlace
+        return field is not { Cells.Count: > 0 } || world.Get<Building>(old).Kind.Gathers != next.Kind.Gathers ? Refusal.WrongPlace
             : world.Has<Site>(old) || world.Has<Demolition>(old) || After(world, old) != null ? Refusal.NotReady
             : field.Cells.Count > next.Kind.MostPlots ? Refusal.TooLarge
             : Knowledge.KnowledgeRules.Check(world, new(next.Type, next.Builders), city);
