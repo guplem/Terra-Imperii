@@ -159,13 +159,13 @@ public static class Mayors
         },
         new("mayor-7-hard")
         {
-            Interval = 550,
+            Interval = 450,
             MostBeds = 70,
             DigsCanals = true,
             SoilPerPerson = 130,
             MostDetour = 200,
             SpareBeds = 6,
-            Plans = new() { Wishes = PlanTable.UsualClimb, DaysAhead = 2, Forgets = 12, RoadFrom = 350, BetterHomesFrom = 2, Climbs = true, MoneyDays = 2, MoreBeds = 16, MostHomes = 12 },
+            Plans = new() { Wishes = PlanTable.UsualClimb, DaysAhead = 2, Forgets = 5, RoadFrom = 350, BetterHomesFrom = 2, Climbs = true, MoneyDays = 2, MoreBeds = 16, MostHomes = 12 },
         },
         new("mayor-7-very-hard")
         {
