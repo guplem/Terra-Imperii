@@ -70,7 +70,7 @@ public sealed class SleepingLessonTests
 
         // One of them taught it, and they still know it.
         var lesson = KnowledgeRules.Of(town.World, Us)!.Find(Piece.Bricks)!;
-        Assert.Equal((Way.Lesson, town.City), (lesson.Way, Ownership.Of(town.World, new(lesson.Finder!.Person))));
+        Assert.Equal((Way.Lesson, town.City), (lesson.By, Ownership.Of(town.World, new(lesson.Finder!.Person))));
         Assert.True(KnowledgeRules.Knows(town.World, Piece.Bricks, town.City));
 
         for (var i = 0; i < CityStage.Shared[Town].People; i++)
