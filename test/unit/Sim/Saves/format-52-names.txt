@@ -1039,6 +1039,7 @@ enum Terra.Sim.Knowledge.Piece
   Writing 17
 enum Terra.Sim.Knowledge.Way
   Idea
+  Lesson
   Old
   Practice
   School

@@ -1,6 +1,7 @@
 using Terra.Sim.Actions;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
@@ -85,8 +86,13 @@ internal static class Movers
         }
         if (journey.Purpose == Purpose.Teach)
         {
-            // The whole piece at once. The other side still knows it too.
-            Discovery.Add(world, promise.Taker, promise.Part.Piece, Learning.Full, Way.Trade, Discovery.Listener(world, promise.Taker));
+            // Another way can be faster than the walk, and then the piece keeps its own story.
+            if (!KnowledgeRules.Knows(world, promise.Part.Piece, promise.Taker))
+            {
+                // The whole piece at once. The other side still knows it too. A person of another people has a name that this city cannot say later.
+                var teacher = Culture.Of(world, promise.Giver) == Culture.Of(world, promise.Taker) ? person : default;
+                Discovery.Add(world, promise.Taker, promise.Part.Piece, Learning.Full, Way.Lesson, teacher);
+            }
             DealRules.Keep(world, entity);
             return;
         }

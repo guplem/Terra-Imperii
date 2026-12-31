@@ -3,6 +3,7 @@ using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Deals;
+using Terra.Sim.Diplomacy;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Tests.Deals;
 using Terra.Sim.Tests.Living;
@@ -44,7 +45,11 @@ public sealed class LastingKnowledgeTests
         KnowledgeRules.Teach(town.World, [Piece.Weights]);
         KnowledgeRules.Change(town.World, town.Side(!isOurs), known => known with { Pieces = Learnings.None });
         town.Agree(town.Side(isOurs), [DealPart.Teach(Piece.Weights)]);
+        town.Until(() => town.World.All<Journey>().Any(item => item.Component.Purpose == Purpose.Teach), Calendar.TicksPerDay);
+        var teacher = town.World.All<Journey>().Single(item => item.Component.Purpose == Purpose.Teach).Entity;
         town.Until(() => town.World.All<Deal>().Count == 0, Calendar.TicksPerDay);
+        var learned = KnowledgeRules.Of(town.World, town.Side(!isOurs))!.Find(Piece.Weights)!;
+        Assert.Equal((Way.Lesson, teacher.Id), (learned.By, learned.Finder!.Person));
         foreach (var (person, _) in town.World.All<Citizen>().ToArray())
         {
             town.World.Destroy(person);

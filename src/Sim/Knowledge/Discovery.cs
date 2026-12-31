@@ -101,7 +101,7 @@ internal static class Discovery
         });
 
     /// <summary>Who listens to a stranger: the youngest adult, or nobody.</summary>
-    public static Entity Listener(World world, int city) => Ownership.All<Citizen>(world, city).Where(item => IsHere(world, item.Entity, item.Component))
+    private static Entity Listener(World world, int city) => Ownership.All<Citizen>(world, city).Where(item => IsHere(world, item.Entity, item.Component))
         .OrderByDescending(item => item.Component.Born).ThenBy(item => item.Entity.Id).FirstOrDefault().Entity;
 
     // An adult who stays in the city.

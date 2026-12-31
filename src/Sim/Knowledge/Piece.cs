@@ -62,10 +62,15 @@ public enum Way : byte
     Old,
     School,
     Practice,
+
+    /// <summary>The carriers of a neighbor told it.</summary>
     Trade,
 
     /// <summary>A skilled person had an idea at work.</summary>
     Idea,
+
+    /// <summary>A teacher of a neighbor came for a deal. That person is the finder.</summary>
+    Lesson,
 }
 
 /// <summary>The number of the rules that a piece makes better.</summary>

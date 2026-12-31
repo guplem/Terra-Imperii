@@ -1,4 +1,5 @@
 using Terra.Sim.Core;
+using Terra.Sim.History;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Notices;
 using Terra.Sim.Saves;
@@ -12,6 +13,20 @@ public sealed class OldMemoryTests
 {
     private const string Holders = "Terra.Sim.Knowledge.Holders";
     private static readonly int[] People = [3];
+
+    // The day of the stage stood there in place of the day when somebody heard the piece.
+    [Fact]
+    public void A_piece_that_slept_until_its_stage_has_no_day()
+    {
+        var town = new SmallTown();
+        town.Settler(30, 30);
+        town.Run(1);
+        CityHistory.Add(town.World, new Mark(MarkKind.Stage, 400, 400, default, 1));
+        Learning slept = new(Piece.Bricks, Learning.Full, Way.Trade, 400, null);
+        Learning own = new(Piece.Mortar, Learning.Full, Way.School, 390, null);
+        KnowledgeRules.Change(town.World, 0, now => now with { Pieces = new([own, slept]) });
+        Assert.Equal([own, slept with { At = -1 }], KnowledgeRules.Of(Opened(town.World))!.Pieces.Items);
+    }
 
     [Fact]
     public void What_waited_to_be_forgotten_is_safe_and_a_forgotten_piece_keeps_its_half()
@@ -27,15 +42,20 @@ public sealed class OldMemoryTests
             town.World.Set(town.World.Create(), new Notice(kind, Severity.Warning, new(0, 0), 3, 1, 0, 9_000, Piece: Piece.Weights));
         }
 
-        var saved = SavedWorld.Of(SaveFile.Payload(town.World));
+        var opened = Opened(town.World);
+        Assert.Equal([half, known], KnowledgeRules.Of(opened)!.Pieces.Items);
+        Assert.Equal([NoticeKind.NewIdea, NoticeKind.FirstSale], opened.All<Notice>().Select(item => item.Component.Kind));
+    }
+
+    // Two of the notices stand for the ones that are gone.
+    private static World Opened(World world)
+    {
+        var saved = SavedWorld.Of(SaveFile.Payload(world));
         saved.AddField(typeof(Learning).FullName!, "Holders", _ => saved.Make(Holders, ("_people", People)));
         saved.AddField(typeof(Learning).FullName!, "LostAt", _ => 5L);
-        // Two of the notices stand for the ones that are gone.
         saved.RenameValue(typeof(NoticeKind).FullName!, nameof(NoticeKind.Learned), "KnowledgeFades");
         saved.RenameValue(typeof(NoticeKind).FullName!, nameof(NoticeKind.FewClothes), "Forgotten");
         SaveSteps.All[52 - 2](saved);
-        var opened = saved.Build([]);
-        Assert.Equal([half, known], KnowledgeRules.Of(opened)!.Pieces.Items);
-        Assert.Equal([NoticeKind.NewIdea, NoticeKind.FirstSale], opened.All<Notice>().Select(item => item.Component.Kind));
+        return saved.Build([]);
     }
 }

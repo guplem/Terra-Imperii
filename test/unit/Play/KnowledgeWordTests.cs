@@ -168,6 +168,10 @@ public sealed class KnowledgeWordTests
         // Nobody saw the day of what the people always knew.
         KnowledgeRules.Teach(_town.World, [Piece.Mortar]);
         Assert.Equal("Your people have known it for a long time", Card(Piece.Mortar).Story);
+
+        // Some old saves lost the day of a lesson, and a teacher of another people has no name here.
+        Know(new Learning(Piece.Wedges, Learning.Full, Way.Lesson, -1, null));
+        Assert.Equal("Somebody came from a neighbor and taught it", Card(Piece.Wedges).Story);
     }
 
     [Theory]

@@ -154,8 +154,8 @@ public static class KnowledgeWords
         return texts[$"knowledge.by.{piece.By}", who];
     }
 
-    // Nobody saw the day of what the people always knew, so it has no year.
-    private static string InYear(World world, Texts texts, Learning piece) => piece.By == Way.Old ? Story(world, texts, piece)
+    // Nobody saw the day of what the people always knew, and some old saves lost the day. Then there is no year.
+    private static string InYear(World world, Texts texts, Learning piece) => piece.By == Way.Old || piece.At < 0 ? Story(world, texts, piece)
         : texts["story.year", (piece.At / Calendar.TicksPerYear) + 1, Story(world, texts, piece)];
 
     /// <summary>The words of the news.</summary>

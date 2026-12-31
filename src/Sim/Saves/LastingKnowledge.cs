@@ -17,6 +17,7 @@ internal static class LastingKnowledge
         saved.DropField(Learning, "Holders");
         saved.DropField(Learning, "LostAt");
         saved.Drop("Terra.Sim.Knowledge.Holders");
+        LoseWrongDays(saved);
 
         // The warning and the news of it say something that is not true any more.
         saved.Remove(Notice, saved.Stores.Where(store => store.Things[0].Kind.Name == Notice)
@@ -26,4 +27,17 @@ internal static class LastingKnowledge
             saved.DropValue(Kind, kind);
         }
     }
+
+    // A piece that slept got the day of its stage in place of the day when somebody heard it. Nobody can say the true day any more.
+    private static void LoseWrongDays(SavedWorld saved)
+    {
+        var steps = All(saved, "Terra.Sim.Civilizations.StageReached").Concat(All(saved, "Terra.Sim.History.Mark").Where(mark => $"{mark["Kind"]}" == "Stage"))
+            .Select(step => (long)step["At"]!).ToHashSet();
+        foreach (var piece in All(saved, Learning).Where(piece => steps.Contains((long)piece["At"]!)))
+        {
+            piece["At"] = -1L;
+        }
+    }
+
+    private static IEnumerable<SavedThing> All(SavedWorld saved, string kind) => saved.Kinds.Where(known => known.Name == kind).SelectMany(known => saved.Things[known]);
 }

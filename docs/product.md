@@ -394,7 +394,7 @@ A job has a target. The target is a place or another entity. [P]
 - **Nothing is forgotten.** Knowledge is permanent. It belongs to the whole imperium, and not to single people or a single town. [P] (#598) So it also stays when nobody lives there for a time. The school is there to learn faster and to choose what comes next, and not to keep what is known. [A] (#598)
 - A deal gives a piece whole to the neighbor, and the giver does not lose it. [P] (#598)
 - A city from an old save knows everything that it already built. A building that stands works and stays, also when the city does not know how to build another one. [A]
-- Each piece keeps the name of the person who found it, how, and in which year. [A] (#598)
+- Each piece keeps the name of the person who found it, how, and in which year. After a lesson of a deal, this is the teacher of the neighbor. [A] (#598)
 
 ## Money
 
@@ -498,7 +498,7 @@ The person wants to explore this part. [P] The coins came with #408, #353, #354 
 - Nobody takes or works in another city. A guest may drink at a well. [A]
 - The neighbor has a mayor who gives the orders of a player. The town stops growing at about 70 people, because it wants to live well and not to win. [A]
 - The mayor plans: it gives points to each wish, looks some days ahead, and saves its goods for the wish on top. Its homes stand in rows near the wells, and roads grow where people walk. [A]
-- A computer city lives by the rules of the player: the same goods at the start, no knowledge as a gift, and it forgets nothing either. It builds a school, learns what its next building needs, and then what its character likes. So the two cities learn different things, and the carriers of a deal teach both. A neighbor with no stone in reach stays a village of huts until somebody sells it stone. [A, from the wish of the person for fair rivals]
+- A computer city lives by the rules of the player: the same goods at the start, no knowledge as a gift, and it loses no knowledge either. It builds a school, learns what its next building needs, and then what its character likes. So the two cities learn different things, and the carriers of a deal teach both. A neighbor with no stone in reach stays a village of huts until somebody sells it stone. [A, from the wish of the person for fair rivals]
 - The player chooses the skill of each neighbor: easy, normal, hard or very hard. The skill says only how well it plans: how often it thinks, how far it looks ahead, how much it forgets and how much it builds at once. No skill gets goods for free, knows a secret or attacks more. Normal is the first choice. [A, from the wish of the person for a good intelligence]
 - The character also changes what a neighbor builds first. A proud one wants its temple early, an open one its market, a greedy one its stores and its quarry, and a careful one its fields. It is a surprise, and the player can choose the clearest trait behind the arrow on the card of the neighbor. [A]
 - On thin soil, the mayor plants more fields: he counts the people that the soil feeds. He stops at two times the usual farms, because more fields take too many hands. [A] (#287)
