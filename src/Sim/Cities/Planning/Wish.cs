@@ -24,6 +24,9 @@ public enum Want : byte
 
     /// <summary>The best home that the city knows and can spare the goods for.</summary>
     Beds,
+
+    /// <summary>A better home in the place of the simplest one. The city changes one at a time.</summary>
+    BetterHome,
 }
 
 /// <summary>What a city is afraid of. Each fear goes from 0 to 100.</summary>

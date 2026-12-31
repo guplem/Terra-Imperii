@@ -26,6 +26,9 @@ internal sealed partial class CityPlanner
     /// <summary>A building that fitted nowhere can fit later, because trees fall and people take things down.</summary>
     private const int SearchAgain = Calendar.TicksPerDay;
 
+    /// <summary>A home that could not change until now waits no longer. After a day people go farther for straw, so it gets some time more.</summary>
+    internal const int LongWait = Calendar.TicksPerDay + 1000;
+
     private const int StonesForRoad = 10;
 
     /// <summary>The first camp, well and food come before the soldiers, and all other things after them.</summary>
@@ -59,7 +62,7 @@ internal sealed partial class CityPlanner
         _character = Character.Of(world, city);
         _prospect = new(world, city, mayor, plans, woods);
         _surveyor = new(world, city);
-        _places = new(world, city, mayor, _prospect, woods, territory, _surveyor);
+        _places = new(world, city, mayor, plans, _prospect, woods, territory, _surveyor);
     }
 
     // The first city has no entity of its own.
@@ -70,8 +73,10 @@ internal sealed partial class CityPlanner
         var plan = _world.TryGet<CityPlan>(Home, out var known) ? known : CityPlan.None;
         plan = plan.NoPlaceUntil <= _world.Now ? plan with { NoPlace = TypeList.None } : plan;
         Share();
+        new Treasurer(_world, _city, _mayor, _plans.MoneyDays, _character, _prospect.Buildings).Look();
         ChooseStudy();
         LeaveEmptyGround();
+        LeaveWaitingHomes();
         plan = Dig(plan, out var isDone);
         var next = isDone ? plan : Follow(plan, out isDone);
         if (next != known)
@@ -93,7 +98,13 @@ internal sealed partial class CityPlanner
         {
             return plan;
         }
-        if (_surveyor.Canal(_places.IsFree) is not { } canal)
+        var canal = _surveyor.Canal(_places.IsFree);
+        if (canal != null && !_places.KeepsStraw(canal))
+        {
+            // The straight way takes the last high grass, so the water goes around it.
+            canal = _surveyor.Canal(cell => _places.IsFree(cell) && _places.IsBare(cell));
+        }
+        if (canal == null)
         {
             return Without(plan, _people.First(Role.Canal));
         }
@@ -108,6 +119,16 @@ internal sealed partial class CityPlanner
         foreach (var (entity, _) in _prospect.Buildings.Where(item => !Digging.HasLeft(_world, item.Building) && !_world.Has<Demolition>(item.Entity)))
         {
             OrderSystem.Give(_world, new Demolish(entity.Id), 0, _city);
+        }
+    }
+
+    // A change that waits stops all other homes. Its straw or its beds did not come, and perhaps another home has a better chance.
+    private void LeaveWaitingHomes()
+    {
+        foreach (var (entity, _) in _prospect.Buildings.Where(item => _plans.Climbs && _world.TryGet<HomeChange>(item.Entity, out var change)
+            && change.Wait != ChangeWait.None && _world.Now - change.Since >= LongWait))
+        {
+            OrderSystem.Give(_world, new CancelSite(entity.Id), 0, _city);
         }
     }
 
@@ -150,7 +171,8 @@ internal sealed partial class CityPlanner
             // A city with no wood dies. So the first camp waits for no goods, and it looks each time at some other trees.
             var isFirstCamp = want == Want.Wood && !_prospect.Camps.Any();
             // A wish that waits for goods that nobody makes here must not lock the goods of the others. A trade can still bring them.
-            if (plan.NoPlace.Contains(type) || !(isFirstCamp || CanSaveFor(type)))
+            // A home that changes in its own place needs no free one, and the step knows it.
+            if ((want != Want.BetterHome && plan.NoPlace.Contains(type)) || !(isFirstCamp || CanSaveFor(type)))
             {
                 continue;
             }
@@ -191,14 +213,19 @@ internal sealed partial class CityPlanner
         .Sum(item => item.Component.Held[good] - Deals.Squares.Kept(_world, item.Entity, good));
 
     // Looks for a place and gives the order. Sometimes a person must see the place first, and the goods wait for that.
-    private bool Begin(Want want, BuildingType type, out bool isLooking)
+    private bool Begin(Want want, BuildingType type, out bool isLooking, Action<Building>? chosen = null)
     {
         isLooking = false;
+        if (want == Want.BetterHome)
+        {
+            return Begin(_homeStep!.Value, out isLooking);
+        }
         for (var i = 0; i < Surveyor.MostTries && !isLooking && _places.Find(want, type) is var (place, order); i++)
         {
             if (_surveyor.CanBegin(place, order))
             {
                 OrderSystem.Give(_world, order, 0, _city);
+                chosen?.Invoke(place);
                 return true;
             }
             isLooking = !_surveyor.IsRefused(place);
@@ -216,7 +243,7 @@ internal sealed partial class CityPlanner
             foreach (var simplest in WishTypes.Of(_people, wish))
             {
                 var has = wish.Want == Want.Field ? Soil.Farms(_people, _prospect.Buildings.Select(item => item.Building)) : _prospect.Buildings.Count(item => _people.Alike(simplest).Contains(item.Building.Type) && !IsLow(item.Building)) - (wish.Want == Want.Wood ? Empty.Count : 0);
-                if (!IsMissing(wish, has) || Best(simplest, plan) is not { } type
+                if (!IsMissing(wish, has) || (wish.Want == Want.BetterHome ? (_homeStep = BetterHome(plan))?.Better : Best(simplest, plan)) is not { } type
                     || (luck.Next(100) < _plans.Forgets && !(wish.Want == Want.Wood && has == 0)))
                 {
                     continue;
@@ -288,9 +315,15 @@ internal sealed partial class CityPlanner
     {
         if (wish.Want == Want.Beds)
         {
-            return _prospect.Beds < Math.Min(_mayor.MostBeds, _prospect.People + _mayor.SpareBeds);
+            // Newcomers can take the beds of a family that waits for its new house. Nobody of it may meet the winter outside.
+            return (_plans.Climbs && _prospect.Beds < _prospect.People)
+                || (_prospect.Beds < Math.Min(_mayor.MostBeds, _prospect.People + _mayor.SpareBeds) && !(_plans.Climbs && HasAllHomes));
         }
         var people = _prospect.Ahead;
+        if (wish.Want == Want.BetterHome)
+        {
+            return people >= wish.From;
+        }
         if (wish.After != Role.None && !_prospect.Buildings.Any(item => item.Building.Role == wish.After))
         {
             return false;
@@ -333,7 +366,7 @@ internal sealed partial class CityPlanner
 
     // Nobody makes straw. When a site waits for it, the free hands gather it from the land. So the city does not wait before.
     // What it promised to another city must stay.
-    private bool IsWild(Good good) => WildKinds.Goods.Contains(good) && _people.Makers(good).Count == 0
+    private bool IsWild(Good good) => WildKinds.Goods.Contains(good) && _people.Makers(good).Count == 0 && _places.HasWild(good)
         && DealRules.Owed(_world, _city, good, DealParts.None) == 0;
 
     // The zone below has few years left, so the city needs the next place soon. It is false for all that does not dig.

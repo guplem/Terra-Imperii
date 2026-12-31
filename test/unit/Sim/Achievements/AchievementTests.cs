@@ -228,6 +228,49 @@ public sealed class AchievementTests
         Assert.Equal(new Progress(1, 5), Of(town.World, Achievement.GoodLife));
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(3)]
+    public void The_first_school_needs_a_teacher_and_can_come_in_each_year(int year)
+    {
+        var world = Empty();
+        Person(world);
+        while (world.Now < year * Calendar.TicksPerYear)
+        {
+            world.Tick();
+        }
+        var school = Building(world, BuildingType.School);
+        Look(world);
+        Assert.False(Earned.Has(world, Achievement.FirstSchool));
+        var teacher = Person(world);
+        world.Set(teacher, new Job(school.Id, false));
+        world.Set(school, new Site(0));
+        Look(world);
+        Assert.False(Earned.Has(world, Achievement.FirstSchool));
+        world.Remove<Site>(school);
+        Look(world);
+        Assert.True(Earned.Has(world, Achievement.FirstSchool));
+        world.Destroy(school);
+        Look(world);
+        Assert.True(Earned.Has(world, Achievement.FirstSchool));
+    }
+
+    // A game from before an achievement keeps its win, and the branch with no win waits for the new one too.
+    [Fact]
+    public void An_old_win_stays_and_a_branch_with_no_win_needs_the_new_achievements()
+    {
+        var world = Empty();
+        Person(world);
+        foreach (var kind in AchievementKinds.All.Where(kind => kind.Achievement is not (Achievement.WinterWood or Achievement.FirstSchool)))
+        {
+            world.Set(world.Create(), new Earned(kind.Achievement, 5));
+        }
+        var old = new Won(Branch.Welfare, 5);
+        world.Set(world.Create(), old);
+        Look(world);
+        Assert.Equal([old, new Won(Branch.Families, world.All<Won>()[1].Component.At)], world.All<Won>().Select(item => item.Component));
+    }
+
     // The file has format 1, which the game wrote before there were achievements.
     [Fact]
     public void An_old_city_gets_all_that_it_deserves_at_one_look()

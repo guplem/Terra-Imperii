@@ -12,7 +12,7 @@ public sealed partial class OneDoorTests
     // What the computer cities decide, feel and send.
     private static readonly string[] Mind =
     [
-        "Cities/MayorAnswers.cs", "Cities/MayorSystem.cs", "Cities/Soil.cs", "Cities/Surveyor.cs", "Cities/Planning/CityPlanner.cs", "Cities/Planning/Paving.cs", "Cities/Planning/Places.cs", "Cities/Planning/Prospect.cs",
+        "Cities/MayorAnswers.cs", "Cities/MayorSystem.cs", "Cities/Soil.cs", "Cities/Surveyor.cs", "Cities/Planning/CityPlanner.cs", "Cities/Planning/CityPlannerBetter.cs", "Cities/Planning/Treasurer.cs", "Cities/Planning/Paving.cs", "Cities/Planning/Places.cs", "Cities/Planning/Prospect.cs",
         "Diplomacy/Amends.cs", "Diplomacy/DiplomacySystem.cs", "Diplomacy/Grievance.cs", "Diplomacy/JourneySteps.cs", "Diplomacy/LandWatch.cs",
         "Diplomacy/Market.cs", "Diplomacy/Messages.cs", "Diplomacy/Outcomes.cs", "Diplomacy/Raid.cs", "Diplomacy/RaidSystem.cs", "Diplomacy/Scouts.cs", "Diplomacy/Topics.cs", "Diplomacy/War.cs",
         "Cities/MayorAnswers.cs", "Cities/MayorSystem.cs", "Deals/DealJudge.cs", "Deals/DealTalks.cs", "Deals/NeedOffers.cs", "Deals/Proposals.cs", "Deposits/DigRights.cs", "Diplomacy/Amends.cs", "Diplomacy/DigTalks.cs", "Diplomacy/DiplomacySystem.cs",

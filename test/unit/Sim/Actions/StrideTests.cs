@@ -80,20 +80,21 @@ public sealed class StrideTests
                 town.World.Set(me, start);
                 Go(town, me, inside);
                 var isAtDoor = Math.Abs(start.X - outside.X) < 2_000 || Math.Abs(start.Z - outside.Z) < 2_000;
-                Assert.True(isAtDoor || !building.Covers(Cell.Of(Place(town, me))), $"{type} {turn} {start}");
+                Assert.True(isAtDoor || !Reach.Near(Place(town, me), inside, 1_000), $"{type} {turn} {start}");
             }
 
             var guest = town.Puppet(10, 10);
             town.World.Set(guest, outside);
-            Go(town, guest, building.Door.Center);
-            Assert.Equal(building.Door.Center, Place(town, guest));
-            Go(town, guest, inside);
-            Assert.True(building.Covers(Cell.Of(Place(town, guest))));
+            var room = building.Walls.Out(building.DoorAside, 0);
+            Go(town, guest, Doorway.Step(building));
+            Go(town, guest, room);
+            Assert.Equal(room, Place(town, guest));
 
             // Out through the back wall is not possible.
             Go(town, guest, new(inside.X + ((inside.X - outside.X) * 4), inside.Z + ((inside.Z - outside.Z) * 4)));
             Assert.True(building.Covers(Cell.Of(Place(town, guest))));
-            Go(town, guest, building.Door.Center);
+            Go(town, guest, room);
+            Go(town, guest, Doorway.Step(building));
             Go(town, guest, outside);
             Assert.Equal(outside, Place(town, guest));
         }
@@ -114,16 +115,15 @@ public sealed class StrideTests
         town.World.Set(me, door);
         Go(town, me, new(door.X + (awayX * 20_000) + (awayZ * 1_500), door.Z + (awayZ * 20_000) + (awayX * 1_500)));
 
-        // It slides along the rock, and the last step ends exactly before it.
+        // It stops at the stones of the model.
         var depth = quarry.Kind.Depth * Land.CellSize;
         var place = Place(town, me);
-        Assert.Equal((depth / 2) - quarry.Kind.Rock, ((place.X - middle.X) * awayX) + ((place.Z - middle.Z) * awayZ));
-        Assert.InRange(Math.Abs(((place.X - door.X) * awayZ) + ((place.Z - door.Z) * awayX)), 1_300, 1_500);
+        Assert.InRange(((place.X - middle.X) * awayX) + ((place.Z - middle.Z) * awayZ), -3_000, (depth / 2) - quarry.Kind.Rock + 300);
 
         // A worker who stands in the rock can come out.
         town.World.Set(me, new Position(middle.X + (awayX * 3_000), middle.Z + (awayZ * 3_000)));
         Go(town, me, door);
-        Assert.Equal(door, Place(town, me));
+        Assert.True(Solids.HasRoom(quarry, Place(town, me)));
     }
 
     [Fact]
@@ -143,7 +143,7 @@ public sealed class StrideTests
         town.World.Set(site, new WorkDone(quarry.Kind.Work / 2));
         town.World.Set(me, door);
         Go(town, me, new(door.X, rock - 2_000));
-        Assert.Equal(rock, Place(town, me).Z);
+        Assert.InRange(Place(town, me).Z, rock, door.Z - 2_000);
     }
 
     [Theory]
@@ -164,7 +164,7 @@ public sealed class StrideTests
             town.World.Set(me, new Position(middle.X + (awayX * back) + (awayZ * side), middle.Z + (awayZ * back) + (awayX * side)));
             Go(town, me, new(middle.X + (awayX * inRock), middle.Z + (awayZ * inRock)));
             var place = Place(town, me);
-            Assert.False(quarry.Covers(Cell.Of(place)), $"back {back}, side {side}");
+            Assert.False(Reach.Near(place, new(middle.X + (awayX * inRock), middle.Z + (awayZ * inRock)), 1_500), $"back {back}, side {side}");
         }
     }
 

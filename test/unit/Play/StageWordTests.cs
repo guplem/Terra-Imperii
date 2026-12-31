@@ -116,24 +116,6 @@ public sealed class StageWordTests
         Assert.True(KnowledgeSheet.Of(town.World, English).NeedsSchool);
     }
 
-    [Theory]
-    [InlineData(Civilization.Rome)]
-    [InlineData(Civilization.Egypt)]
-    public void A_goal_that_asks_for_a_later_building_waits(Civilization people)
-    {
-        var town = Hamlet(of: people);
-        KnowledgeRules.Teach(town.World, Culture.PeopleOf(town.World).Book.Select(row => row.Piece));
-        for (var stage = Village; stage <= City; stage++)
-        {
-            StageRules.Open(town.World, stage);
-            var asked = Goals.Steps(town.World).Index().Where(goal => !Goals.IsLater(town.World, goal.Index)).ToArray();
-            Assert.All(asked.Where(goal => goal.Item.Types.Count > 0), goal => Assert.Contains(goal.Item.Types, type => StageRules.IsOpen(town.World, type)));
-            Assert.Equal(stage >= Town, asked.Any(goal => goal.Item.Name == "School") || town.World.Now < Calendar.TicksPerDay && stage >= Town);
-            var life = asked.Where(goal => goal.Item.Name == "GoodLife").Select(goal => Goals.Words(town.World, English, goal.Index)).SingleOrDefault() ?? "";
-            Assert.Equal(stage == City, life.Contains("temple", StringComparison.OrdinalIgnoreCase));
-        }
-    }
-
     [Fact]
     public void Nobody_wishes_for_a_later_building()
     {

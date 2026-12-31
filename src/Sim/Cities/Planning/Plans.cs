@@ -32,6 +32,21 @@ public sealed class Plans
     /// <summary>A better home takes the place of a hut when the city has so many times its price. With 0, never.</summary>
     public int BetterHomesFrom { get; init; }
 
+    /// <summary>
+    /// The town climbs with its stages: it plans the homes of timber and brick, and later each old building of mud becomes a better one.
+    /// Without it, a city makes something better only when it has nothing else to do, and it keeps goods for all that it could ever build.
+    /// </summary>
+    public bool Climbs { get; init; }
+
+    /// <summary>A better home can have more beds, so a town that climbs may have so many beds more than <see cref="Mayor.MostBeds"/>.</summary>
+    public int MoreBeds { get; init; }
+
+    /// <summary>The most homes of a town that climbs. With so many, it grows by better homes, and not by more of them.</summary>
+    public int MostHomes { get; init; } = int.MaxValue;
+
+    /// <summary>The days between two looks at the money of the city. A weak leader changes its prices too late. With 0, it keeps the usual ones for ever.</summary>
+    public int MoneyDays { get; init; }
+
     /// <summary>The wear of a path that becomes a road, from 0 to 1000. With 0, the city builds no roads.</summary>
     public int RoadFrom { get; init; }
 }

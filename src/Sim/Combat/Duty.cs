@@ -183,7 +183,7 @@ internal static class Duties
         {
             return false;
         }
-        var isHidden = duty.Kind == DutyKind.Attack && FightSystem.IsIndoors(world, place);
+        var isHidden = duty.Kind == DutyKind.Attack && FightSystem.IsIndoors(world, target, place);
         if (Vision.Of(world).HasFog)
         {
             return IsLost(world, person, duty, !isHidden && Sights.Of(world, Ownership.Of(world, person), target) == View.Seen);

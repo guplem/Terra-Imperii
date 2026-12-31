@@ -73,6 +73,9 @@ public static class SquareRows
         }),
     ];
 
+    /// <summary>The button "Deal" of at least one neighbor works.</summary>
+    public static bool CanDeal(World world) => NeighborNews.Known(world).Any(city => IsKnown(world, city) && DealGuess.CanOrder(world, city));
+
     /// <summary>The neighbors whose messenger waits here with an offer.</summary>
     public static IReadOnlyList<(int City, int Person)> Visitors(World world) =>
         [.. NeighborNews.Known(world).Select(city => (City: city, Person: DealRows.Waiting(world, city) ?? 0)).Where(item => item.Person != 0)];

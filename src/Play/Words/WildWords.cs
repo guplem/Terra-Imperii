@@ -1,10 +1,10 @@
 using Terra.Play.Cities;
+using Terra.Play.Goods;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Living;
-using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
 using Terra.Sim.Wilds;
 using Terra.Sim.Work;
@@ -45,10 +45,30 @@ public static class WildWords
             && world.Get<Position>(item.Entity) is var at && Math.Abs(at.X - door.X) < Reach && Math.Abs(at.Z - door.Z) < Reach);
     }
 
-    /// <summary>The player knows something near this door that people can gather, now or later in the year.</summary>
-    internal static bool KnowsSomeNear(World world, Position door) => world.All<Wild>().Any(item =>
-        world.Get<Position>(item.Entity) is var at && Math.Abs(at.X - door.X) < Reach && Math.Abs(at.Z - door.Z) < Reach
-        && !Sights.IsHidden(world, Ownership.FirstCity, item.Entity.Id));
+    /// <summary>How much of each good the camp finds. A good that is not there stays as a pale 0.</summary>
+    public static GoodLine Row(World world, Texts texts, IReadOnlyList<WildSource> sources) =>
+        new(texts["land.gather.row"], [.. WildKinds.Goods.OrderBy(good => GoodKinds.Of(good).Meal != null).Select(good =>
+        {
+            var now = sources.Where(source => source.Good == good).Sum(source => source.Now);
+            var season = Clock.SeasonOf(world.Now);
+            // Only another season needs its name: what was picked today is back soon.
+            var waiting = sources.Where(source => source.Good == good && source.Back is { } back && Clock.SeasonOf(back) != season).ToArray();
+            var number = now > 0 || waiting.Length == 0 ? $"{now}" : texts[$"land.row.{Clock.SeasonOf(waiting.Min(source => source.Back!.Value))}", waiting.Sum(source => source.Later)];
+            return new GoodSign(good, texts[$"good.{good}"], number) { IsPale = now == 0 };
+        })]);
+
+    /// <summary>The most important thing about the land of a gatherers' camp.</summary>
+    internal static LandWord Land(Texts texts, IReadOnlyList<WildSource> sources, Good lacking)
+    {
+        LandWord Say(string key, bool isGood) => new(texts[key], isGood, texts[$"{key}.brief"]);
+        if (sources.Count == 0 && lacking == Good.None)
+        {
+            return Say("land.wild-none", false);
+        }
+        var wanted = sources.Where(source => lacking == Good.None || source.Good == lacking).ToArray();
+        var found = wanted.Any(source => source.Now > 0) ? "has" : wanted.Length > 0 ? "later" : "lacks";
+        return Say(lacking == Good.None ? $"land.gather.{found}" : $"land.gather.{found}.{lacking}", found == "has");
+    }
 
     /// <summary>What one unit of a food does for a person, such as "One feeds a person for half a day", or an empty text.</summary>
     public static string Worth(Texts texts, Good good) => Needs.FoodIn(good) switch

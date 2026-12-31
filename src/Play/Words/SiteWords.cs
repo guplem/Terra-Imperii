@@ -71,9 +71,6 @@ public static class SiteWords
             : $"{words} {(HasMaker(world, maker.Type) ? texts["site.good.from", BuildingWords.Name(texts, maker)] : texts["site.good.from-new", BuildingWords.Name(texts, maker), texts.PathTo(world, maker)])}";
     }
 
-    /// <summary>The way in the menu to the workplace of <see cref="Maker"/>, or nothing.</summary>
-    internal static string PathToMaker(World world, Texts texts, Good good) => MakerOf(world, good) is { } maker ? texts.PathTo(world, maker) : "";
-
     /// <summary>The city has more of this good than it leaves for this site, because older sites come first.</summary>
     public static bool IsBehind(World world, Entity site, Good good, Amounts there, Amounts lacks) =>
         lacks[good] > Storage.Room(world, site, good) - Math.Max(0, there[good]);

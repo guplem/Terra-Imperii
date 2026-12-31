@@ -47,6 +47,21 @@ internal sealed class SiteWays(CityView city)
         return around.ToWorld(around.Fence.Outside(around.ToSite(at)));
     }
 
+    /// <summary>The place at the edge of a site for the one with this number, so two carriers stand beside each other.</summary>
+    public Vector2 Aside(int person, Vector2 at, int number)
+    {
+        if (number == 0)
+        {
+            return at;
+        }
+        var around = _around[person];
+        var (low, high) = (around.Fence.Low, around.Fence.High);
+        var edge = around.Fence.Outside(around.ToSite(at));
+        var step = (number + 1) / 2 * (number % 2 == 0 ? -0.85f : 0.85f);
+        var isAlong = edge.X > low.X + 0.01f && edge.X < high.X - 0.01f;
+        return around.ToWorld(isAlong ? edge with { X = edge.X + step } : edge with { Y = edge.Y + step });
+    }
+
     /// <summary>The place of the body in this picture.</summary>
     /// <param name="person">The number of the person.</param>
     /// <param name="from">The place in the last picture.</param>

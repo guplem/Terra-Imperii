@@ -1,4 +1,5 @@
 using Terra.Sim.Buildings;
+using Terra.Sim.Diplomacy;
 using Terra.Sim.Families;
 
 namespace Terra.Rivals;
@@ -8,7 +9,23 @@ namespace Terra.Rivals;
 /// <param name="FoodDays">In hundredths of a day.</param>
 /// <param name="FuelDays">In hundredths of a day of winter.</param>
 /// <param name="Events">What happened on this day.</param>
-internal sealed record DayNote(int Day, int People, int Mood, int FoodDays, int FuelDays, int Knowledge, int Wood, int Stone, IReadOnlyList<string> Events);
+internal sealed record DayNote(int Day, int People, int Mood, int FoodDays, int FuelDays, int Knowledge, int Wood, int Stone, IReadOnlyList<string> Events)
+{
+    /// <summary>The number of its stage. A village is 0.</summary>
+    public int Stage { get; init; }
+
+    /// <summary>The types of all ready buildings, one for each building.</summary>
+    public IReadOnlyList<BuildingType> Buildings { get; init; } = [];
+
+    /// <summary>The coins of the chest, or null before the first pay.</summary>
+    public int? Chest { get; init; }
+
+    /// <summary>The part of the usual pay that the chest gave on this day, in percent. A nearly empty chest gives less than 100.</summary>
+    public int Pay { get; init; } = 100;
+
+    /// <summary>The homes with no open shop near, in percent. Without coins, no home needs one.</summary>
+    public int FarHomes { get; init; }
+}
 
 /// <summary>A war as the game saw it.</summary>
 /// <param name="By">The place of the city that began it: 0 or 1.</param>
@@ -25,6 +42,9 @@ internal sealed record Story
 
     /// <summary>0 for the place of the player, 1 for the one of the neighbor.</summary>
     public required int Place { get; init; }
+
+    /// <summary>What it likes. Its prices, its pay and its stores show it.</summary>
+    public Character Character { get; init; } = Character.Usual;
 
     public required CityLog Log { get; init; }
 

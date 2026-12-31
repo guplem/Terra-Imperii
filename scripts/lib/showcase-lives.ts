@@ -6,7 +6,6 @@ import { loop, panels, quiet, workTown, type Item } from "./showcase-item.ts";
 const harvest = [...workTown, "--play-for=1020", "--size=1280x720"];
 const farmer = [
   ...quiet,
-  "click part:WishClose",
   "until doing:Harvest 60",
   "view doing:Harvest 7.5 120 34",
   "key Space",
@@ -46,7 +45,7 @@ const cutter = {
 // Two huts of the village are not ready, so the builders stand near the wood.
 const builders = {
   options: ["--scene=village", "--citizens=30", "--time=16.5", "--play-for=55", "--size=1280x720"],
-  steps: [...quiet, "click part:GoalClose", "wait 3", "view ground:-34,0 32 100 38", "wait 1"],
+  steps: [...quiet, "wait 3", "view ground:-34,0 32 100 38", "wait 1"],
 };
 
 export const lives: readonly Item[] = [

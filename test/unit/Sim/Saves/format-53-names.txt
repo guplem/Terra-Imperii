@@ -5,6 +5,7 @@ enum Terra.Sim.Achievements.Achievement
   CityOfBrick
   FirstCamp
   FirstChild
+  FirstSchool
   FreshWater
   FullStores
   GoodLife
@@ -20,6 +21,7 @@ enum Terra.Sim.Achievements.Achievement
   TenChildren
   Town
   Village
+  WinterWood
 enum Terra.Sim.Achievements.Branch
   Crafts
   Families
@@ -955,6 +957,8 @@ record Terra.Sim.Homes.Household
 record Terra.Sim.Homes.Keeper
   Chosen Number
   Person Number
+record Terra.Sim.Homes.MovesTo
+  Next Thing Terra.Sim.Buildings.Building
 record Terra.Sim.Homes.NearStore
   Metres Number
   Others Thing Terra.Sim.Homes.StoreIds

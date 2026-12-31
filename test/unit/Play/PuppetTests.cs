@@ -71,6 +71,54 @@ public sealed class PuppetTests
         Assert.True(puppet.Place.Y < 60, $"{puppet.Place}");
     }
 
+    // A player who tries each way beside the walls. The body on the screen almost never slides back, and then only a little. Without
+    // the look at the corner, it did so in almost half of the walks.
+    [Theory]
+    [InlineData(BuildingType.BrickHouse)]
+    [InlineData(BuildingType.TimberHouse)]
+    [InlineData(BuildingType.Market)]
+    public void It_almost_never_slides_back_at_a_corner(BuildingType type)
+    {
+        var building = _town.World.Get<Building>(_town.Building(type, 28, 28));
+        var random = new Random(3);
+        var me = _town.Puppet(20, 20);
+        var back = new List<float>();
+        for (var leg = 0; leg < 60; leg++)
+        {
+            if (leg % 6 == 0)
+            {
+                _town.Run(5);
+                _town.World.Remove<Doing>(me);
+                _town.World.Set(me, new Position(building.Middle.X + ((leg % 4) - 2) * 500, building.Middle.Z + 6_000));
+            }
+            var puppet = new Puppet(_town.World, me.Id);
+            var angle = random.Next(16) * MathF.PI / 8;
+            Vector2[] ways = [new(MathF.Cos(angle), MathF.Sin(angle)), new(0, -1), new(MathF.Sin(angle), MathF.Cos(angle))];
+            foreach (var way in ways)
+            {
+                for (var i = 0; i < 90; i++)
+                {
+                    var from = puppet.Place;
+                    Walk(puppet, me, way, Picture);
+                    var gone = puppet.Place - from;
+                    if (!puppet.IsAhead && gone.Length() > 0.03f)
+                    {
+                        back.Add(gone.Length());
+                        break;
+                    }
+                }
+            }
+            var end = puppet.Place;
+            Walk(puppet, me, Vector2.Zero, 1.5f);
+            if (Vector2.Distance(end, puppet.Place) > 0.03f)
+            {
+                back.Add(Vector2.Distance(end, puppet.Place));
+            }
+        }
+        Assert.InRange(back.Count, 0, 9);
+        Assert.All(back, far => Assert.True(far < 0.2f, $"{far} m"));
+    }
+
     [Fact]
     public void An_action_can_need_a_place_and_the_body_goes_there_first()
     {

@@ -181,7 +181,8 @@ A `Building` stands on the grid with one of four turns. A building at another an
 - **Two questions:** `Covers(cell)` and `Cells()` say which cells the building closes, with a small edge around its walls. `Holds(position)` says what is really between the walls. Use `Holds` for people and things, and `Covers` for the grid.
 - **The shape:** `WallBox` has the true walls and changes a place in the world to a place in the building. `Compass` has the sines in whole numbers. `TurnedGround` keeps the cells of each building.
 - **The door:** `Doorway` brings a body through the true door of the model. `Doors` says where that door is along the front, and `DoorTests` says the number of a new model.
-- **The people at the walls:** `CostMapSlants` tells the map of the ways which cells have a slanted wall. `WaysAtWalls` keeps a walker away from it, and `StrideAtWalls` lets a led body slide along it. A place with only straight buildings pays nothing.
+- **The people at the walls:** `CostMapSlants` tells the map of the ways which cells have a slanted wall. `WaysAtWalls` keeps a walker away from it, and `StrideAtWalls` lets a wheel or a fighter slide along it. A place with only straight buildings pays nothing.
+- **The body that the player leads** sees no box. `Solids` has the solid parts of each model, and `StrideAtSolids` lets the body slide along them, in straight buildings too. `bun run solids` reads them from the models, and `SolidTests` compares them.
 - **The hand:** `Play/Build/TurnHand` changes a tap or a hold of the key into degrees, and it snaps to the house next to it.
 - **The computer:** `Leaning` turns the houses of the first village and of the computer cities a little.
 
@@ -224,7 +225,8 @@ A bridge is a building with a `Deck` in its row of `BuildingKinds`, and with a `
 1. `Prospect` says how the city is in some days: people, food, winter wood, the forest and the way to the water. A `Fear` is a number from 0 to 100.
 2. `PlanTable` gives the points of each `Wish`. A fear or the character of the city makes a wish louder. Nothing asks for a mill or a bakery by name. See "Add a wish of a computer city".
 3. `CityPlanner` takes the wish on top. When the goods are not there, it saves for it: `CityPlan` keeps the goal in the state. It also chooses what the school practices: first for what a closed wish needs, then for what the character likes.
-4. `Places` compares some allowed places by the walks of the people. `Paving` puts roads on the worn paths.
+4. `Places` compares some allowed places by the walks of the people. `StrawGround` keeps the high grass free. `Paving` puts roads on the worn paths.
+5. `Treasurer` looks at the money one time in some days: prices, tax, pay and the stores that sell.
 
 ## The deals
 
@@ -334,6 +336,8 @@ A choice for one neighbor is a field of `NeighborChoice`, and a row in `GameSetu
 
 1. Ground that stays the same, such as the water below a well: a pure function of the land, as `Sim/Water/GroundWater`. Then no save changes.
 2. Things that the people use up, such as trees: count them as `Sim/Work/WoodNear` does. Such a building fits everywhere, and the words say how much is near.
+   Each building that lives from the land shows it while the player holds it, and `LandSourceTests` goes through all of them. The ground says where, the things that shine say what, and for a gatherers' camp one row at the pointer says how much (`Sim/Wilds/WildNear`, which finds the same things as the people: `Foraging`).
+
 3. `Play/Build/GiftPicture`: a value of `LandWish` and its picture, from 0 to 255 for each place. `Game/Land/GiftView` has its two colors, and `gifts.gdshaderinc` draws them on the ground.
 4. `Play/Words/LandWords`: the line for the pointer and the panel.
 
@@ -386,7 +390,7 @@ Three rules keep the systems few:
 - **Same work, other way:** the same type, and its entry changes the shared row. This people grinds and cooks in the market: `{ BuildingType.Market, shared => shared with { Jobs = 1, Recipes = [...] } }`.
 - **New work:** a new type with a new `Role`, or a new good. The others do not have it, and their files do not change.
 
-`PeopleKind.FoodChain` finds the roles from the field to the meal in the recipes. The mayor, the goals, the notices and the achievements ask it, and never for a mill or a bakery. `PeopleTests` says what each people needs: a building for each of these roles: home, store, wood, stone, farm, water and road. `test/unit/Sim/Civilizations/MaizePeople.cs` is a whole example.
+`PeopleKind.FoodChain` finds the roles from the field to the meal in the recipes. The mayor, the notices and the achievements ask it, and never for a mill or a bakery. `PeopleTests` says what each people needs: a building for each of these roles: home, store, wood, stone, farm, water and road. `test/unit/Sim/Civilizations/MaizePeople.cs` is a whole example.
 
 What the parts do:
 
@@ -404,7 +408,7 @@ What the parts do:
 **Each building has a role, a stage and its materials.** They are columns of its row:
 
 - **`Role`** says what it is for the city, such as `Home`, `Store` or `Farm`. The rules, the texts and the planner of the computer cities ask for the role: `building.Role`, `people.All(role)` and `people.First(role)`. So a role can have many buildings, and a second farm is only a row. `RoleTests` refuses a rule that names one building.
-- **`Stage`** is the step of its material, from 1 to 5. In Rome: straw and mud, timber and clay, brick, cut stone and iron, the rich city. It opens nothing. It only puts the simplest building of a role first. The first village and the goals use the simplest one, and a computer city takes the best one that it can pay.
+- **`Stage`** is the step of its material, from 1 to 5. In Rome: straw and mud, timber and clay, brick, cut stone and iron, the rich city. It opens nothing. It only puts the simplest building of a role first. The first village uses the simplest one, and a computer city takes the best one that it can pay.
 - **The stage of the city** is another thing, and no column: village, town and city in the table `PeopleKind.Stages` of each people (`Sim/Civilizations/CityStage`). `StageRules.Of` says with which one a building comes in a city on its land. `StageRules.IsOpen` says if the city reached it. `StageSystem` counts the people and writes `StageReached` at the entity of the city, and a stage never closes. A world with no such component has all stages open, as most small worlds of the tests. `KnowledgeRules.Check` asks for the stage before the knowledge and answers `LaterStage`, so each order, plan, goal and wish has the rule. `Sleepers` says which pieces of knowledge are hidden until then. `StageFeast` is the evening of the step. Its fire closes one cell in `CostMap`, and `StageFires` in `Game/Moments` draws it.
 - **`Cost`** has the materials. The people must make each good of it, or `PeopleTests` fails.
 - A home has `Home` with its beds and its comfort. A temple and a market have `Reach`, in metres. A farm has `MostPlots`. A store has `ShelfLimit`, and `BuildersShelfLimit` for the goods of the builders.
@@ -422,7 +426,7 @@ To see all places, search for `BuildingType.Bakery`, and for a new role also for
 1. `Sim/Buildings/BuildingType.cs`: the name. `Sim/Buildings/BuildingKinds.cs`: its row, with a `Role` and a `Stage`. The row of a place that digs is in `DigKinds.cs`. A new role that gathers a good also needs its line in `Supply.Of` \*, so that people go there when the good is short. A new kind of work also needs a `Deed` in `Sim/Actions/Act.cs`, and a movement in `Game/Play/Motions.cs` \*. Then add it to the list of each people that builds it, in `Sim/Civilizations/Peoples`, and to one stage: `CityStage.Shared`, or the own `Stages` of the people.
 2. `Play/Build/BuildMenu.cs`: its type and its cell. A better building goes into the cell of the simpler one, after it. Two buildings for one job in the same stage need two cells. Its sign comes from its recipe or its role (`MenuSigns`). Then `Models` in `Play/Civilizations/Rome.cs`. Each other people with this building and no own model has a gap: add it to the list in `CivilizationKindTests`. A people that starts to work in an old building, such as cooks in a market, needs the texts of the work too: `goes.Craft.*` and `does.Craft.*`, and `job.*` and `state.*` with the end `@<Name>`. Without them, the cook is called "Free".
 3. `Play/Words/en.json` and `es.json`: the keys of `building.Bakery` and all others that end with `.Bakery`. `about.Bakery` says only the purpose: the card in the menu takes each number from the rules (`Play/Build/BuildingCards`). A new role needs `card.where.<Role>` when its place matters, and a building with a better one of the same role needs `than.<Building>`. A test names the missing ones, but not `goes.Craft.*`, `does.Craft.*` and `hand.*` \*.
-4. `art/buildings/<name>.py` and its model. When its door is not in the middle of the front, `DoorTests` says the row for `Sim/Buildings/Doors.cs`. The size must fit the cells of the row in `BuildingKinds`. It needs a marker for each good that it keeps, and a home also for its mats, seats and smoke (`art/buildings/AGENTS.md`). Add it to `STREET` in `preview.py` \*.
+4. `art/buildings/<name>.py` and its model. When its door is not in the middle of the front, `DoorTests` says the row for `Sim/Buildings/Doors.cs`. `bun run solids` writes what stops a led body. The size must fit the cells of the row in `BuildingKinds`. It needs a marker for each good that it keeps, and a home also for its mats, seats and smoke (`art/buildings/AGENTS.md`). Add it to `STREET` in `preview.py` \*.
 5. Its sound \* (`art/music/recipes.py`, `Game/Audio/Sound.cs`). A new `Deed` needs its sound in `Game/Audio/WorkSounds.cs`, and a test names a missing one. A place that sounds all the time goes in `Play/Hearing/TownEar.cs`. Then add its place in the pictures \* (`Demo.cs`), and the web page when it is a large feature \*.
 
 6. If the city must learn it first: `Opens` in a row of `PieceKinds`. See the next part.
@@ -453,30 +457,39 @@ A piece that is not in the book of a people comes to it only from a deal. Then i
 
 **A learned building** is a `Design`: a type and the people whose building it is. Ask `BuildingWords.Name` for its name and `Culture.Plan` for the building. The city keeps its own building of the same type, and the learned one has a cell in the last row of its type. An order has the people in `Builders`. The own people and null mean the same: the own way.
 
+## Add a lesson
+
+`Play/Tutorial` teaches one action at a time. `LessonRows` is the table, `Tutor` chooses the lesson of this moment, and `LessonMemory` keeps what the player knows on the computer and not in the save.
+
+1. `Play/Tutorial/LessonRows.cs`: a row with its moment (`Begins`, or `Place` for a building) and what ends it (`Order`, or `Done` for the screen). The plate has no case of its own for a lesson. A new kind of moment is a new field of `LessonMoment`.
+2. `Play/Words/en.json` and `es.json`: `tutorial.<name>.title` and `tutorial.<name>`. Do what the words say in the game, because a lesson must be true.
+3. `TutorTests`: it begins, it ends, and it does not come when the player did it before. `test/play/lessons.txt` does it with real clicks.
+
 ## Add a wish of the people
 
-`Play/Wishes` finds what comes after the goals. A goal that the city must learn first waits, so the wishes also come then. A wish changes nothing in the world, so it is not a rule, and the save keeps only its key in the header.
+`Play/Wishes` finds what the people wish for. A wish changes nothing in the world, so it is not a rule. `WishList` looks for the wishes beside the picture. `WishTelling` says when one is told, makes its row for `NoticeList`, and writes what the save keeps in the header: when each wish was told, and the whole wish until its thanks.
 
 1. `Play/Wishes/PeopleWishes.cs`: a row in `Kinds` (the role, the reason of the mood that it gives, and how many homes must ask), its line in `Has` and in `Helps`. The search asks `Placement.Check`, so a people never wishes for a building that it does not know.
-2. `Play/Words/en.json` and `es.json`: `wish.<building>`, `.words` and `.thanks`. `PeopleWishTests` names a missing one.
+2. `Play/Words/en.json` and `es.json`: `wish.<building>` for the row, `.words` for its tip, `.thanks`, and `step.<building>` for the button. `PeopleWishTests` names a missing one.
 
 ## Add a wish of a computer city
 
 A computer city builds only what its table asks for. `CityPlannerTests` fails when a people has a building with no wish.
 
 - **A building:** one row in `Sim/Cities/Planning/PlanTable.cs`, such as `new(Role.Temple, 48) { From = 30 }`. The number is its points. `From` is the number of people, and `PeopleForOne` gives a larger city more of them.
-- **A better building for an old role** needs no row. When the city wants a new building for the role, it takes the best one that it knows and can pay. It replaces its homes, and a building by one with a larger `Reach`, such as a shrine by a temple. The other old buildings stay \*.
+- **A better building for an old role** needs no row. When the city wants a new building for the role, it takes the best one that it knows and can pay. It replaces its homes, and a building by one with a larger `Reach`, such as a shrine by a temple. A town with nothing else to do replaces the others too, while a second building of the same work is open.
 - **A good:** one row such as `new(Good.Clothes, 22) { From = 55 }`. The city then builds each workplace from the first step on, so the steps need no rows.
 - **A good that only a building costs** needs no row. The city builds its workplaces when it wants that building. A good for each day, such as oil, does need a row.
-- **A home** needs no row. The city takes the home with the highest `Stage` that it knows and can spare the goods for.
+- **A home** needs no row. The city takes the home with the highest `Stage` that it knows and can spare the goods for. The row `Want.BetterHome` changes the old ones, one at a time.
 - **A building that waits for knowledge** needs nothing more. Its school practices for this piece, the wish with the most points first.
 - **A character:** `Taste` names the trait that wants it more and earlier.
 - **A new kind of place,** such as a harbor, needs a line in `Places.Find`. A workplace on stone finds its place already.
 
-Then play `bun run rivals mayor-6-normal` and `bun run rivals skills`: each new building takes hands from the food.
+Then play `bun run rivals mayor-7-normal` and `bun run rivals skills`: each new building takes hands from the food.
 
 ## Add an achievement
 
-1. `Sim/Achievements/Achievement.cs`: the name, at the end of its branch. `AchievementKinds.cs`: its row, with a count and a goal that never close for ever. `Names` lists each building of its goal and its text. A people that lacks one does not have the achievement, and can still complete the branch. Never change a name that a release has, because the saves and the profiles keep the name.
+1. `Sim/Achievements/Achievement.cs`: the name, inside its branch, where the easy ones come first. `AchievementKinds.cs`: its row at the same place, with a count and a goal that never close for ever. A count that is true only in one season gives `IsTime`, and needs `.later` and `.when` in the texts. Never make a branch of easy first steps, because a complete branch wins the game. `Names` lists each building of its goal and its text. A people that lacks one does not have the achievement, and can still complete the branch. Never change a name that a release has, because the saves and the profiles keep the name.
 2. `Play/Words/en.json` and `es.json`: `achievement.<name>`, `.help`, `.done`, and `.progress` when the goal is more than one. A test names the missing ones.
-3. A new branch also needs a name in both files, and a look at the page at 1280x720 \*.
+3. `Game/Achievements/AchievementSigns.cs`: its picture on the page, a building, a good or a sign.
+4. A new branch also needs a name in both files, and a look at the page at 1280x720 \*.

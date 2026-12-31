@@ -77,8 +77,6 @@ public sealed class CityWordTests
         Assert.Equal("Leaves for ever", PersonWords.Doing(town.World, English, person.Id));
     }
 
-    private static int Step(SmallTown town, string name) => Enumerable.Range(0, Goals.Steps(town.World).Count).Single(step => Goals.Steps(town.World)[step].Name == name);
-
     [Fact]
     public void A_bench_with_nothing_to_make_lacks_nobody()
     {
@@ -103,145 +101,7 @@ public sealed class CityWordTests
         Assert.StartsWith("Waits for", BuildingWords.State(town.World, English, bench.Id), StringComparison.Ordinal);
     }
 
-    // What Rome does before its first well, and the shrine after it.
-    private static SmallTown AfterTheStart()
-    {
-        var town = new SmallTown();
-        town.Building(BuildingType.GatherersCamp, 58, 58);
-        town.Building(BuildingType.ToolBench, 52, 58);
-        town.Building(BuildingType.Shrine, 46, 58);
-        for (var i = 0; i < 4; i++)
-        {
-            town.Building(BuildingType.Hut, 58, 4 + (i * 6));
-        }
-        return town;
-    }
-
-    [Fact]
-    public void Each_goal_comes_after_the_last_one_and_has_words()
-    {
-        var town = AfterTheStart();
-
-        // After the first winter, so no goal waits.
-        town.WaitUntil(Calendar.TicksPerYear);
-        KnowledgeRules.Teach(town.World, [Piece.Arch, Piece.Weights]);
-        var goals = new GoalList();
-        var well = Step(town, "Well");
-        var site = town.Site(BuildingType.Well, 10, 10);
-        Piles.Drop(town.World, SmallTown.At(12, 14), Good.Wood, 4);
-        Piles.Drop(town.World, SmallTown.At(14, 14), Good.Bricks, 4);
-        Assert.Equal("Well: it needs 8 stones. Dig a stone pit", Goals.Words(town.World, English, well));
-        town.World.Set(site, new Stock(BuildingKinds.Of(BuildingType.Well, Civilization.Rome).Cost));
-        Assert.StartsWith("Well: work in progress", Goals.Words(town.World, English, well), StringComparison.Ordinal);
-        Assert.Equal((-1, well), (goals.Update(town.World), goals.Current));
-        for (var i = well; i < Goals.Steps(town.World).Count; i++)
-        {
-            var goal = Goals.Steps(town.World)[i];
-            Assert.True(English.Has($"goal.{goal.Name}"));
-            Assert.DoesNotContain("goal.", Goals.Name(town.World, English, i), StringComparison.Ordinal);
-            if (goal.Count == 0 || goal.Name == "Shrine")
-            {
-                continue;
-            }
-            Assert.Equal(i, goals.Current);
-            if (goal.Makes != Good.None)
-            {
-                GoalTests.FirstLoaves(town.World);
-            }
-            for (var copy = 0; copy < goal.Count && goal.Types.Count > 0; copy++)
-            {
-                town.Building(goal.Types[^1], 5 + (i * 7), 20 + (copy * 8));
-            }
-            Assert.Equal(1, Goals.Share(town.World, i));
-            Assert.Equal(i, goals.Update(town.World));
-        }
-        Assert.Equal((-1, Goals.Steps(town.World).Count - 1), (goals.Current, goals.Done));
-    }
-
-    [Fact]
-    public void From_the_first_summer_the_wood_for_the_winter_comes_before_the_other_goals()
-    {
-        var town = new SmallTown();
-        var goals = new GoalList();
-        var wood = Enumerable.Range(0, Goals.Steps(town.World).Count).Single(step => Goals.IsWood(town.World, step));
-        Household(town);
-        goals.Update(town.World);
-        Assert.Equal(0, goals.Current);
-        town.WaitUntil(Calendar.TicksPerDay);
-        Household(town);
-        goals.Update(town.World);
-        Assert.Equal(wood, goals.Current);
-        Assert.StartsWith("Before the winter, keep 5 logs: 5 for each home. You have 0 free logs. Build a place for the woodcutters beside a forest (B, Village, Materials, then Q)", Goals.Words(town.World, English, wood), StringComparison.Ordinal);
-        var store = town.Building(BuildingType.Store, 50, 50, 0, (Good.Wood, 2));
-        var camp = town.Site(BuildingType.WoodCamp, 30, 50);
-        Assert.Contains("You have 0 free logs. Finish the place of the woodcutters", Goals.Words(town.World, English, wood), StringComparison.Ordinal);
-        town.World.Remove<Site>(camp);
-        Assert.Contains("You have 2 free logs. Set the priority of the woodcutters to high", Goals.Words(town.World, English, wood), StringComparison.Ordinal);
-        Assert.Equal(0.4f, Goals.Share(town.World, wood), 3);
-
-        // With enough wood, the next goal comes. But a site can take the wood again, so it is no good news yet.
-        town.World.Set(store, new Stock(Amounts.Of((Good.Wood, 5))));
-        Assert.Equal((-1, 0), (goals.Update(town.World), goals.Current));
-        var site = town.Site(BuildingType.Hut, 12, 40);
-        Assert.Equal((-1, wood), (goals.Update(town.World), goals.Current));
-        town.World.Destroy(site);
-        Assert.Equal((-1, 0), (goals.Update(town.World), goals.Current));
-
-        // The end of the autumn decides, and it is good news only once.
-        town.WaitUntil((3 * Calendar.TicksPerDay) - 300);
-        Household(town);
-        // Nothing new begins so late, so no other goal takes its place before the winter.
-        Assert.Equal((wood, -1), (goals.Update(town.World), goals.Current));
-        Assert.Equal((-1, -1), (goals.Update(town.World), goals.Current));
-
-        // In winter the fires burn it, and the goal stays away.
-        town.World.Set(store, Stock.Empty);
-        while (town.World.Now < 3 * Calendar.TicksPerDay)
-        {
-            town.World.Tick();
-        }
-        Assert.Equal((-1, 0), (goals.Update(town.World), goals.Current));
-    }
-
     // A loaded game has a new list, and the player already heard the good news.
-    [Fact]
-    public void A_town_with_a_school_does_not_go_back_to_the_days_of_the_first_huts()
-    {
-        var town = new SmallTown();
-        Assert.False(Goals.IsDone(town.World, 0));
-        town.Building(BuildingType.School, 40, 40);
-        Assert.Equal(["Straw", "Tools", "NewHome"], Enumerable.Range(0, Goals.Steps(town.World).Count).Where(step => Goals.IsDone(town.World, step)).Select(step => Goals.Steps(town.World)[step].Name).Intersect(["Straw", "Tools", "NewHome", "Well", "Shrine"]));
-    }
-
-    [Fact]
-    public void A_goal_that_was_done_before_the_load_is_no_news()
-    {
-        var town = new SmallTown();
-        town.WaitUntil((3 * Calendar.TicksPerDay) - 300);
-        Household(town);
-        var store = town.Building(BuildingType.Store, 50, 50, 0, (Good.Wood, 9));
-        var goals = new GoalList();
-        Assert.Equal((-1, -1), (goals.Update(town.World), goals.Current));
-        town.World.Set(store, Stock.Empty);
-        goals.Update(town.World);
-        town.World.Set(store, new Stock(Amounts.Of((Good.Wood, 9))));
-        Assert.Equal((-1, -1), (goals.Update(town.World), goals.Current));
-    }
-
-    [Fact]
-    public void In_winter_it_is_too_late_for_the_goal_of_the_wood()
-    {
-        var town = new SmallTown();
-        town.WaitUntil(3 * Calendar.TicksPerDay);
-        Household(town);
-        var goals = new GoalList();
-        goals.Update(town.World);
-        Assert.Equal(0, goals.Current);
-    }
-
-    private static void Household(SmallTown town) =>
-        town.World.Set(town.World.All<Building>().FirstOrDefault(item => item.Component.Type == BuildingType.Hut).Entity is { Id: > 0 } hut ? hut : town.Building(BuildingType.Hut, 56, 8), new Household(2, false, 10, false, false));
-
     [Fact]
     public void Free_people_have_no_job_and_idle_people_have_no_task()
     {
@@ -254,36 +114,5 @@ public sealed class CityWordTests
         Assert.Equal([idle.Id], CityWords.Idle(town.World));
         town.World.Set(idle, new Doing(Act.Drop(Good.Wood, 1), 0, 10));
         Assert.Empty(CityWords.Idle(town.World));
-    }
-
-    [Fact]
-    public void The_hints_go_away_one_after_another_when_the_player_did_them()
-    {
-        var town = new SmallTown();
-        var store = town.Building(BuildingType.Store, 10, 10);
-        var hints = new Hints();
-        Assert.False(hints.Watch(town.World));
-        Assert.Equal("hint.camera", hints.Key);
-        hints.CameraMoved();
-        hints.Gave(town.World, new PlaceBuilding(BuildingType.Hut, 1, 1, 0));
-        Assert.Equal("hint.wood-camp", hints.Key);
-        hints.Gave(town.World, new PlaceBuilding(BuildingType.WoodCamp, 20, 20, 0));
-        Assert.Equal("hint.people", hints.Key);
-
-        // Only a tree or a site gives the wood that the next words speak of.
-        hints.Gave(town.World, new Response(Answer.Work, "order.live-here", [new MoveHome(1, 2)]));
-        hints.Gave(town.World, new Response(Answer.Work, "order.work", [new AssignJob(1, store.Id)]));
-        hints.Gave(town.World, new Send(1, new(ErrandKind.Drink, 2)));
-        Assert.Equal("hint.people", hints.Key);
-        hints.Gave(town.World, new Send(1, new(ErrandKind.Chop, 2)));
-        Assert.Equal("hint.first-log", hints.Key);
-        town.Building(BuildingType.WoodCamp, 20, 20);
-        town.World.Set(store, new Stock(Amounts.Of((Good.Wood, 1))));
-        Assert.True(hints.Watch(town.World));
-        Assert.Null(hints.Key);
-        Assert.False(hints.Watch(town.World));
-        var skipped = new Hints();
-        skipped.Skip();
-        Assert.Equal(-1, skipped.Current);
     }
 }

@@ -2,7 +2,7 @@
 
 - `kit/` holds the shared tools. `build.py` writes the files, `preview.py` makes the pictures, and `scenery.py` holds the land and the trees of the pictures. Each `road-*.py` is a road. `grave.py` is a grave, with the pieces `Mound`, `Stone` and `Far`. The first visitor stands 1.35 m before its middle. Each other script is one building.
 - This folder is the Roman set. Each other civilization has a folder with its own `AGENTS.md`, such as `egypt/`, `carthage/` and `celts/`. The rules below count for all of them.
-- `bun run models [name]` writes `src/Game/Buildings/Models/<name>.glb`. The same script always gives the same file. Commit both.
+- `bun run models [name]` writes `src/Game/Buildings/Models/<name>.glb`. The same script always gives the same file. Commit both. Then run `bun run solids`, so that a led body stops at the new walls.
 - **Look at each change.** Run `bun run blender -b --factory-startup -P art/buildings/preview.py -- <name> outside open near inside stages`. Open the pictures in `captures/`. The view `street` shows all buildings together.
 - **Begin humble.** The first building of each work is small, and of mud, straw and wood: see `humble/`. The next one is of timber, mud and straw: see `timber/`. Stone, great size and rich ornament belong to later stages, so that the player sees the progress.
 - **Each thing in a room has a use there.** Draw no bed where nobody sleeps, and no tool that nobody takes. The player goes in and tries to use what is there.

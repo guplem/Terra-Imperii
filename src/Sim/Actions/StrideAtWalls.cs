@@ -42,6 +42,11 @@ public static partial class Stride
         var ((side, front), (aside, ahead)) = (walls.Into(from), walls.Into(to));
         long middle = building.DoorAside;
         var isAtDoor = hasDoor && Math.Abs(aside - middle) <= Opening;
+        if (walls.Holds(from) && !hasDoor)
+        {
+            // Who took the poles from inside, over the open side of a building, can only come out.
+            return walls.Deep(to) <= walls.Deep(from) ? to : from;
+        }
         if (walls.Holds(from))
         {
             // Someone who already stands at a wall can only go away from it.

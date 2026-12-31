@@ -5,6 +5,7 @@ using Terra.Sim.Deposits;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
+using Terra.Sim.Moods;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
 using Terra.Sim.Water;
@@ -16,7 +17,6 @@ namespace Terra.Sim.Notices;
 internal static class PlaceProblems
 {
     private const int City = Ownership.FirstCity;
-    private const int FarWater = 150;
 
     // In tenths of a year. The player has time to look for another wood, and a few young trees do not end the notice.
     private const int LittleWood = 10;
@@ -33,7 +33,7 @@ internal static class PlaceProblems
 
     private static void Water(World world, Findings findings)
     {
-        var far = Ownership.All<Household>(world, City).Where(item => item.Component.WaterMetres > FarWater)
+        var far = Ownership.All<Household>(world, City).Where(item => item.Component.WaterMetres > MoodSystem.FarWater)
             .OrderByDescending(item => item.Component.WaterMetres).ThenBy(item => item.Entity.Id).ToArray();
         if (far.Length > 0)
         {

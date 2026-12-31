@@ -232,7 +232,7 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
         AddChild(marks);
         yield return part;
         AddChild(new StoneGuide(_play, land));
-        AddChild(_gifts = new GiftView(_play.World, _play.Wood));
+        AddChild(_gifts = new GiftView(_play.World, _play.Wood, _play.Wild, _herds));
         _placer = placer;
         AddChild(new BorderView(_play, land));
         var controls = new Controls(_play, _pointer, placer, marks);
@@ -280,6 +280,17 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
         }
     }
 
+    // One own building, selected with nothing in the hand.
+    private (Building, Entity)? LookedAt()
+    {
+        if (_play.Mode != Mode.Normal || _play.Selection.Active(_play.World) is not [var id])
+        {
+            return null;
+        }
+        var entity = new Entity(id);
+        return _play.World.TryGet<Building>(entity, out var building) && !_play.World.IsForeign(id) ? (building, entity) : null;
+    }
+
     public override void _Process(double delta)
     {
         if (_clock.Update(delta))
@@ -305,11 +316,17 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
         {
             gifts.Held = _play.Mode == Mode.Placing ? _play.Type : null;
             gifts.Plan = _placer.Draft is { Fits: true } draft ? draft.Building : null;
+            gifts.Looked = LookedAt();
         }
         _waders.Show(_people.Figures, _people.Led is { IsAtEyes: true } led ? led.Person : 0, _clock.IsPaused ? 0 : (float)delta);
-        if (_isPlayed && _play.Hints.Current == 0 && !camera.IsFlying && (camera.Pose.DistanceTo(_firstPose) > 0.25f || camera.Target.DistanceTo(_firstTarget) > 12))
+        if (camera.IsFlying)
         {
-            _play.Hints.CameraMoved();
+            // The game moves the camera, so the player learned nothing.
+            (_firstPose, _firstTarget) = (camera.Pose, camera.Target);
+        }
+        else if (_isPlayed && (camera.Pose.DistanceTo(_firstPose) > 0.25f || camera.Target.DistanceTo(_firstTarget) > 12))
+        {
+            (_play.HasMoved, _firstPose, _firstTarget) = (true, camera.Pose, camera.Target);
         }
     }
 
@@ -338,7 +355,7 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
         _play.Break(ProjectSettings.GlobalizePath(name));
     }
 
-    // What the player must know after a tick: an order that the rules refused, and the first log.
+    // What the player must know after a tick: an order that the rules refused.
     private void After()
     {
         if (!_isPlayed)
@@ -358,11 +375,6 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
                     _play.Refused(refused);
                 }
             }
-        }
-        if (_play.Hints.Watch(world))
-        {
-            _play.Say(_play.Texts["hint.done"]);
-            Sounds.Play(CityLook.GoodNews);
         }
     }
 

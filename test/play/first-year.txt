@@ -1,5 +1,5 @@
 # options: --menu=1 --size=1280x720 --quality=low
-# The first year from the menu. The goals are closed, and the player follows only the notices about wood and food.
+# The first year from the menu. The lessons are put away, and the player follows only the notices about wood and food.
 # Three more huts take the logs that the homes need, so the notices have something to say. Nobody may die.
 click menu.new
 wait 1
@@ -12,7 +12,7 @@ expect menu:0
 expect land:1
 wait 2
 read-notices LittleFuel,LittleFood,Freezing 2
-expect part:GoalClose:0
+expect part:LessonClose:0
 key B
 key Q
 expect mode:Placing

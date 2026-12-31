@@ -1,5 +1,4 @@
 using Terra.Play.Panels;
-using Terra.Play.Achievements;
 using Terra.Play.Cities;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
@@ -13,32 +12,20 @@ using Terra.Sim.Moods;
 
 namespace Terra.Play.Wishes;
 
-/// <summary>Something that the player can do next. It has no clock and no punishment.</summary>
+/// <summary>Something that people of the city would like. It has no clock and no punishment.</summary>
 public abstract record Wish
 {
-    /// <summary>The same key means the same wish, also when its numbers change. The save keeps it.</summary>
+    /// <summary>The same key means the same wish, also when its numbers or its building change.</summary>
     public abstract string Key { get; }
 
     /// <summary>What the save keeps of it.</summary>
     public virtual string State => Key;
 
-    /// <summary>How much of it is done, from 0 to 1.</summary>
-    public abstract float Share(World world);
+    /// <summary>The person who speaks for them, or 0 when nobody is left.</summary>
+    public abstract int Speaker(World world);
 
-    /// <summary>The bar and its two numbers.</summary>
-    public abstract MeterState Way(World world);
-}
-
-/// <summary>The achievement of a branch that is nearest to its end.</summary>
-public sealed record AchievementWish(AchievementLine Line) : Wish
-{
-    public override string Key => KeyOf(Line);
-
-    public static string KeyOf(AchievementLine line) => $"{line.Achievement}";
-
-    public override float Share(World world) => Line.Share;
-
-    public override MeterState Way(World world) => Line.Way;
+    /// <summary>The building that would give it, or null when a store only has to sell.</summary>
+    public abstract BuildingType? Needs { get; }
 }
 
 /// <summary>Some families lack a good reason for their mood, and one building gives it.</summary>
@@ -61,10 +48,13 @@ public sealed record PeopleWish(BuildingType Build, int Asker, IReadOnlyList<int
 
     private bool IsHome => PeopleWishes.IsHome(Build);
 
-    public override string Key => $"{Start}{Build}";
+    // One building gives what the other one gives, such as a house of brick and one of timber.
+    public override string Key => $"{Start}{BuildingKinds.RoleOf(Build)}";
+
+    public override BuildingType? Needs => Build;
 
     /// <summary>The whole wish for the save, because its building can be ready while the families do not use it yet.</summary>
-    public override string State => string.Join('|', Key, Asker, string.Join(',', Place.Column, Place.Row, Place.Turn), string.Join(',', Homes), string.Join(',', Old));
+    public override string State => string.Join('|', $"{Start}{Build}", Asker, string.Join(',', Place.Column, Place.Row, Place.Turn), string.Join(',', Homes), string.Join(',', Old));
 
     /// <summary>The buildings of this kind that stood here before the wish. They are never the gift.</summary>
     public IReadOnlyList<int> Old { get; init; } = [];
@@ -91,6 +81,9 @@ public sealed record PeopleWish(BuildingType Build, int Asker, IReadOnlyList<int
         }
         return new(build, asker, Numbers(parts[3]), Culture.Plan(world, build, column, row, turn)) { Old = Numbers(parts[4]) };
     }
+
+    /// <summary>The text is the <see cref="Key"/> of a wish of people.</summary>
+    internal static bool IsKey(string text) => text.StartsWith(Start, StringComparison.Ordinal) && Enum.TryParse<Role>(text[Start.Length..], out var role) && $"{role}" == text[Start.Length..];
 
     // A strange text gives fewer numbers, and never an error.
     private static int[] Numbers(string text) => [.. text.Split(',').Select(word => int.TryParse(word, out var number) ? number : -1).Where(number => number is >= 0 and < 1_000_000_000)];
@@ -153,35 +146,20 @@ public sealed record PeopleWish(BuildingType Build, int Asker, IReadOnlyList<int
     public bool IsQuiet(World world) => PeopleWishes.AreAllInTrouble(world, Homes);
 
     /// <summary>The person who speaks. When the first one is gone, a neighbor speaks. It is 0 when nobody is left.</summary>
-    public int Speaker(World world) => Lives(world, Asker)
+    public override int Speaker(World world) => Lives(world, Asker)
         ? Asker
         : world.Ours<Resident>().Where(item => Homes.Contains(item.Component.Home) && Lives(world, item.Entity.Id)).Select(item => item.Entity.Id).FirstOrDefault();
 
     /// <summary>The site of the player that will help these homes, or null.</summary>
     public Entity? Site(World world) => world.Ours<Building>()
         .Where(item => PeopleWishes.IsLike(item.Component, Build) && world.Has<Site>(item.Entity) && Good.Contains(item.Entity.Id))
-        .OrderByDescending(item => Built(world, item.Entity)).Select(item => (Entity?)item.Entity).FirstOrDefault();
+        .Select(item => (Entity?)item.Entity).FirstOrDefault();
 
     /// <summary>The ready building that the people wished for, or null.</summary>
     public Building? Gift(World world) => world.TryGet<Building>(new(New), out var building) ? building : null;
 
     /// <summary>The building can stand there now, it already grows, or it is ready.</summary>
     public bool IsPossible(World world) => New != 0 || HasUnknown(world) || Site(world) is not null || Placement.Check(world, Place, Ownership.FirstCity) == Refusal.None;
-
-    // The last step is the family that has it, so a site never fills the bar.
-    public override float Share(World world)
-    {
-        var served = Math.Clamp(Served(world) / (float)Needed(world), 0, 1);
-        if (New != 0)
-        {
-            return Math.Max(served, 0.9f);
-        }
-        return Site(world) is { } site ? Math.Max(served, Built(world, site) * 0.9f) : served;
-    }
-
-    // The numbers are the homes that have it, and the bar also shows the site that grows.
-    public override MeterState Way(World world) =>
-        new((int)MathF.Round(Share(world) * 1000), 1000, Words: $"{Math.Min(Served(world), Needed(world))}/{Needed(world)}");
 
     private int Needed(World world) =>
         IsHome ? 1 : Math.Max(1, (Homes.Count(home => world.Has<Household>(new(home))) + 1) / 2);
@@ -191,12 +169,4 @@ public sealed record PeopleWish(BuildingType Build, int Asker, IReadOnlyList<int
         : Homes.Count(home => world.TryGet<Household>(new(home), out var household) && PeopleWishes.Has(household, Build));
 
     private static bool Lives(World world, int person) => world.Has<Citizen>(new(person)) && !world.Has<Leaving>(new(person));
-
-    // Half of it are the goods, and half is the work.
-    private static float Built(World world, Entity site)
-    {
-        var cost = world.Get<Building>(site).Kind.Cost.Total;
-        var held = world.TryGet<Stock>(site, out var stock) ? stock.Held.Total : 0;
-        return (Math.Min(1, held / (float)Math.Max(1, cost)) + (Construction.Progress(world, site) / 1000f)) / 2;
-    }
 }

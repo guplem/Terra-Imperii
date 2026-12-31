@@ -1,6 +1,7 @@
 using Godot;
 using Terra.Game.Achievements;
 using Terra.Game.Interface;
+using Terra.Play.Tutorial;
 
 namespace Terra.Game.Play;
 
@@ -22,6 +23,10 @@ internal sealed partial class Robot
                 // `notices closed` draws no news and no achievement for a picture. The game itself goes on with them.
                 RenderingServer.CanvasItemSetVisible(Of<NoticeStack>().Single().GetCanvasItem(), words[1] != "closed");
                 Of<RewardView>().Single().Visible = words[1] != "closed";
+                return true;
+            case "lessons":
+                // `lessons known` begins as a player who can play already. A click on the "x" puts away all of them only at the first one.
+                play.Tutor.Memory.Know(LessonRows.All.Select(row => row.Name));
                 return true;
             default:
                 return false;

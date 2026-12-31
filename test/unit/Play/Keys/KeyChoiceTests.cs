@@ -33,9 +33,9 @@ public sealed class KeyChoiceTests
     [Fact]
     public void A_free_key_changes_only_its_action()
     {
-        var choice = KeyChoice.Default.With(Center, "J");
-        Assert.Equal(("J", "H"), (choice[Center], choice[KeyActions.Home]));
-        Assert.Equal((Center, null), (choice.At("J", KeyTime.People), choice.At("F", KeyTime.People)));
+        var choice = KeyChoice.Default.With(Center, "O");
+        Assert.Equal(("O", "H"), (choice[Center], choice[KeyActions.Home]));
+        Assert.Equal((Center, null), (choice.At("O", KeyTime.People), choice.At("F", KeyTime.People)));
         Assert.Equal(KeyActions.GoToStone, choice.At("F", KeyTime.Placing));
         Assert.True(choice.With(Center, "F").IsDefault);
     }

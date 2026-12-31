@@ -201,6 +201,7 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
         _rest -= seconds;
         KeepFight(puppet, seconds);
         var way = play.Clock.IsPaused || Stands ? Vector2.Zero : Wish();
+        play.HasWalked |= way != Vector2.Zero;
         var rules = people.PlaceOf(new(puppet.Person));
         foreach (var act in puppet.Update(new(way.X, way.Y), seconds, new(rules.X, rules.Y)))
         {

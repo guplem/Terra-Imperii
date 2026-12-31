@@ -84,5 +84,5 @@ public static class WaterPlaces
             : river >= ditch ? (WaterPlaceType.River, river) : (WaterPlaceType.Canal, ditch);
     }
 
-    internal static int At(Land land, IReadOnlyList<Cell> canals, Cell cell) => Best(land, canals, cell)?.Water ?? 0;
+    public static int At(Land land, IReadOnlyList<Cell> canals, Cell cell) => Best(land, canals, cell)?.Water ?? 0;
 }

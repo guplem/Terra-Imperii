@@ -91,6 +91,12 @@ internal sealed partial class PlayState
         }
 
         Hold(type);
+        if (step.Place is { } place)
+        {
+            // Else the camera goes on with the person who asked.
+            StopFollowing();
+            Suggest(place);
+        }
         if (Digs)
         {
             await Ground.Look();

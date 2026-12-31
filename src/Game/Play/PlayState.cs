@@ -3,6 +3,7 @@ using Terra.Game.Audio;
 using Terra.Game.Buildings;
 using Terra.Game.Camera;
 using Terra.Net.Sharing;
+using Terra.Game.Shell;
 using Terra.Play.Build;
 using Terra.Play.Cities;
 using Terra.Play.Diplomacy;
@@ -12,6 +13,7 @@ using Terra.Play.Knowledge;
 using Terra.Play.Orders;
 using Terra.Play.Selections;
 using Terra.Play.Time;
+using Terra.Play.Tutorial;
 using Terra.Play.Words;
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
@@ -49,7 +51,14 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
 
     public Selection Selection { get; } = new();
 
-    public Hints Hints { get; } = new();
+    /// <summary>The lessons of this player.</summary>
+    public Tutor Tutor { get; } = new(Lesson.Memory, Lesson.Quiet);
+
+    /// <summary>The player moved the camera since the last look of the lessons.</summary>
+    public bool HasMoved { get; set; }
+
+    /// <summary>The player walked with the led person since the last look of the lessons.</summary>
+    public bool HasWalked { get; set; }
 
     public SmartClick SmartClick { get; } = new(world);
 
@@ -99,9 +108,6 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
 
     /// <summary>The goods that stay in the top bar. A save keeps them.</summary>
     public PinnedGoods Pins { get; set; } = new();
-
-    /// <summary>The player does not want the goals.</summary>
-    public bool HasGoals { get; set; } = true;
 
     public void Say(string text) => Said?.Invoke(text);
 
@@ -235,8 +241,8 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
         foreach (var order in orders)
         {
             clock.Give(order);
-            Hints.Gave(world, order);
         }
+        Tutor.Gave(world, orders);
     }
 
     public void Answer(Response response, Vector2 place)
@@ -245,7 +251,7 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
         {
             clock.Give(order);
         }
-        Hints.Gave(world, response);
+        Tutor.Gave(world, response.Orders);
         Tell(response.Answer, response.Text, place);
     }
 

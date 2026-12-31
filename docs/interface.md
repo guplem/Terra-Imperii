@@ -20,7 +20,7 @@ Each part has one meaning, one place, one color rule and one sign. Use these par
 10. **Tip and "more".** _The details._ A tip has a fixed order: name and key, one sentence, counts, reasons. A building of the menu has a card, see below. It never covers the panel of the selection. The arrow at the top right of a panel opens the rest.
 11. **Number** (`NumberSlider`). _Exactly so much._ It is for a number that the player chooses freely, such as a pay: the name at the left, then a slider, and at the right a field to write the number. It goes from 0 up to a highest number, which the tip says. The change counts when the player lets go or leaves the field. Never use steps for such a number, and never use this part for a choice between a few things.
 
-**A notice, a wish and a row of a list are not new parts.** A notice is a tile with a now line. A wish is a tile with a meter.
+**A notice, a wish and a row of a list are not new parts.** A notice is a tile with a now line. A wish is a notice about the person who asks.
 
 **The next step** stands above the commands when the selected thing has a notice with a way out. It is one button with a picture and two or three words, such as "Build a hut" or "See the deal". So a click on a notice always does the same, and the player finds the way out in the panel. `NextSteps` in `src/Play/Words` chooses it. A step can also select what helps, such as a site or ripe plants, or raise the priority of a work. Its tip and the notice say the same.
 
@@ -101,6 +101,7 @@ A demolition has the same panel. Its counts are what comes back.
 - **A page opens at the top left,** and it uses the parts of a panel (`PageFrame.cs`). It has the same width as the other pages. It shows first what a player needs to decide, and the arrow opens the rest. When it has parts to choose, the now line stands below them. So the choice never moves below the mouse. The wheel over a page never moves the world.
 - **A page can have one picture that explains,** such as a chart or the ring of the coins (`RingView`). It is no control: its numbers are counts, and its words are in its tip. The map of a new game is the one exception: the numbers on it are buttons, and they do the same as the row "Location" on the card of a neighbor.
 - **The page of the statistics is only counts,** one below the other, with one column for this year and one for the total. The names of the columns stay in sight while the wheel moves the rows. Below a name stands how far the next piece of knowledge is, such as "128 of 160 for the frame saw" (#599). It is the number of the page of the knowledge, so it has the lessons too, and the total beside it has none. A count whose total is still zero has no row. The number of this year can be zero.
+- **The page of the achievements shows first what is near** (`AchievementPanel`): for each of at most three, its picture, its name, what to do, and a meter. Below a line, the steps choose the branch, with how many are done. Its list has a medal or an empty place, the name and the count, and the tip says the rest (#590).
 - **The time of a chart stands at the right end of its title,** because it is a choice for the chart and not for the page.
 - **A menu has the same strips** (`ChoiceStrip.cs`): the topic at the left, the choices at the right, one line for each. A sentence about a choice is in its tip.
 - **A page that sets up several cities has a card for each one** (`CityCard.cs`): the head, then its strips. A line in the color of the city stands along the whole left side of its card, also of the own one, so each row shows its owner when the head is out of sight. The card has no box and no band. The arrow in the head opens the rest, and the cross at the right end takes the city away. The room between two cards is larger than the room inside one. The button with "+" for one more stands below the last card, and one sentence with the reason takes its place when nobody else fits.
@@ -133,7 +134,7 @@ Each deal with a neighbor has the same window (`DealPage.cs`): a new offer of ou
 ## The words
 
 - **A sentence may be only** a first lesson, the sentence of a tip, a question of a messenger, the story of a life, the purpose on the card of a building, or the result at the pointer.
-- **A word must stay for** the name of a thing, the now line, the verb of a command, and the name of a wish. A beginner cannot guess these from a sign.
+- **A word must stay for** the name of a thing, the now line and the verb of a command. A beginner cannot guess these from a sign.
 - **A sign with a number says** goods, limits, time, people, beds, distance, price and change.
 - **Only a tip says** the kin, the weight, the skill, why somebody does a step, and the parts of a work.
 - **Leave out what says nothing,** such as "Nothing", "No reasons yet" or "the same as yesterday". Leave out what a sign beside it already says.

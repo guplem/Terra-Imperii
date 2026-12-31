@@ -1,0 +1,55 @@
+# options: --scene=village --play-for=45 --size=1280x720 --quality=low
+# The page of the achievements: one click opens it, the time goes on, the nearest ones stand first, and one click closes it.
+wait 1
+expect speed:1
+click part:Achievements
+expect achievements:1
+expect speed:1
+expect menu:0
+expect says:achievements.near
+click part:BranchFamilies
+expect part:AchievementVillage
+click part:BranchCrafts
+expect part:AchievementFirstSchool
+expect part:AchievementVillage:0
+move part:AchievementFirstSchool
+until part:Tip 3
+
+# The new wood camp gets its people while the page is open.
+speed 4
+until earned 200
+expect achievements:1
+expect speed:4
+speed 1
+click part:Achievements
+expect achievements:0
+
+# The first reward shows where the page is. It waited while the page was open.
+until reward 10
+expect part:AchievementsHere
+
+# The key, the other pages at the same place, Esc, and a click on a house.
+key J
+expect achievements:1
+key L
+expect achievements:0
+expect life:People
+key J
+expect life:0
+expect achievements:1
+key N
+expect achievements:0
+key J
+expect relation:0
+key Esc
+expect achievements:0
+key J
+click Mill
+expect achievements:0
+expect some:1
+key Esc
+
+# The menu keeps its entry, with all branches beside each other.
+key Esc
+click menu.achievements
+expect says:achievements.brief

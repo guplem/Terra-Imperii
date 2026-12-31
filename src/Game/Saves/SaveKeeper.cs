@@ -45,8 +45,6 @@ internal sealed partial class SaveKeeper(PlayState play, Start start, Rewards re
 
     public override void _Ready()
     {
-        play.Hints.State = start.Header.Hints;
-        play.HasGoals = !start.Header.Hints.EndsWith('-');
         play.Wishes = new(start.Header.Wish);
         play.Pins = new(start.Header.Pins);
         play.NoticeRows = new(start.Header.Notices);
@@ -198,7 +196,6 @@ internal sealed partial class SaveKeeper(PlayState play, Start start, Rewards re
         Played = (long)_played,
         People = play.World.Ours<Citizen>().Count,
         View = play.Camera.View.ToString(),
-        Hints = play.Hints.State + (play.HasGoals ? "" : "-"),
         Wins = rewards.Wins,
         Wish = play.Wishes.State,
         Pins = play.Pins.State,

@@ -92,4 +92,11 @@ internal sealed partial class Robot
         var ours = play.World.Ours<Building>().Select(item => item.Component).ToArray();
         return ours.Any(building => building.Type == type) ? type : ours.FirstOrDefault(building => building.Role == BuildingKinds.RoleOf(type))?.Type ?? type;
     }
+
+    // `inside:Shelter:-3,0` is three metres to the left of its middle, for somebody who looks at its front.
+    private Vector2 Inside(string[] parts)
+    {
+        var building = play.World.Ours<Building>().First(item => item.Component.Type == Meant(parts[1])).Component;
+        return new Vector2(building.Middle.X / 1000f, building.Middle.Z / 1000f) + Pair(parts[2]).Rotated(Mathf.DegToRad(building.Degrees));
+    }
 }

@@ -17,6 +17,7 @@ using Terra.Sim.Pastimes;
 using Terra.Sim.Paths;
 using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
+using Terra.Sim.Transport;
 using Terra.Sim.Water;
 using Terra.Sim.Work;
 
@@ -331,6 +332,10 @@ public sealed class OrderSystem(Ways ways) : ISystem
 
         // Without an errand, nobody would know that this person still works on the tree.
         Stop(world, person);
+        if (Carriers.Led(world, person) == null && Stride.WayOut(world, world.Get<Position>(person)) is { } way)
+        {
+            world.Set(person, new Doing(way, world.Now, 0));
+        }
         return Refusal.None;
     }
 
