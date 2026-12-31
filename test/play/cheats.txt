@@ -1,0 +1,55 @@
+# Enter opens a line. While the player writes, no key moves the camera or the time. "/wasd" does nothing, "No" at the
+# question changes nothing, and "Yes" uses the cheat.
+# options: --menu=1 --size=1280x720 --quality=low --language=es
+click menu.new
+wait 1
+click setup.more
+click menu.setup.cheats.on
+click menu.begin
+reload
+wait 2
+watch
+key Enter
+expect writing:1
+hold W 0.7
+hold E 0.7
+hold Right 0.7
+key Space
+key Ctrl+A
+key Slash
+key W
+key A
+key S
+key D
+key Enter
+expect writing:1
+expect led
+expect speed:1
+key Esc
+expect writing:0
+expect menu:0
+key Enter
+key Slash
+key M
+key A
+key D
+key E
+key R
+key A
+key Enter
+# "No" has the focus, so a second Enter says no.
+key Enter
+expect writing:0
+expect cheated:0
+key Enter
+key Slash
+key M
+key A
+key D
+key E
+key R
+key A
+key Enter
+click cheat.yes
+wait 1
+expect cheated:1
