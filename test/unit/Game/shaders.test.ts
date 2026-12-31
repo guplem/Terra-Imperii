@@ -39,3 +39,11 @@ test("every thing of the world stands in the mist", async () => {
   }
   expect(clear).toEqual([]);
 });
+
+test("a color that leaves its range gives no flash of light", async () => {
+  // At the border of a triangle smaller than a pixel, the card continues a color past its corners. Far below zero, `pow`
+  // has no answer, and far over one, the light is huge. In both cases the glow draws a white ball for one picture.
+  const text = await Bun.file("src/Game/Land/common.gdshaderinc").text();
+  const body = /vec3 painted\(vec3 (\w+)\) \{\n([^}]*)\}/.exec(text);
+  expect(body?.[2]).toMatch(new RegExp(`^\\s*${body?.[1]} = clamp\\(${body?.[1]}, 0\\.0, 1\\.0\\);`));
+});
