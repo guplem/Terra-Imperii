@@ -92,7 +92,7 @@ public static class Placement
     }
 
     /// <summary>The first problem of one cell with the land itself.</summary>
-    internal static Refusal Ground(Land land, Cell cell)
+    public static Refusal Ground(Land land, Cell cell)
     {
         if (cell.C < 0 || cell.R < 0 || cell.C >= land.Columns || cell.R >= land.Rows)
         {
