@@ -1,6 +1,4 @@
 using Godot;
-using Terra.Play.Cheats;
-using Terra.Sim.Cheats;
 using Terra.Game.Achievements;
 using Terra.Game.Audio;
 using Terra.Game.Borders;
@@ -78,7 +76,6 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
     private Vector3 _firstPose;
     private Vector2 _firstTarget;
     private int _lastRefusal = start.World.All<RefusedOrder>().Select(item => item.Entity.Id).DefaultIfEmpty().Max();
-    private int _lastCheat = start.World.All<CheatNews>().Select(item => item.Entity.Id).DefaultIfEmpty().Max();
     private PauseMenu? _menu;
     private RewardView? _rewards;
     private bool _isBroken;
@@ -370,15 +367,7 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
         _play.AfterTick();
         _direct.AfterTick();
         _rewards?.Follow();
-        foreach (var (entity, news) in world.All<CheatNews>())
-        {
-            // All players of a shared city read who used which cheat.
-            if (entity.Id > _lastCheat)
-            {
-                _lastCheat = entity.Id;
-                _play.Say(CheatLine.Used(_play.Texts, news.Kind, news.By));
-            }
-        }
+        TellCheats(world);
         foreach (var (entity, refused) in world.All<RefusedOrder>())
         {
             if (entity.Id > _lastRefusal)
