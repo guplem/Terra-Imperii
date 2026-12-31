@@ -28,7 +28,7 @@ public sealed class CountedKnowledgeTests
 
     private static CityKnowledge Known(SmallTown town) => KnowledgeRules.Of(town.World)!;
 
-    private static Progress Of(SmallTown town, Piece piece) => Progress.Of(town.World, Known(town), Books.Row(Civilization.Rome, piece));
+    private static Headway Of(SmallTown town, Piece piece) => Headway.Of(town.World, Known(town), Books.Row(Civilization.Rome, piece));
 
     private static Entity School(SmallTown town) => town.Building(BuildingType.School, 40, 40, 2);
 
@@ -128,8 +128,8 @@ public sealed class CountedKnowledgeTests
         Assert.False(KnowledgeRules.Knows(town.World, Piece.Weights));
         StageRules.Open(town.World, 1);
         Discovery.Settle(town.World, Us);
-        var news = Assert.Single(town.World.All<Notice>().Where(item => item.Component.Pieces.Items.Contains(Piece.Carpentry))).Component;
-        Assert.Contains(Piece.Weights, news.Pieces.Items);
+        var news = Assert.Single(town.World.All<Notice>(), item => item.Component.Kind == NoticeKind.Learned).Component;
+        Assert.Equal([Piece.Carpentry, Piece.Weights], news.Pieces!.Items);
     }
 
     // The place where people do the work must not need the piece that the work brings.

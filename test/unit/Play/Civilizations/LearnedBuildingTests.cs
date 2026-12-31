@@ -34,7 +34,7 @@ public sealed class LearnedBuildingTests
     private World World => _town.World;
 
     private void Teach(params Piece[] pieces) => KnowledgeRules.Change(World, 0, known => pieces.Aggregate(known, (all, piece) =>
-        all.With(new(piece, Learning.Full, Way.Trade, 0, null))));
+        all.With(new(piece, Way.Trade, 0, null))));
 
     private PieceCard Card(Piece piece) => KnowledgeWords.Page(World, English).Single(card => card.Piece == piece);
 

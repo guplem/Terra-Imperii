@@ -260,19 +260,20 @@ internal sealed partial class CityPlanner
     private bool Knows(BuildingType type) => _people.Builds(type) && KnowledgeRules.Check(_world, new(type), _city) == Refusal.None;
 
     // The school of a player teaches what the player chose. This city wants to learn what its largest closed wish needs, and
-    // then what its character likes. So two cities know different things, and their trade teaches both.
+    // then what its character likes. The planner wants a piece, and the pupils practice the number that it lacks.
     private void ChooseStudy()
     {
-        if (KnowledgeRules.Of(_world, _city) is not { Study: Piece.None } known || Luck(1).Next(100) < _plans.Forgets)
+        if (KnowledgeRules.Of(_world, _city) is not { } known || Luck(1).Next(100) < _plans.Forgets)
         {
             return;
         }
-        var piece = _plans.Wishes.OrderByDescending(wish => wish.Points + TasteOf(wish))
+        var study = _plans.Wishes.OrderByDescending(wish => wish.Points + TasteOf(wish))
             .SelectMany(wish => WishTypes.Of(_people, wish)).SelectMany(_people.Alike).SelectMany(type => WishTypes.ForCost(_people, type).Prepend(type)).Where(_people.Builds)
-            .Select(type => KnowledgeRules.Lacks(_world, new(type), _city)?.Piece).FirstOrDefault(piece => piece is not null)
+            .Select(type => KnowledgeRules.Lacks(_world, new(type), _city) is { } lack ? Practice.For(_world, known, lack.Piece) : null).FirstOrDefault(statistic => statistic is not null)
             ?? KnowledgeRules.Near(_world, known).Where(row => row.Kind.Realm == Interest && Books.Helps(Culture.Of(_world, _city), row.Piece))
-                .OrderBy(row => row.Lessons).ThenBy(row => row.Piece).FirstOrDefault()?.Piece;
-        if (piece is { } next)
+                .Where(row => Practice.For(_world, known, row.Piece) is not null)
+                .OrderBy(row => Practice.Lessons(row.Statistic, Headway.Of(_world, known, row).Left)).ThenBy(row => row.Piece).FirstOrDefault()?.Statistic;
+        if (study is { } next && next != known.Study)
         {
             OrderSystem.Give(_world, new Study(next), 0, _city);
         }

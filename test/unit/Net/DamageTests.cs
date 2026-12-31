@@ -10,6 +10,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
+using Terra.Sim.History;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Money;
 using Terra.Sim.Orders;
@@ -34,7 +35,7 @@ public sealed class DamageTests
         new Send(3, new(ErrandKind.Haul, 4, 5, Good.Wood, 6, 7)),
         new Perform(3, Act.StrideTo(new(12_345, -6))), new Perform(3, Act.Drop(Good.Wood, 2)),
         new TakeControl(8), new ReleaseControl(8),
-        new AnswerMessenger(6, Choice.Accept), new ProposeDeal(2, new([DealPart.Goods(Good.Bread, 7)]), new([DealPart.PeaceFor(Peaces.ThreeYears)])), new EndAgreement(4), new Study(Piece.Arch),
+        new AnswerMessenger(6, Choice.Accept), new ProposeDeal(2, new([DealPart.Goods(Good.Bread, 7)]), new([DealPart.PeaceFor(Peaces.ThreeYears)])), new EndAgreement(4), new Study(Statistic.TreesCut), new Study(null),
         new StartDuty(4, DutyKind.Patrol, 0, new([new(1, 2), new(3, 4)])), new EndDuty(4), new GiveIn(7), new GoOut(4, 5),
         new ChooseImportance(BuildingType.Quarry, Importance.High),
         new ProposeDeal(2, new([DealPart.Goods(Good.Wood, 3), DealPart.Land(70)]), new([DealPart.Peace, DealPart.Teach(Piece.Bricks)])), new EndDeal(9), new CloseDeal(9), new MoveHome(4, 5),

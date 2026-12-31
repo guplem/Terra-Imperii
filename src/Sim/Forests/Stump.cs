@@ -30,7 +30,8 @@ public sealed record Rotten;
 /// <param name="AlongX">The way of the fall to the east, in thousandths.</param>
 /// <param name="AlongZ">The way of the fall to the south, in thousandths.</param>
 /// <param name="City">The city that gets the logs.</param>
-public sealed record Falling(int AlongX, int AlongZ, int City)
+/// <param name="By">Who gave the last blow, or 0 in an old save.</param>
+public sealed record Falling(int AlongX, int AlongZ, int City, int By)
 {
     /// <summary>From the last blow to the logs.</summary>
     public const int Ticks = 19 * World.TicksPerSecond / 2;

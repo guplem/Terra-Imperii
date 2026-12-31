@@ -368,6 +368,8 @@ internal static class SaveSteps
         LateStatistics.Begin,
         // 52: knowledge is permanent, and no person holds it.
         LastingKnowledge.Keep,
+        // 53: a piece of knowledge comes from one number, and no bar, idea or load brings it.
+        CountedKnowledge.Begin,
     ];
 
     // Not each old save has the kind.

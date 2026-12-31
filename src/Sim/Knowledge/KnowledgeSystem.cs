@@ -2,30 +2,17 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
-using Terra.Sim.Families;
+using Terra.Sim.History;
 
 namespace Terra.Sim.Knowledge;
 
-/// <summary>Gives each city its first knowledge, and lets skilled people think. The work itself teaches in <see cref="Discovery"/>.</summary>
+/// <summary>Gives each city its first knowledge. The work and the lessons bring the rest in <see cref="Discovery"/>.</summary>
 public sealed class KnowledgeSystem : ISystem
 {
     // The youngest piece that opens a building of older games.
     private const Piece Newest = Piece.Carpentry;
 
-    private const int Interval = 600;
-
-    public void Tick(World world)
-    {
-        Begin(world);
-        if (world.Now % Interval != 0)
-        {
-            return;
-        }
-        foreach (var (_, known) in world.All<CityKnowledge>())
-        {
-            Discovery.Think(world, known);
-        }
-    }
+    public void Tick(World world) => Begin(world);
 
     /// <summary>
     /// Gives its knowledge to each city that has none. The first tick does it, and the opening of a save: the player can
@@ -55,6 +42,11 @@ public sealed class KnowledgeSystem : ISystem
             KnowledgeRules.Teach(world, Needed(world, known.City, ready).Where(piece => piece == Newest), known.City);
             world.Set(entity, new BuildingsKnown(Newest));
         }
+        // What an old game had, or a new number in a book, can be enough now.
+        foreach (var city in Ownership.Cities(world))
+        {
+            Discovery.Settle(world, city);
+        }
     }
 
     // A new city knows only the open buildings, also a neighbor: it learns with the rules of the player. A city from an old
@@ -65,7 +57,7 @@ public sealed class KnowledgeSystem : ISystem
         var entity = world.Create();
         world.Set(entity, new BuildingsKnown(Newest));
         world.Set(entity, new CityKnowledge(city, new([.. known.Select(piece =>
-            new Learning(piece, Learning.Full, Way.Old, world.Now, null))])));
+            new Learning(piece, Way.Old, world.Now, null))]), Counts.None, Begun.None));
     }
 
     // The sites and the coming buildings too.

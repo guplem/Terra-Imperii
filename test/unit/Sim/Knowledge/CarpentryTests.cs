@@ -1,8 +1,8 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
-using Terra.Sim.Citizens;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.History;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Orders;
 using Xunit;
@@ -22,12 +22,12 @@ public sealed class CarpentryTests
         var town = new SmallTown(stage: 0);
         var cutter = town.Person(30, 30);
         town.Run(1);
-        Discovery.Practice(town.World, cutter, Skill.Woodcutting, 1_000_000);
+        Statistics.Add(town.World, 0, Statistic.TreesCut, Books.Row(Civilization.Rome, Piece.Carpentry).Number, cutter);
         Assert.False(KnowledgeRules.Knows(town.World, Piece.Carpentry));
         Assert.Equal([Refusal.LaterStage], Answers(town.World));
         StageRules.Open(town.World, 1);
         Assert.Equal([Refusal.NotKnown], Answers(town.World));
-        Discovery.Practice(town.World, cutter, Skill.Woodcutting, 1_000_000);
+        Statistics.Add(town.World, 0, Statistic.TreesCut, 1, cutter);
         Assert.Equal([Refusal.None], Answers(town.World));
         Assert.Equal(Way.Practice, KnowledgeRules.Of(town.World)!.Find(Piece.Carpentry)!.By);
     }

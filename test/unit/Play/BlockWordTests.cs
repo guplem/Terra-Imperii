@@ -79,7 +79,7 @@ public sealed class BlockWordTests
         town.Run(1);
         var words = English.In(Civilization.Egypt);
         var temple = new Design(BuildingType.Temple, Civilization.Rome);
-        Discovery.Add(town.World, 0, Piece.Arch, Learning.Full, Way.Trade, default);
+        Discovery.Add(town.World, 0, Piece.Arch, Way.Trade, default);
         Assert.Equal(Good.Block, BuildMenu.LacksMaterial(town.World, temple));
         var site = Construction.Found(town.World, Culture.Plan(town.World, temple, 20, 20, 0), false);
         string Tip() => GoodCounts.Site(town.World, words, site).Single(count => count.Good == Good.Block).More;

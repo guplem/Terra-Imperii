@@ -7,6 +7,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
+using Terra.Sim.History;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Money;
 using Terra.Sim.Orders;
@@ -158,8 +159,8 @@ public sealed class BadOrderTests
         { "end of no deal", new EndDeal(Far) },
         { "no deal off the list", new CloseDeal(Far) },
         { "deal with more loads than people carry", new ProposeDeal(Far, new([DealPart.Goods(Good.Wood, DealPart.MostLoads + 1)]), Peace) },
-        { "study of an unknown piece", new Study((Piece)200) },
-        { "study of nothing", new Study(Piece.None) },
+        { "study of an unknown statistic", new Study((Statistic)200) },
+        { "study of what is no practice", new Study(Statistic.ChildrenBorn) },
         { "lesson in a store", new Send(Person, new(ErrandKind.Learn, Store)) },
         { "house that nobody knows how to build", new PlaceBuilding(BuildingType.BrickHouse, 20, 20, 0) },
         { "more of an unknown work", new ChooseImportance((BuildingType)200, Importance.High) },

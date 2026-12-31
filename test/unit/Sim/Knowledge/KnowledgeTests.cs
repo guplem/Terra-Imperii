@@ -6,6 +6,7 @@ using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Families;
 using Terra.Sim.Goods;
+using Terra.Sim.History;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Lives;
 using Terra.Sim.Notices;
@@ -23,9 +24,12 @@ public sealed class KnowledgeTests
     private static SmallTown New() => new();
 
     private static void Teach(SmallTown town, params Piece[] pieces) => KnowledgeRules.Change(town.World, 0, known => pieces.Aggregate(known, (all, piece) =>
-        all.With(new(piece, Learning.Full, Way.School, town.World.Now, null))));
+        all.With(new(piece, Way.School, town.World.Now, null))));
 
-    private static int Progress(SmallTown town, Piece piece) => KnowledgeRules.Of(town.World)?.Find(piece)?.Progress ?? 0;
+    // What the school practiced so far.
+    private static int Practiced(SmallTown town, Statistic statistic) => KnowledgeRules.Of(town.World)?.School[statistic] ?? 0;
+
+    private static int Done(SmallTown town, Statistic statistic) => Statistics.Of(town.World).Total[statistic];
 
     private static bool Has(SmallTown town, NoticeKind kind) => town.World.All<Notice>().Any(item => item.Component.Kind == kind);
 
@@ -69,16 +73,16 @@ public sealed class KnowledgeTests
     {
         var (town, school) = Class(6);
         town.Run(1);
-        town.Order(new Study(Piece.Bricks));
+        town.Order(new Study(Statistic.ClayDug));
         var (bread, wood) = (town.Total(Good.Bread), town.Total(Good.Wood));
-        town.Until(() => Progress(town, Piece.Mortar) > 0, Day / 2);
+        town.Until(() => Practiced(town, Statistic.ClayDug) > 0, Day / 2);
         Assert.Equal((1, 1), (bread - town.Total(Good.Bread), wood - town.Total(Good.Wood)));
-        Assert.Equal(0, Progress(town, Piece.SeedRows)); // The wish needs mortar first, and nothing else.
+        Assert.Equal((Practice.OfLesson(Statistic.ClayDug), 0), (Practiced(town, Statistic.ClayDug), Practiced(town, Statistic.SacksHarvested)));
         Teach(town, Piece.Mortar);
         town.Until(() => KnowledgeRules.Knows(town.World, Piece.Bricks), 5 * Day);
         var piece = KnowledgeRules.Of(town.World)!.Find(Piece.Bricks)!;
         Assert.Equal((Way.School, HireSystem.Workers(town.World, school)[0].Id), (piece.By, piece.Finder!.Person));
-        Assert.Equal(Piece.None, KnowledgeRules.Of(town.World)!.Study);
+        Assert.Null(KnowledgeRules.Of(town.World)!.Study); // More clay leads to nothing new.
         Assert.True(Has(town, NoticeKind.Learned));
         Assert.Equal(Refusal.None, Place(town, BuildingType.BrickHouse));
     }
@@ -89,7 +93,7 @@ public sealed class KnowledgeTests
         int Ticks(int pupils)
         {
             var (town, _) = Class(pupils);
-            return town.Until(() => KnowledgeRules.Of(town.World)?.Pieces.Items.Any(item => item.By == Way.School) == true, Day);
+            return town.Until(() => Done(town, Statistic.LessonsGiven) > 0, Day);
         }
         Assert.True(Ticks(1) > Ticks(6) * 3 / 2);
         var (empty, school) = Class(0);
@@ -140,18 +144,16 @@ public sealed class KnowledgeTests
     [Theory]
     [InlineData(Piece.Bricks, BuildingType.BrickHouse)]
     [InlineData(Piece.Arch, BuildingType.Temple)]
-    public void Builders_who_build_much_open_a_building(Piece piece, BuildingType opens)
+    public void People_who_work_much_open_a_building(Piece piece, BuildingType opens)
     {
         var town = New();
         var mason = town.Settler(30, 30);
         town.Run(1);
         Teach(town, Piece.Mortar, Piece.Wedges);
-        var kind = Books.Row(Civilization.Rome, piece);
-        town.World.Set(mason, Skills.None.After(Skill.Building, 100));
-        Discovery.Practice(town.World, mason, Skill.Building, kind.Practice / 2);
-        Assert.InRange(Progress(town, piece), (Learning.Full / 2) - 1, Learning.Full / 2);
+        var row = Books.Row(Civilization.Rome, piece);
+        Statistics.Add(town.World, 0, row.Statistic, row.Number - 1, mason);
         Assert.Equal(Refusal.NotKnown, Place(town, opens));
-        Discovery.Practice(town.World, mason, Skill.Building, kind.Practice);
+        Statistics.Add(town.World, 0, row.Statistic, 1, mason);
         var found = KnowledgeRules.Of(town.World)!.Find(piece)!;
         Assert.Equal((Way.Practice, mason.Id), (found.By, found.Finder!.Person));
         Assert.Equal(Refusal.None, Place(town, opens));
@@ -164,54 +166,34 @@ public sealed class KnowledgeTests
         town.World.Set(town.Settler(30, 30), Skills.None.After(Skill.Baking, 5_000));
         var beginner = town.Settler(34, 32);
         town.Run(1);
-        Discovery.Practice(town.World, beginner, Skill.Baking, Books.Row(Civilization.Rome, Piece.DomeOven).Practice);
+        Statistics.Add(town.World, 0, Statistic.LoavesBaked, Books.Row(Civilization.Rome, Piece.DomeOven).Number, beginner);
         Assert.Equal(beginner.Id, KnowledgeRules.Of(town.World)!.Find(Piece.DomeOven)!.Finder!.Person);
     }
 
     [Fact]
-    public void Real_work_is_the_practice()
+    public void Real_work_brings_the_number()
     {
         var town = New();
         town.Building(BuildingType.Bakery, 30, 30, 0, (Good.Flour, 4), (Good.Water, 4), (Good.Wood, 1));
         town.Person(30, 36);
         town.Person(31, 36);
-        town.Until(() => Progress(town, Piece.DomeOven) > 0, 2_000);
-        Assert.Equal(0, Progress(town, Piece.Millstones));
+        town.Until(() => Done(town, Statistic.LoavesBaked) > 0, 2_000);
+        Assert.Equal(0, Done(town, Statistic.SacksMilled));
     }
 
+    // The person who truly does the last step is in the story: who cuts the tree, and who lays the last stone.
     [Fact]
-    public void A_skilled_person_has_an_idea_and_a_beginner_has_none()
+    public void Who_cuts_the_last_tree_is_the_finder()
     {
         var town = New();
-        var baker = town.Settler(30, 30);
+        var cutter = town.Person(30, 30);
+        var tree = town.Tree(31, 30);
         town.Run(1);
-        void Think()
-        {
-            for (var i = 0; i < 400; i++)
-            {
-                Discovery.Think(town.World, KnowledgeRules.Of(town.World)!);
-            }
-        }
-        Think();
-        Assert.Empty(KnowledgeRules.Of(town.World)!.Pieces.Items);
-        town.World.Set(baker, Skills.None.After(Skill.Baking, 6_000));
-        while (Progress(town, Piece.DomeOven) == 0)
-        {
-            Discovery.Think(town.World, KnowledgeRules.Of(town.World)!);
-        }
-        Assert.Equal(Learning.Full / 4, Progress(town, Piece.DomeOven));
-        // The page of the knowledge has the idea. Only the idea of a person whom the player remembers is news.
-        Assert.False(Has(town, NoticeKind.NewIdea));
-        town.World.Set(baker, new Remembered());
-        while (!Has(town, NoticeKind.NewIdea))
-        {
-            Discovery.Think(town.World, KnowledgeRules.Of(town.World)!);
-        }
-        var news = town.World.All<Notice>().First(item => item.Component.Kind == NoticeKind.NewIdea).Component;
-        Assert.Equal((baker.Id, Piece.DomeOven), (news.Place, news.Piece));
-        Think();
-        var oven = KnowledgeRules.Of(town.World)!.Find(Piece.DomeOven)!;
-        Assert.Equal((Way.Idea, baker.Id, true), (oven.By, oven.Finder!.Person, oven.IsKnown));
+        Statistics.Add(town.World, 0, Statistic.TreesCut, Books.Row(Civilization.Rome, Piece.Carpentry).Number - 1);
+        Assert.False(KnowledgeRules.Knows(town.World, Piece.Carpentry));
+        Sim.Forests.Fells.Start(town.World, tree, SmallTown.At(30, 30), 0, cutter);
+        town.Until(() => KnowledgeRules.Knows(town.World, Piece.Carpentry), 200);
+        Assert.Equal(cutter.Id, KnowledgeRules.Of(town.World)!.Find(Piece.Carpentry)!.Finder!.Person);
     }
 
     [Fact]
@@ -277,6 +259,6 @@ public sealed class KnowledgeTests
             loaded.Tick();
         }
         Assert.Equal(town.World.StateHash(), loaded.StateHash());
-        Assert.NotEmpty(KnowledgeRules.Of(loaded)!.Pieces.Items);
+        Assert.True(Done(town, Statistic.LessonsGiven) > 0);
     }
 }

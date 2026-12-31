@@ -117,10 +117,12 @@ internal sealed class Player(bool isGood)
         {
             Renew(world, buildings, people);
         }
-        if (isGood && KnowledgeRules.Of(world) is { Study: Piece.None }
-            && (FollowsGoals ? [.. Learned.OrderBy(wish => wish != BuildingType.Market)] : Learned).Select(wish => KnowledgeRules.Lacks(world, wish)).FirstOrDefault(kind => kind is not null) is { } lack)
+        if (isGood && KnowledgeRules.Of(world) is { } known
+            && (FollowsGoals ? [.. Learned.OrderBy(wish => wish != BuildingType.Market)] : Learned)
+                .Select(wish => KnowledgeRules.Lacks(world, wish) is { } lack ? Practice.For(world, known, lack.Piece) : null).FirstOrDefault(study => study is not null) is { } next
+            && next != known.Study)
         {
-            OrderSystem.Give(world, new Study(lack.Piece));
+            OrderSystem.Give(world, new Study(next));
         }
     }
 

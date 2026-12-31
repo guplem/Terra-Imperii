@@ -2,6 +2,7 @@ using Terra.Sim.Actions;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Knowledge;
 using Terra.Sim.Saves;
 
 namespace Terra.Sim.History;
@@ -22,8 +23,8 @@ public sealed record Statistics(long Since, long Year, Counts Total, Counts Befo
     /// <summary>The count of the year of this tick. With no count in this year, nothing happened in it yet.</summary>
     public int InYear(Statistic statistic, long now) => now / Calendar.TicksPerYear == Year ? Total[statistic] - Before[statistic] : 0;
 
-    /// <summary>Somebody finished this.</summary>
-    internal static void Add(World world, int city, Statistic statistic, int amount = 1)
+    /// <summary>Somebody finished this. It can bring a piece of knowledge, and then this person is the finder.</summary>
+    internal static void Add(World world, int city, Statistic statistic, int amount = 1, Entity person = default)
     {
         if (amount <= 0)
         {
@@ -31,11 +32,12 @@ public sealed record Statistics(long Since, long Year, Counts Total, Counts Befo
         }
         var (old, year) = (Of(world, city), world.Now / Calendar.TicksPerYear);
         world.Set(Keeper(world, city), old with { Year = year, Total = old.Total.With(statistic, amount), Before = old.Year == year ? old.Before : old.Total });
+        Discovery.Count(world, city, statistic, statistic == Statistic.LessonsGiven ? Way.School : Way.Practice, person);
     }
 
     /// <summary>A deed gave or used up these goods. The table says which statistics count them.</summary>
-    internal static void Add(World world, int city, Deed deed, Good good, int amount) =>
-        StatisticKinds.Count(world, city, deed, good, amount);
+    internal static void Add(World world, int city, Deed deed, Good good, int amount, Entity person) =>
+        StatisticKinds.Count(world, city, deed, good, amount, person);
 
     private static Entity Keeper(World world, int city) => city == Ownership.FirstCity ? CityHistory.Keeper(world) : new(city);
 }

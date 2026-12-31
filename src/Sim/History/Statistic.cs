@@ -59,14 +59,14 @@ public static class StatisticKinds
     public static IReadOnlyList<Statistic> All { get; } = Enum.GetValues<Statistic>();
 
     /// <summary>Counts this good in each statistic that has it, when it comes from this deed.</summary>
-    internal static void Count(World world, int city, Deed deed, Good good, int amount)
+    internal static void Count(World world, int city, Deed deed, Good good, int amount, Entity person)
     {
         // Many deeds end in each tick, so this makes no query and no new memory.
         foreach (var (statistic, deeds, goods) in Kinds)
         {
             if (Array.IndexOf(deeds, deed) >= 0 && Array.IndexOf(goods, good) >= 0)
             {
-                Statistics.Add(world, city, statistic, amount);
+                Statistics.Add(world, city, statistic, amount, person);
             }
         }
     }

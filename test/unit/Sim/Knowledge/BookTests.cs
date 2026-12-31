@@ -3,6 +3,7 @@ using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.Deals;
 using Terra.Sim.Goods;
 using Terra.Sim.History;
 using Terra.Sim.Knowledge;
@@ -42,16 +43,17 @@ public sealed class BookTests
         return (town, city);
     }
 
-    private static void TradeFor(SmallTown town, int city, int loads)
+    // Each piece that the neighbor can teach now, one after the other.
+    private static void LearnAll(SmallTown town, int city)
     {
-        for (var load = 0; load < loads; load++)
+        while (DealRules.Lessons(town.World, city, Ownership.FirstCity).Cast<Piece?>().FirstOrDefault() is { } piece)
         {
-            Discovery.Trade(town.World, Ownership.FirstCity, city);
+            Discovery.Learn(town.World, Ownership.FirstCity, piece, Way.Lesson, default);
         }
     }
 
     private static void Teach(SmallTown town, Piece piece) => KnowledgeRules.Change(town.World, Ownership.FirstCity, known =>
-        known.With(new(piece, Learning.Full, Way.Trade, town.World.Now, null)));
+        known.With(new(piece, Way.Lesson, town.World.Now, null)));
 
     [Fact]
     public void The_table_has_each_piece_once_and_each_piece_gives_something()
@@ -84,12 +86,11 @@ public sealed class BookTests
         var book = PeopleKinds.Of(civilization).Book;
         Assert.NotEmpty(book);
 
-        // An old city has no neighbor, so a school must be enough.
+        // A city can have no neighbor, so its own book must be enough.
         Assert.Equal(book.Select(row => row.Piece).Order(), Reach(book).Order());
         Assert.All(book, row =>
         {
-            Assert.True(row.Lessons > 0, $"{row.Piece}");
-            Assert.Equal(row.Practice > 0, row.Skill != Skill.None);
+            Assert.True(row.Number > 0 && Practice.OfLesson(row.Statistic) > 0, $"{row.Piece}");
             Assert.True(Books.Helps(civilization, row.Piece), $"{row.Piece} gives nothing to {civilization}.");
             Assert.True(
                 row.Kind.Gain == Gain.None || Gains.Shown(row.Kind.Gain, 100 + row.Kind.Percent, civilization) > Gains.Shown(row.Kind.Gain, 100, civilization),
@@ -98,7 +99,7 @@ public sealed class BookTests
     }
 
     [Fact]
-    public void Each_people_can_get_each_piece_of_the_others_by_trade()
+    public void Each_people_can_get_each_piece_of_the_others_by_a_deal()
     {
         foreach (var ours in Enum.GetValues<Civilization>())
         {
@@ -106,7 +107,6 @@ public sealed class BookTests
             {
                 var foreign = PeopleKinds.Of(theirs).Book.Where(row => PeopleKinds.Of(ours).Row(row.Piece) is null).Select(row => Books.Row(ours, row.Piece)).ToArray();
                 Assert.NotEmpty(foreign);
-                Assert.All(foreign, row => Assert.True(row.TradeDays > 0, $"{theirs} never speaks about {row.Piece}, and {ours} cannot find it."));
                 Assert.Equal([], foreign.Select(row => row.Piece).Except(Reach([.. PeopleKinds.Of(ours).Book, .. foreign])));
             }
         }
@@ -124,23 +124,8 @@ public sealed class BookTests
     }
 
     [Fact]
-    public void Two_peoples_pay_different_prices_for_one_piece()
-    {
-        var (roman, egyptian) = (Books.Row(Civilization.Rome, Piece.Writing), Books.Row(Civilization.Egypt, Piece.Writing));
-        Assert.NotEqual(roman.Lessons, egyptian.Lessons);
-        foreach (var row in new[] { roman, egyptian })
-        {
-            var town = new SmallTown();
-            Culture.Settle(town.World, row == roman ? Civilization.Rome : Civilization.Egypt);
-            var school = town.Building(BuildingType.School, 30, 34, 2);
-            var teacher = town.Settler(30, 30);
-            town.Run(1);
-            Assert.Equal(Refusal.None, KnowledgeRules.Choose(town.World, Ownership.FirstCity, Piece.Writing));
-            Assert.Same(row, Schools.Subject(town.World, Ownership.FirstCity));
-            Schools.EndLesson(town.World, school, teacher);
-            Assert.Equal(Discovery.Share(row.Lessons), KnowledgeRules.Of(town.World)!.Find(Piece.Writing)!.Progress);
-        }
-    }
+    public void Two_peoples_need_different_numbers_for_one_piece() =>
+        Assert.NotEqual(Books.Row(Civilization.Rome, Piece.Writing).Number, Books.Row(Civilization.Egypt, Piece.Writing).Number);
 
     [Fact]
     public void Nobody_finds_a_piece_alone_that_is_not_in_the_own_book()
@@ -149,8 +134,11 @@ public sealed class BookTests
         var mason = town.Settler(30, 30);
         town.Run(1);
         Teach(town, Piece.Shaduf);
-        Assert.NotEqual(Refusal.None, KnowledgeRules.Choose(town.World, Ownership.FirstCity, Piece.WalledGarden));
-        Discovery.Practice(town.World, mason, Skill.Building, 100_000);
+        Assert.Null(Practice.For(town.World, KnowledgeRules.Of(town.World)!, Piece.WalledGarden));
+        foreach (var statistic in StatisticKinds.All)
+        {
+            Statistics.Add(town.World, Ownership.FirstCity, statistic, 100_000, mason);
+        }
         Assert.True(KnowledgeRules.Knows(town.World, Piece.Mortar));
         Assert.Null(KnowledgeRules.Of(town.World)!.Find(Piece.WalledGarden));
     }
@@ -166,8 +154,8 @@ public sealed class BookTests
         Assert.Equal(Refusal.NotKnown, Assert.Single(town.World.All<RefusedOrder>()).Component.Reason);
 
         // Everything that Egypt tells, one piece after the other.
-        TradeFor(town, city, PeopleKinds.Of(Civilization.Egypt).Book.Sum(row => Books.Row(Civilization.Rome, row.Piece).TradeLoads));
-        Assert.Equal(Way.Trade, KnowledgeRules.Of(town.World)!.Find(Piece.WalledGarden)!.By);
+        LearnAll(town, city);
+        Assert.Equal(Way.Lesson, KnowledgeRules.Of(town.World)!.Find(Piece.WalledGarden)!.By);
         town.Order(new PlaceBuilding(BuildingType.BrickHouse, 30, 20, 0, Civilization.Egypt));
         town.Run(1);
         var villa = Assert.Single(Ownership.All<Site>(town.World, Ownership.FirstCity)).Entity;
@@ -216,16 +204,6 @@ public sealed class BookTests
     }
 
     [Fact]
-    public void An_old_wish_for_a_piece_of_others_does_not_reach_the_school()
-    {
-        var town = new SmallTown();
-        Culture.Settle(town.World, Civilization.Egypt);
-        town.Run(1);
-        KnowledgeRules.Change(town.World, Ownership.FirstCity, known => known with { Study = Piece.Bricks });
-        Assert.NotNull(PeopleKinds.Of(Civilization.Egypt).Row(Schools.Subject(town.World, Ownership.FirstCity)!.Piece));
-    }
-
-    [Fact]
     public void An_own_house_can_become_one_of_another_people()
     {
         var town = new SmallTown();
@@ -253,7 +231,7 @@ public sealed class BookTests
 
     // People with no market have no use for fair weights, and people with no mill none for millstones.
     [Fact]
-    public void A_trade_never_teaches_what_gives_nothing()
+    public void A_deal_never_teaches_what_gives_nothing()
     {
         Assert.False(Books.Helps(MaizePeople.Civilization, Piece.Millstones));
         Assert.True(Books.Helps(MaizePeople.Civilization, Piece.Weights));
@@ -263,7 +241,7 @@ public sealed class BookTests
         Assert.False(Gains.IsFor(PieceKinds.Of(Piece.Writing), MaizePeople.GrainEaters));
         Assert.True(Books.Helps(MaizePeople.GrainEaters, Piece.Writing));
         var (town, city) = Partners(MaizePeople.Civilization, Civilization.Rome);
-        TradeFor(town, city, 100);
+        LearnAll(town, city);
         Assert.False(KnowledgeRules.Knows(town.World, Piece.Millstones));
         Assert.True(KnowledgeRules.Knows(town.World, Piece.Bricks));
         Assert.Equal(Refusal.None, KnowledgeRules.Check(town.World, new(BuildingType.BrickHouse, Civilization.Rome), Ownership.FirstCity));

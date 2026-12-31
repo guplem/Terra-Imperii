@@ -31,7 +31,7 @@ public sealed class KnowledgeWordTests
         var baker = _town.Settler(30, 30);
         _town.Run(1);
         _town.Order(new Study(Piece.Arch));
-        Know(new Learning(Piece.Mortar, Learning.Full, Way.Practice, 2 * Calendar.TicksPerYear, new(baker.Id, 0, 0)), new Learning(Piece.DomeOven, Learning.Full / 4, Way.Idea, -1, null));
+        Know(new Learning(Piece.Mortar, Way.Practice, 2 * Calendar.TicksPerYear, new(baker.Id, 0, 0)), new Learning(Piece.DomeOven, Learning.Full / 4, Way.Idea, -1, null));
         _town.Run(1);
         var (known, near, far) = (Card(Piece.Mortar), Card(Piece.DomeOven), Card(Piece.Arch));
         Assert.Equal((Nearness.Known, Nearness.Near, Nearness.Far), (known.Nearness, near.Nearness, far.Nearness));
@@ -69,7 +69,7 @@ public sealed class KnowledgeWordTests
     public void The_gain_of_a_second_piece_counts_from_the_first_one()
     {
         _town.Run(1);
-        Know(new Learning(Piece.SeedRows, Learning.Full, Way.School, 0, null));
+        Know(new Learning(Piece.SeedRows, Way.School, 0, null));
         Assert.Equal("In ten minutes of work, a person sows 250 plots, not 200", Card(Piece.SeedRows).Gives);
         Assert.Equal("In ten minutes of work, a person sows 300 plots, not 250", Card(Piece.Plough).Gives);
         Assert.Equal("In ten minutes of work, a full school gives 12 lessons, not 10", Card(Piece.Writing).Gives);
@@ -116,11 +116,11 @@ public sealed class KnowledgeWordTests
         var other = _town.Settler(31, 30);
         _town.Run(1);
         var name = PersonWords.Name(_town.World, English, baker.Id);
-        Discovery.Add(_town.World, 0, Piece.DomeOven, Learning.Full, Way.Idea, baker);
+        Discovery.Add(_town.World, 0, Piece.DomeOven, Way.Idea, baker);
         _town.World.Destroy(baker);
         Assert.Equal([$"New knowledge: The dome oven. It was an idea of {name}. Each batch gives 9 loaves, not 8"], News(NoticeKind.Learned));
         Assert.False(CityWords.Notices(_town.World, English).Single(notice => notice.Key == "notice.Learned").HasPlace);
-        Discovery.Add(_town.World, 0, Piece.Wedges, Learning.Full, Way.Trade, other);
+        Discovery.Add(_town.World, 0, Piece.Wedges, Way.Trade, other);
         Assert.Equal(2, News(NoticeKind.Learned).Length);
     }
 
@@ -156,7 +156,7 @@ public sealed class KnowledgeWordTests
     {
         var old = _town.Settler(30, 30);
         _town.Run(1);
-        Discovery.Add(_town.World, 0, Piece.Weights, Learning.Full, Way.School, old);
+        Discovery.Add(_town.World, 0, Piece.Weights, Way.School, old);
         var before = Card(Piece.Weights);
         Assert.Equal((Nearness.Known, $"Year 1: {PersonWords.Name(_town.World, English, old.Id)} taught it in the school"), (before.Nearness, before.Story));
         _town.World.Destroy(old);
@@ -170,7 +170,7 @@ public sealed class KnowledgeWordTests
         Assert.Equal("Your people have known it for a long time", Card(Piece.Mortar).Story);
 
         // Some old saves lost the day of a lesson, and a teacher of another people has no name here.
-        Know(new Learning(Piece.Wedges, Learning.Full, Way.Lesson, -1, null));
+        Know(new Learning(Piece.Wedges, Way.Lesson, -1, null));
         Assert.Equal("Somebody came from a neighbor and taught it", Card(Piece.Wedges).Story);
     }
 
@@ -222,7 +222,7 @@ public sealed class KnowledgeWordTests
         _town.World.Set(_town.Settler(31, 30), new Sim.Work.Job(school.Id, true));
         Know(new Learning(Piece.Mortar, Learning.Full - 1, Way.School, -1, null));
         Assert.Equal((Level.Good, "Homes need bread first", "The school teaches: Lime mortar. One lesson is left. The homes need the bread first. Another farm or oven helps."), (Sheet().Now.Level, Sheet().Now.Words, Sheet().Now.More));
-        Know([.. PieceKinds.All.Select(kind => new Learning(kind.Piece, Learning.Full, Way.Old, 0, null))]);
+        Know([.. PieceKinds.All.Select(kind => new Learning(kind.Piece, Way.Old, 0, null))]);
         Assert.All(Sheet().Cards, card => Assert.Equal((Nearness.Known, 0), (card.Nearness, card.Price.Lessons)));
         Assert.Equal((25, "Your people know all that is near."), (Sheet().Cards.Count, Sheet().Now.More));
     }
@@ -233,7 +233,7 @@ public sealed class KnowledgeWordTests
         var person = _town.Settler(30, 30);
         _town.Run(1);
         Piece Of(NoticeKind kind) => CityWords.AllNotices(_town.World, English).Single(notice => notice.Key == $"notice.{kind}").Piece;
-        Discovery.Add(_town.World, 0, Piece.Wedges, Learning.Full, Way.Practice, person);
+        Discovery.Add(_town.World, 0, Piece.Wedges, Way.Practice, person);
         Assert.Equal(Piece.Wedges, Of(NoticeKind.Learned));
         Sim.Notices.News.Report(_town.World, NoticeKind.NewIdea, Sim.Notices.Severity.Info, new(0, 0), person.Id, piece: Piece.DomeOven);
         Assert.Equal(Piece.DomeOven, Of(NoticeKind.NewIdea));
@@ -356,7 +356,7 @@ public sealed class KnowledgeWordTests
         _town.World.Set(_town.Settler(30, 30), new Sim.Work.Job(school.Id, true));
         _town.Run(1);
         Assert.Equal("The homes need the bread first", BuildingWords.State(_town.World, English, school.Id));
-        Know([.. PieceKinds.All.Select(kind => new Learning(kind.Piece, Learning.Full, Way.Old, 0, null))]);
+        Know([.. PieceKinds.All.Select(kind => new Learning(kind.Piece, Way.Old, 0, null))]);
         Assert.StartsWith("Your people know all that is near", BuildingWords.State(_town.World, English, school.Id));
     }
 }
