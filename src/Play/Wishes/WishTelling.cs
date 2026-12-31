@@ -87,7 +87,8 @@ public sealed partial class WishList
     // The next wish can come, and nobody has one. Before that, a search would be work for nothing.
     private bool LacksNext(World world) => CanTell(world) && !All.Any(wish => IsNext(world, wish));
 
-    private bool IsNext(World world, Wish wish) => IsTrue(world, wish) && (!_told.TryGetValue(wish.Key, out var told) || world.Now - told.At >= Again);
+    // Something can take the place while a wish waits for its turn. The next search finds another place.
+    private bool IsNext(World world, Wish wish) => IsTrue(world, wish) && (wish is not PeopleWish people || people.IsPossible(world)) && (!_told.TryGetValue(wish.Key, out var told) || world.Now - told.At >= Again);
 
     private void Tell(World world, Func<string, bool> isPinned)
     {
