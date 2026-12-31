@@ -136,7 +136,7 @@ public sealed class CombatSystem(Ways ways) : ISystem
             // The chosen person comes first, and then the nearest one.
             var apart = other.Id == act.Target ? -1 : Aim.Apart(from, place);
             if (apart < nearest && (place == from || aim.Along(Aim.From(from, place)) >= BlowWide)
-                && Targets.CanMeet(world, city, ordered, other) && Targets.CanHit(world, ways, from, place))
+                && Targets.CanMeet(world, city, ordered, other) && Targets.CanHit(world, ways, from, place, Targets.IsLed(world, person, other)))
             {
                 (best, nearest) = (other, apart);
             }
@@ -147,7 +147,7 @@ public sealed class CombatSystem(Ways ways) : ISystem
         }
     }
 
-    // The stone meets the first person near its way. A house stops it.
+    // The stone meets the first person near its way. A wall stops it. Only a led body meets one below the roof of a building.
     private static void Fly(World world, Entity entity, Shot shot, List<Blow> blows)
     {
         var from = world.Get<Position>(entity);
@@ -159,7 +159,8 @@ public sealed class CombatSystem(Ways ways) : ISystem
         {
             var place = world.Get<Position>(other);
             var way = Along(place, aim, from);
-            if (way > 0 && way <= free && way < nearest && Reach.Near(aim.Ahead(from, way), place, ShotGirth)
+            if (way > 0 && way <= step && way < nearest && Reach.Near(aim.Ahead(from, way), place, ShotGirth)
+                && (Targets.IsLed(world, new(shot.Shooter), other) ? !Targets.AreApart(world, from, place) : way <= free)
                 && !Fighting.IsAway(world, other) && Targets.CanMeet(world, shot.City, shot.Target, other))
             {
                 (best, nearest) = (other, way);
@@ -170,7 +171,7 @@ public sealed class CombatSystem(Ways ways) : ISystem
             blows.Add(new(new(shot.Shooter), shot.City, best, shot.Power, from));
         }
         var next = aim.Ahead(from, step);
-        if (best != default || free < step || shot.Left <= step || !Placement.TheLand(world).Has(Cell.Of(next)))
+        if (best != default || Targets.AreApart(world, from, next) || shot.Left <= step || !Placement.TheLand(world).Has(Cell.Of(next)))
         {
             world.Destroy(entity);
             return;
@@ -184,8 +185,12 @@ public sealed class CombatSystem(Ways ways) : ISystem
         (int)Math.Clamp((((long)(place.X - from.X) * aim.X) + ((long)(place.Z - from.Z) * aim.Z)) / Aim.One, int.MinValue, int.MaxValue);
 
     /// <summary>No house stands between the two places, so a stone can fly there.</summary>
-    public static bool CanFly(World world, Position from, Position to) =>
-        Aim.Apart(from, to) is var apart && Free(world, Aim.From(from, to), from, apart) == apart;
+    /// <param name="world">The world.</param>
+    /// <param name="from">The place of the thrower.</param>
+    /// <param name="to">The goal.</param>
+    /// <param name="isLed">See <see cref="Targets.IsLed"/>.</param>
+    public static bool CanFly(World world, Position from, Position to, bool isLed = false) =>
+        isLed ? !Targets.AreApart(world, from, to) : Aim.Apart(from, to) is var apart && Free(world, Aim.From(from, to), from, apart) == apart;
 
     private static int Free(World world, Aim aim, Position from, int most)
     {

@@ -37,7 +37,7 @@ internal static class Alarm
             }
             var at = world.Get<Position>(person);
             var city = Ownership.Of(world, person);
-            if (armed.Any(enemy => Reach.Near(at, enemy.At, Near) && Targets.IsEnemy(world, city, enemy.Entity)) && !FightSystem.IsIndoors(world, at))
+            if (armed.Any(enemy => Reach.Near(at, enemy.At, Near) && Targets.IsEnemy(world, city, enemy.Entity)) && !FightSystem.IsIndoors(world, person, at))
             {
                 Fear.Run(world, person);
             }

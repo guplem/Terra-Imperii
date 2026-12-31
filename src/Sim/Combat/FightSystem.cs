@@ -60,7 +60,8 @@ public sealed class FightSystem(Ways ways) : ISystem
     private const int MostPause = 9;
 
     /// <param name="Fights">Nobody attacks somebody who only works, except by an order.</param>
-    private sealed record Body(Entity Entity, Position At, int City, bool Fights);
+    // The side is the open ground from which a soldier walks straight to the body, or null behind walls.
+    private sealed record Body(Entity Entity, Position At, Position? Side, bool IsLed, int City, bool Fights);
 
     public void Tick(World world)
     {
@@ -108,9 +109,16 @@ public sealed class FightSystem(Ways ways) : ISystem
         }
     }
 
-    /// <summary>Walls protect everybody inside.</summary>
-    internal static bool IsIndoors(World world, Position at)
+    /// <summary>
+    /// A building protects everybody inside. Somebody whom the player leads, or who fights, is only safe behind real walls: a
+    /// roof on posts hides nobody.
+    /// </summary>
+    internal static bool IsIndoors(World world, Entity person, Position at)
     {
+        if (world.Has<Controlled>(person) || world.Has<Duty>(person))
+        {
+            return Stride.OpenSide(world, at) == null;
+        }
         foreach (var (_, building) in world.All<Building>())
         {
             if (!building.Kind.Open && building.Holds(at))
@@ -130,16 +138,18 @@ public sealed class FightSystem(Ways ways) : ISystem
         }
     }
 
-    // The adults who stand outside. Somebody who runs away is no danger and no target.
+    // The adults who stand outside, and the led ones behind a door: a weapon can still go through it. Somebody who runs away is no danger and no target.
     private static List<Body> Bodies(World world)
     {
         List<Body> all = [];
         foreach (var (person, _) in world.All<Needs>())
         {
             var at = world.Get<Position>(person);
-            if (Citizens.Body.IsAdult(world.Get<Citizen>(person), world.Now) && !world.Has<Flight>(person) && !IsIndoors(world, at))
+            if (Citizens.Body.IsAdult(world.Get<Citizen>(person), world.Now) && !world.Has<Flight>(person)
+                && (!IsIndoors(world, person, at) || world.Has<Controlled>(person)))
             {
-                all.Add(new(person, at, Ownership.Of(world, person), world.Has<Duty>(person) || world.Has<Fighter>(person)
+                var isKnown = world.Has<Controlled>(person) || world.Has<Duty>(person);
+                all.Add(new(person, at, isKnown ? Stride.OpenSide(world, at) : at, world.Has<Controlled>(person), Ownership.Of(world, person), world.Has<Duty>(person) || world.Has<Fighter>(person)
                     || world.Has<Controlled>(person) || world.Get<Hands>(person).Weapon != Good.None));
             }
         }
@@ -163,8 +173,8 @@ public sealed class FightSystem(Ways ways) : ISystem
             return;
         }
         chosen[foe.Entity.Id] = chosen.GetValueOrDefault(foe.Entity.Id) + 1;
-        var friends = bodies.Count(body => body.City == me.City && body.Fights && Reach.Near(body.At, me.At, Group));
-        var enemies = bodies.Count(body => body.Fights && Reach.Near(body.At, me.At, Group) && Targets.IsEnemy(world, me.City, body.Entity));
+        var friends = bodies.Count(body => body.City == me.City && body.Fights && body.Side != null && Reach.Near(body.At, me.At, Group));
+        var enemies = bodies.Count(body => body.Fights && body.Side != null && Reach.Near(body.At, me.At, Group) && Targets.IsEnemy(world, me.City, body.Entity));
         if (Fear.IsAfraid(world, person, friends, enemies))
         {
             Fear.Run(world, person);
@@ -207,7 +217,7 @@ public sealed class FightSystem(Ways ways) : ISystem
         // Too near, a weapon has no room. Most of the time the fighter strikes all the same: with a step back each time, a
         // shorter weapon would only walk after a longer one, for ever.
         var isTooNear = !weapon.IsThrown && apart < Math.Max(AttackTimes.Nearest(weapon), room) - Slack && world.Random.Next(StepsBack) == 0;
-        if (isTooNear || apart > (weapon.IsThrown ? GoodThrow : AttackTimes.Farthest(weapon) + Slack) || !IsFree(world, weapon, me.At, foe.At))
+        if (isTooNear || apart > (weapon.IsThrown ? GoodThrow : AttackTimes.Farthest(weapon) + Slack) || !IsFree(world, weapon, me.At, foe))
         {
             Approach(world, me, foe, weapon, apart, doing, bodies);
         }
@@ -222,7 +232,8 @@ public sealed class FightSystem(Ways ways) : ISystem
         }
     }
 
-    private bool IsFree(World world, Weapon weapon, Position from, Position to) => weapon.IsThrown ? CombatSystem.CanFly(world, from, to) : Targets.CanHit(world, ways, from, to);
+    private bool IsFree(World world, Weapon weapon, Position from, Body foe) =>
+        weapon.IsThrown ? CombatSystem.CanFly(world, from, foe.At, foe.IsLed) : Targets.CanHit(world, ways, from, foe.At, foe.IsLed);
 
     private Body? Choose(World world, Body me, Duty duty, Weapon weapon, List<Body> bodies, Dictionary<int, int> chosen)
     {
@@ -246,7 +257,9 @@ public sealed class FightSystem(Ways ways) : ISystem
                 continue;
             }
             var score = Aim.Apart(me.At, body.At) + (Crowd * chosen.GetValueOrDefault(body.Entity.Id)) - (isTarget ? sight : 0);
-            if (score < least && CanCome(world, Cell.Of(me.At), Cell.Of(body.At)))
+            var canMeet = body.Side is { } side ? CanCome(world, Cell.Of(me.At), Cell.Of(side))
+                : Reach.Near(me.At, body.At, weapon.Reach) && IsFree(world, weapon, me.At, body);
+            if (score < least && canMeet)
             {
                 (best, least) = (body, score);
             }
@@ -343,12 +356,17 @@ public sealed class FightSystem(Ways ways) : ISystem
             WaitAtTheWater(world, me, foe, doing, bodies);
             return;
         }
-        if (apart > Straight || !Targets.IsClear(world, ways, me.At, foe.At))
+        // To a led body, the soldier goes in over the open side of a building too. At that side, the last step is always straight.
+        var goal = foe.Side ?? foe.At;
+        var isStraight = foe.IsLed
+            ? (Stride.IsClear(world, me.At, foe.At) && Targets.IsClear(world, ways, me.At, foe.At, true)) || Reach.Near(me.At, goal, Edge)
+            : Targets.IsClear(world, ways, me.At, foe.At);
+        if (apart > Straight || !isStraight)
         {
             // The enemy moves, but the way to the old place is good enough for a moment.
-            if (doing is not { Act: { Deed: Deed.Walk, Place: { } goal } } || !Reach.Near(goal, foe.At, Straight / 2))
+            if (doing is not { Act: { Deed: Deed.Walk, Place: { } old } } || !Reach.Near(old, goal, foe.IsLed ? Edge : Straight / 2))
             {
-                ActionRules.Start(world, me.Entity, Act.WalkTo(foe.At));
+                ActionRules.Start(world, me.Entity, Act.WalkTo(goal));
             }
             return;
         }
@@ -359,6 +377,6 @@ public sealed class FightSystem(Ways ways) : ISystem
             var side = Aim.From(me.At, foe.At).Side;
             stand = (me.Entity.Id % 2 == 0 ? side : side.Back).Ahead(stand, 3 * Elbow);
         }
-        ActionRules.Start(world, me.Entity, Act.StrideTo(stand));
+        ActionRules.Start(world, me.Entity, Act.StrideTo(stand) with { Target = foe.IsLed ? foe.Entity.Id : 0 });
     }
 }

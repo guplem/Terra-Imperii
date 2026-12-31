@@ -34,6 +34,9 @@ internal readonly struct WallBox
     /// <summary>Between the walls. A place on the line of a wall is outside.</summary>
     public bool Holds(Position at) => Into(at) is var (aside, ahead) && Math.Abs(aside) < HalfWide && Math.Abs(ahead) < HalfDeep;
 
+    /// <summary>From the nearest wall to a place inside. It is 0 or less outside.</summary>
+    public long Deep(Position at) => Into(at) is var (aside, ahead) ? Math.Min(HalfWide - Math.Abs(aside), HalfDeep - Math.Abs(ahead)) : 0;
+
     /// <summary>From the nearest wall to a place outside. It is 0 inside.</summary>
     public long Far(Position at)
     {

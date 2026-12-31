@@ -152,7 +152,7 @@ public sealed class FightHand(World world, int person)
             if (!Targets.IsEnemy(world, city, other))
             {
                 // Behind a house, the player perhaps does not know that somebody is there.
-                hasStranger |= CombatSystem.CanFly(world, world.Get<Position>(_me), world.Get<Position>(other));
+                hasStranger |= CombatSystem.CanFly(world, world.Get<Position>(_me), world.Get<Position>(other), isLed: true);
             }
             else if (apart < least)
             {

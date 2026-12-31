@@ -10,6 +10,7 @@ using Terra.Sim.Orders;
 using Terra.Sim.Paths;
 using Terra.Sim.Saves;
 using Terra.Sim.Terrain;
+using Terra.Sim.Transport;
 using Terra.Sim.Work;
 using Xunit;
 
@@ -282,7 +283,7 @@ public sealed partial class SlantTests
     }
 
     [Fact]
-    public void A_led_body_slides_along_a_slanted_wall_and_touches_it()
+    public void A_wheel_slides_along_a_slanted_wall_and_touches_it()
     {
         foreach (var degrees in Angles)
         {
@@ -299,16 +300,13 @@ public sealed partial class SlantTests
             ];
             foreach (var (from, to) in ways)
             {
-                var me = town.Puppet(10, 10);
-                town.World.Set(me, from);
-                town.Order(new Perform(me.Id, Act.StrideTo(to)));
+                var (now, roads) = (from, new Ways());
                 var (far, moved) = (new List<long>(), new List<long>());
                 bool IsBeside(Position at) => walls.Into(at) is var (aside, ahead) && (Math.Abs(aside) < walls.HalfWide - 100 || Math.Abs(ahead) < walls.HalfDeep - 100);
-                while (IsBeside(town.World.Get<Position>(me)))
+                while (IsBeside(now))
                 {
-                    var last = town.World.Get<Position>(me);
-                    town.Run(1);
-                    var now = town.World.Get<Position>(me);
+                    var last = now;
+                    now = Stride.Slide(town.World, roads, last, Hitch.Toward(last, to, 230), false, false);
                     Assert.False(house.Holds(now));
                     far.Add(walls.Far(now));
                     moved.Add(Math.Abs(now.X - last.X) + Math.Abs(now.Z - last.Z));
@@ -320,7 +318,6 @@ public sealed partial class SlantTests
                 Assert.All(far.Skip(touch), apart => Assert.InRange(apart, Stride.Girth - 5, Stride.Girth + 5));
                 Assert.True(far.Count - touch > 10, $"{degrees}: {far.Count} ticks, touch at {touch}");
                 Assert.True(moved.Skip(touch + 1).All(step => step > 20), $"{degrees}: {string.Join(' ', moved)}");
-                town.World.Remove<Doing>(me);
             }
         }
     }
@@ -344,7 +341,7 @@ public sealed partial class SlantTests
             {
                 town.World.Set(me, walls.Out(aside * walls.HalfWide, ahead * walls.HalfDeep));
                 Go(house.Middle);
-                Assert.False(house.Holds(town.World.Get<Position>(me)), $"{degrees}: {aside},{ahead}");
+                Assert.False(Reach.Near(town.World.Get<Position>(me), house.Middle, 2_000), $"{degrees}: {aside},{ahead}");
             }
             town.World.Set(me, house.Entrance.Center);
             Go(Doorway.Step(house));
@@ -353,6 +350,7 @@ public sealed partial class SlantTests
             Assert.Equal(house.Middle, town.World.Get<Position>(me));
             Go(walls.Out(0, -2 * walls.HalfDeep));
             Assert.True(house.Holds(town.World.Get<Position>(me)));
+            Go(Doorway.Hall(house));
             Go(Doorway.Step(house));
             Go(house.Entrance.Center);
             Assert.Equal(house.Entrance.Center, town.World.Get<Position>(me));

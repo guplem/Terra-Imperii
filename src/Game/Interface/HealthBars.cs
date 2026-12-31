@@ -86,7 +86,7 @@ internal sealed partial class HealthBars(PlayState play, PeopleView people) : Co
             return false;
         }
         var (from, to) = (new Position((int)(eye.X * 1000), (int)(eye.Z * 1000)), play.World.Get<Position>(new(figure.Id)));
-        return (people.Led is { IsAtEyes: true } led && led.Person == figure.Id) || !CombatSystem.CanFly(play.World, from, to)
+        return (people.Led is { IsAtEyes: true } led && led.Person == figure.Id) || !CombatSystem.CanFly(play.World, from, to, isLed: true)
             || people.Figures.Any(other => other.Id != figure.Id && BarSight.IsBehind(Plain(eye), Plain(head), Plain(other.Place), other.Look.Height));
     }
 

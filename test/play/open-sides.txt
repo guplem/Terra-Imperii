@@ -1,0 +1,17 @@
+# options: --quality=low --size=1280x720
+# The player leads a person into the shelter from its front and from its left side, where nothing stands. The game stops
+# when an invisible wall holds the body.
+key Space
+wheel -4
+wait 1
+click free-hands
+key T
+expect leading
+wait 1.2
+walk door:Shelter 0.5
+walk inside:Shelter:0,2 0.5
+walk inside:Shelter:-1,-1 0.5
+walk inside:Shelter:-7,0 0.5
+walk inside:Shelter:-3,0 0.5
+wait 0.5
+expect offer:Take
