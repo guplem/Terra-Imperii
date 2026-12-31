@@ -28,7 +28,7 @@ public sealed class LandSourceTests
         Assert.Single(sources);
 
         var word = WildWords.Land(English, sources, Good.Straw);
-        Assert.Equal(("No straw here, and the city needs it", false), (word.Text, word.IsGood));
+        Assert.Equal(("No straw here, and your people need it", false), (word.Text, word.IsGood));
         var shade = Shade(GiftPicture.Make(town.World, LandWish.Gather, Good.Straw), 30, 30);
         Assert.InRange(shade, GiftPicture.Fair, GiftPicture.Good - 1);
 
@@ -37,7 +37,7 @@ public sealed class LandSourceTests
             town.Wild(WildType.HighGrass, 36 + (i * 2), 34);
         }
         sources = new WildNear(new Ways()).Of(town.World, Camp, 0);
-        Assert.Equal("There is straw here, and the city needs it", WildWords.Land(English, sources, Good.Straw).Text);
+        Assert.Equal("There is straw here, and your people need it", WildWords.Land(English, sources, Good.Straw).Text);
         Assert.InRange(Shade(GiftPicture.Make(town.World, LandWish.Gather, Good.Straw), 30, 30), GiftPicture.Good, byte.MaxValue);
     }
 

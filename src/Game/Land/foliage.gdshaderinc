@@ -7,6 +7,8 @@
 
 // True for a bush, a flower and high grass, which go away under many feet. A tree stays.
 uniform bool is_low = false;
+// True for a thing that people gather.
+uniform bool is_source = false;
 #ifdef NEAR
 // Where the look of a near crown begins to go away, and where it is gone. `NearLeaves.LookAt` gives both.
 global uniform vec2 near_look;
@@ -111,7 +113,7 @@ void vertex() {
 	VERTEX *= grown(INSTANCE_CUSTOM.a);
 #endif
 	VERTEX *= (is_low ? untrodden(root.xz) : 1.0) * drawn(root.xz);
-	sight = vec3(sight_at(root.xz), is_low ? 0.0 : camp_light(root.xz));
+	sight = vec3(sight_at(root.xz), is_source ? source_light(root.xz) : is_low ? 0.0 : camp_light(root.xz));
 	float any = any_of(root);
 	float is_limb = step(0.14, UV.y) * step(UV.y, 0.18);
 	float bare = falls * winter() * (1.0 - is_limb);

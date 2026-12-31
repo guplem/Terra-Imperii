@@ -250,6 +250,14 @@ public sealed partial class LandView : Node3D
         var water = Material("water");
         yield return part;
         var (foliage, near, changing, thinning, stone) = (Material("foliage"), Material("near_foliage"), Material("changing_foliage"), Material("thinning_foliage"), Material("stone"));
+        // The things that people gather have their own materials, because only they shine for a gatherers' camp.
+        ShaderMaterial Source(string name)
+        {
+            var material = Material(name);
+            material.SetShaderParameter("is_source", true);
+            return material;
+        }
+        var (wildLeaves, wildNear, wildStone) = (Source("foliage"), Source("near_foliage"), Source("stone"));
         yield return part;
 
         // These need only the land, so other threads make them at the same time.
@@ -301,7 +309,7 @@ public sealed partial class LandView : Node3D
         AddChild(forest);
         yield return part;
         AddChild(new Regrowth(_world, forest, Watch, foliage));
-        AddChild(new WildView(_world, _relief, forest, Watch, foliage, near, stone));
+        AddChild(new WildView(_world, _relief, forest, Watch, wildLeaves, wildNear, wildStone));
         yield return new(part, rocks);
         AddChild(_outcrops = rocks.Result);
         yield return new(part, digs);

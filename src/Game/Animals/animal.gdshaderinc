@@ -6,6 +6,8 @@
 // Metres that a shadow moves to the sun. The light keeps a space against false shadows, and with it the shadow of a small
 // animal begins far from its feet.
 uniform float to_sun = 0.0;
+// From 0 to 1: how much the animal shines for the hunters' camp of the player.
+uniform float shine = 0.0;
 
 varying float cloud;
 varying vec3 place;
@@ -37,7 +39,8 @@ void fragment() {
 		discard;
 	}
 #endif
-	vec3 paint = painted(clamp(COLOR.rgb, 0.0, 1.0));
+	vec3 color = mix(COLOR.rgb, vec3(0.72, 0.93, 0.30) * (0.55 + dot(COLOR.rgb, vec3(0.6))), shine * 0.6);
+	vec3 paint = painted(clamp(color, 0.0, 1.0));
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL;
 	}

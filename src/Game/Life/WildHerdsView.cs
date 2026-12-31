@@ -34,6 +34,14 @@ internal sealed partial class WildHerdsView(GameClock clock, LandView land, Func
     // After the start or a jump of the camera, the herds are there at once.
     private Vector2? _focus;
 
+    private readonly Dictionary<int, float> _light = [];
+
+    /// <summary>The herds that the hunters' camp of the player reaches, each with its kind and its home.</summary>
+    public IReadOnlyCollection<(HerdType Type, Position Home)> Hunted { get; set; } = [];
+
+    /// <summary>How much they shine, from 0 to 1.</summary>
+    public float HuntedLight { get; set; }
+
     public WildHerdsView()
         : this(null!, null!, () => [])
     {
@@ -89,6 +97,9 @@ internal sealed partial class WildHerdsView(GameClock clock, LandView land, Func
                 pack.FindSolid();
             }
             var reach = HerdKinds.Of(pack.Type).Wild!.Fear / 1000f * Notice;
+            var isHunted = herd is not null && Hunted.Contains((herd.Type, herd.Home));
+            _light[id] = Mathf.MoveToward(_light.GetValueOrDefault(id), isHunted ? HuntedLight : 0, (float)delta * 4);
+            pack.Shapes.Shine = _light[id];
             pack.Show(isNear ? herd : null, isNear ? fallen : [], new(world.Now, clock.Blend, step, (float)delta, at => Danger(at, reach, low)));
             if (pack.Starts && HerdLook.Of(pack.Type).Flight is { } sound)
             {
@@ -133,7 +144,9 @@ internal sealed partial class WildHerdsView(GameClock clock, LandView land, Func
     private void Free(int id, WildPack pack)
     {
         _packs.Remove(id);
+        _light.Remove(id);
         pack.Reset();
+        pack.Shapes.Shine = 0;
         pack.Shapes.Visible = false;
         if (!_free.TryGetValue(pack.Type, out var free))
         {
