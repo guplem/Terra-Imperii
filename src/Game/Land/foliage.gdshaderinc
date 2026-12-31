@@ -67,6 +67,13 @@ float any_of(vec3 root) {
 	return fract(root.x * 3.7 + root.z * 5.3);
 }
 
+// The push of the wind in the space of the plant. Grass that grows again is short and nearly as wide as before, so each axis
+// needs its own size. A short plant also moves less, so its stalks keep their angle.
+vec3 sway_of(mat4 model, vec3 push) {
+	vec3 size = vec3(dot(model[0].xyz, model[0].xyz), dot(model[1].xyz, model[1].xyz), dot(model[2].xyz, model[2].xyz));
+	return push * mat3(model) / max(size, vec3(0.000001)) * min(1.0, sqrt(size.y / max(size.x, 0.000001)));
+}
+
 void vertex() {
 	vec3 root = MODEL_MATRIX[3].xyz;
 	vec3 facing = vec3(0.0);
@@ -164,7 +171,7 @@ void vertex() {
 #endif
 	VERTEX *= gone > 0.98 ? 0.0 : 1.0;
 #endif
-	VERTEX += (push * mat3(MODEL_MATRIX)) / dot(MODEL_MATRIX[1].xyz, MODEL_MATRIX[1].xyz);
+	VERTEX += sway_of(MODEL_MATRIX, push);
 }
 
 void fragment() {

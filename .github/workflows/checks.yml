@@ -8,8 +8,9 @@ on:
 
 concurrency:
   # On main each run must finish, because a release waits for it. So each commit there has its own group, and none waits
-  # for the one before.
-  group: checks-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  # for the one before. A push and "ready for review" can come in the same second. So a draft has its own group: else its
+  # short run can cancel the full one, and the pull request waits for ever.
+  group: checks-${{ github.event_name == 'pull_request' && github.ref || github.sha }}${{ github.event.pull_request.draft && '-draft' || '' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
