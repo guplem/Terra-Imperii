@@ -34,6 +34,19 @@ $install = {
         }
         finally { $answer.Dispose() }
     }
+    # An antivirus reads new files, and the picture lists them. Windows moves no folder with an open file in it.
+    # So this tries for ten seconds, like the updates of the game.
+    function Wait-Free($action, $advice) {
+        for ($try = 1; ; $try++) {
+            try { & $action; return }
+            catch {
+                # Access denied, or used by another program. Any other fault, such as a full disk, keeps its own words.
+                if ($_.Exception.GetBaseException().HResult -notin 0x80070005, 0x80070020, 0x80070021) { throw }
+                if ($try -ge 20) { throw $advice }
+            }
+            [Threading.Thread]::Sleep(500)
+        }
+    }
     $from = if ($env:TERRA_RELEASE_URL) { $env:TERRA_RELEASE_URL } else { 'https://github.com/guplem/Terra-Imperii/releases/latest/download' }
     $root = if ($env:TERRA_INSTALL_DIR) { $env:TERRA_INSTALL_DIR } else { Join-Path $env:LOCALAPPDATA 'Programs\TerraImperii' }
     $zip = 'terra-imperii-windows-x64.zip'
@@ -86,12 +99,11 @@ $install = {
     # The old game stays complete until the new one stands in its place. The end of the script puts it back or deletes it.
     if ([IO.Directory]::Exists($target)) {
         $state.Target = $target; $state.Old = "$target.old.$([guid]::NewGuid().ToString('N')).tmp"
-        try { [IO.Directory]::Move($target, $state.Old) }
-        catch { throw 'Close Terra Imperii, then run this command again.' }
+        Wait-Free { [IO.Directory]::Move($target, $state.Old) } 'Close Terra Imperii, then run this command again.'
     }
-    [IO.Directory]::Move($fresh, $target)
+    Wait-Free { [IO.Directory]::Move($fresh, $target) } 'Another program, such as an antivirus, uses the new files. Wait a minute, then run this command again.'
     $program = Join-Path $root 'TerraImperii.exe'
-    [IO.File]::Copy((Join-Path $work $launcher), $program, $true)
+    Wait-Free { [IO.File]::Copy((Join-Path $work $launcher), $program, $true) } 'Close Terra Imperii, then run this command again.'
     if (-not $env:TERRA_NO_SHORTCUT) {
         $menu = if ($env:TERRA_SHORTCUT_DIR) { $env:TERRA_SHORTCUT_DIR } else { [Environment]::GetFolderPath('Programs') }
         $link = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $menu 'Terra Imperii.lnk'))
@@ -846,9 +858,11 @@ finally {
     }
     $worker.Dispose()
     # Here and not in the work, because a stopped program does not always end its own cleaning.
-    if ($state.Old -and [IO.Directory]::Exists($state.Old) -and -not [IO.Directory]::Exists($state.Target)) {
-        try { [IO.Directory]::Move($state.Old, $state.Target) } catch { }
+    for ($try = 1; $try -le 20 -and $state.Old -and [IO.Directory]::Exists($state.Old) -and -not [IO.Directory]::Exists($state.Target); $try++) {
+        try { [IO.Directory]::Move($state.Old, $state.Target) } catch { [Threading.Thread]::Sleep(500) }
     }
+    # An old game that did not come back is the only one of the player, so it stays.
+    if ($state.Old -and -not [IO.Directory]::Exists($state.Target)) { $state.Old = $null }
     foreach ($rest in $state.Work, $state.Fresh, $state.Old) {
         if ($rest -and [IO.Directory]::Exists($rest)) { try { [IO.Directory]::Delete($rest, $true) } catch { } }
     }
