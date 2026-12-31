@@ -50,6 +50,10 @@ public sealed record Notice(
     /// <summary>What helps best against a lack of wood or food, or null.</summary>
     public WayOut? Way { get; init; }
 
+    /// <summary>A good place for the building that would help, or null. The player can choose another one.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public Building? Place { get; init; }
+
     /// <summary>The piece of knowledge that it is about, or none.</summary>
     public Piece Piece { get; init; }
 

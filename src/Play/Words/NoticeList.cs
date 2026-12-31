@@ -1,3 +1,4 @@
+using Terra.Play.Wishes;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
@@ -39,9 +40,10 @@ public sealed partial class NoticeList
     /// <param name="world">The world.</param>
     /// <param name="texts">The words of the player.</param>
     /// <param name="played">The seconds of play since the last look, with no pause.</param>
-    public IReadOnlyList<Notice> Update(World world, Texts texts, double played = 0)
+    /// <param name="wishes">What the people wish for. The world does not know it.</param>
+    public IReadOnlyList<Notice> Update(World world, Texts texts, double played = 0, IEnumerable<Notice>? wishes = null)
     {
-        var all = CityWords.Each(world, texts);
+        Notice[] all = [.. CityWords.Each(world, texts), .. wishes ?? []];
         _since = all.Where(notice => notice.Since is null).DistinctBy(notice => notice.Id)
             .ToDictionary(notice => notice.Id, notice => _since.GetValueOrDefault(notice.Id, world.Now));
         return Merge(world, Remarks.Joined(texts, [.. all.Select(notice => notice.Since is null ? notice with { Since = _since[notice.Id] } : notice)
@@ -67,6 +69,11 @@ public sealed partial class NoticeList
         {
             var row = Meet(all[i], played);
             var notice = all[i];
+            if (row.IsPinned && notice.Key == WishList.Key)
+            {
+                // Another person can speak for the wish by now, and the words name that one.
+                row.Thing = notice.Target;
+            }
             if (row.IsPinned && row.Thing != 0)
             {
                 if (Pinned(world, row) is var thing && thing == 0)
@@ -99,6 +106,9 @@ public sealed partial class NoticeList
         }
     }
 
+    /// <summary>The player keeps this row.</summary>
+    public bool IsPinned(string id) => _rows.TryGetValue(id, out var row) && row.IsPinned;
+
     /// <summary>Keeps a row with a time until the player removes it, or takes the pin away.</summary>
     public void TogglePin(Notice notice)
     {
@@ -117,7 +127,7 @@ public sealed partial class NoticeList
         {
             _rows[notice.Id] = row = new() { Weight = notice.Weight, Since = notice.Since };
         }
-        var again = notice.Until is not null && notice.Since > row!.Since;
+        var again = notice.Length != Length.Lasts && notice.Since > row!.Since;
         var isWorse = notice.Weight > row!.Weight;
         if (row.MissedAt is { } missed)
         {
