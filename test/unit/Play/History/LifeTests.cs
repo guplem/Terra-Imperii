@@ -248,15 +248,15 @@ public sealed class LifeTests
         for (var i = 0; i < 80; i++)
         {
             town.Run(Calendar.TicksPerYear / 80);
-            if (i is > 35 and < 70 && i % 5 == 0)
+            if (i is > 10 and < 76 && i % 5 == 0)
             {
                 // The hunger is over, and the winter comes with no wood.
                 town.World.Set(store, new Stock(Amounts.Of((Good.Bread, 80))));
             }
-            if (i is 62 or 63)
+            if (i is >= 62 and < 67)
             {
                 // The long autumn brought them enough wood, so the test takes it away.
-                town.World.All<Household>().ToList().ForEach(home => town.World.Set(home.Entity, Stock.Empty));
+                town.World.All<Stock>().ToList().ForEach(item => town.World.Set(item.Entity, new Stock(item.Component.Held.With(Good.Wood, -item.Component.Held[Good.Wood]))));
                 town.World.All<Needs>().ToList().ForEach(item => town.World.Set(item.Entity, item.Component with { Warmth = 0, Health = 500 }));
             }
             if (i == 30)
