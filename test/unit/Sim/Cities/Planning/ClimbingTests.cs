@@ -102,7 +102,7 @@ public sealed class ClimbingTests
             town.Settler(14 + i, 60);
         }
         Plans Homes(int most) => new() { Wishes = [Beds, BetterHome], WoodReserve = 0, BetterHomesFrom = 1, Climbs = true, MostHomes = most };
-        Assert.IsType<Replace>(Assert.Single(Builds(town, Homes(2), mostBeds: 18)));
+        Assert.IsType<Replace>(Assert.Single(Builds(town, Homes(2), mostBeds: 16)));
         Assert.IsType<PlaceBuilding>(Assert.Single(Builds(town, Homes(3), mostBeds: 18)));
 
         // With no stone, no better home will ever come.
@@ -112,6 +112,27 @@ public sealed class ClimbingTests
             bare.Settler(14 + i, 60);
         }
         Assert.Equal(BuildingType.Hut, Assert.IsType<PlaceBuilding>(Assert.Single(Builds(bare, Homes(2), mostBeds: 18))).Type);
+    }
+
+    // The best house of Egypt has two beds less than the one of Rome, so its town needs more homes for the same people.
+    [Theory]
+    [InlineData(12, true)]
+    [InlineData(14, false)]
+    public void A_people_with_smaller_houses_gets_more_of_them(int mostBeds, bool changes)
+    {
+        var town = Town();
+        Culture.Settle(town.World, Civilization.Egypt);
+        KnowledgeRules.Teach(town.World, [Piece.WalledGarden]);
+        for (var i = 0; i < 2; i++)
+        {
+            Construction.Found(town.World, Culture.Plan(town.World, BuildingType.Hut, 40, 20 + (12 * i), 0), true);
+        }
+        for (var i = 0; i < 8; i++)
+        {
+            town.Settler(14 + i, 60);
+        }
+        Plans plans = new() { Wishes = [Beds, BetterHome], WoodReserve = 0, BetterHomesFrom = 1, Climbs = true, MostHomes = 2 };
+        Assert.Equal(changes, Assert.Single(Builds(town, plans, mostBeds)) is Replace);
     }
 
     // Ten beds. A house of brick has eight, and one of timber has six. The other hut also needs one more bed on its day.
