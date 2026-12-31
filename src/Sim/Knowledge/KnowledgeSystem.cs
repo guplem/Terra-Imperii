@@ -6,7 +6,7 @@ using Terra.Sim.Families;
 
 namespace Terra.Sim.Knowledge;
 
-/// <summary>Gives each city its first knowledge, and keeps what the people know. The work itself teaches in <see cref="Discovery"/>.</summary>
+/// <summary>Gives each city its first knowledge, and lets skilled people think. The work itself teaches in <see cref="Discovery"/>.</summary>
 public sealed class KnowledgeSystem : ISystem
 {
     // The youngest piece that opens a building of older games.
@@ -23,17 +23,7 @@ public sealed class KnowledgeSystem : ISystem
         }
         foreach (var (_, known) in world.All<CityKnowledge>())
         {
-            if (!Ownership.HasPeople(world, known.City))
-            {
-                Memory.Wait(world, known);
-                continue;
-            }
-            if (world.Now % Calendar.TicksPerDay == 0)
-            {
-                Memory.PassOn(world, known.City);
-            }
-            Memory.Keep(world, known.City);
-            Discovery.Think(world, KnowledgeRules.Of(world, known.City)!);
+            Discovery.Think(world, known);
         }
     }
 
@@ -54,7 +44,7 @@ public sealed class KnowledgeSystem : ISystem
 
     /// <summary>
     /// A new version can ask for a piece that opens an old building. A city with a ready one knows how, so its menu keeps it.
-    /// It happens one time, at the first opening of a save from an older game: later a city can forget the piece.
+    /// It happens one time, at the first opening of a save from an older game: later a city must learn the piece.
     /// </summary>
     public static void Remember(World world)
     {
@@ -72,11 +62,10 @@ public sealed class KnowledgeSystem : ISystem
     private static void Begin(World world, int city)
     {
         var known = Books.WithNeeds(Culture.Of(world, city), Needed(world, city, Built(world, city)));
-        var holders = new Holders(Discovery.Youngest(world, city).Order());
         var entity = world.Create();
         world.Set(entity, new BuildingsKnown(Newest));
         world.Set(entity, new CityKnowledge(city, new([.. known.Select(piece =>
-            new Learning(piece, Learning.Full, Way.Old, world.Now, null, holders))])));
+            new Learning(piece, Learning.Full, Way.Old, world.Now, null))])));
     }
 
     // The sites and the coming buildings too.

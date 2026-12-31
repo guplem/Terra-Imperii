@@ -34,7 +34,7 @@ public sealed class LearnedBuildingTests
     private World World => _town.World;
 
     private void Teach(params Piece[] pieces) => KnowledgeRules.Change(World, 0, known => pieces.Aggregate(known, (all, piece) =>
-        all.With(new(piece, Learning.Full, Way.Trade, 0, null, Holders.None))));
+        all.With(new(piece, Learning.Full, Way.Trade, 0, null))));
 
     private PieceCard Card(Piece piece) => KnowledgeWords.Page(World, English).Single(card => card.Piece == piece);
 
@@ -161,19 +161,11 @@ public sealed class LearnedBuildingTests
     }
 
     [Fact]
-    public void A_forgotten_piece_of_others_comes_back_only_by_trade()
-    {
-        string Say(Piece piece) => KnowledgeWords.Say(World, English, new(NoticeKind.Forgotten, Severity.Warning, new(0, 0), 0, 1, 0, 1, Piece: piece));
-        Assert.Contains("learn it again", Say(Piece.Mortar));
-        Assert.Contains("trade", Say(Piece.Shaduf));
-    }
-
-    [Fact]
     public void The_page_shows_the_price_of_the_own_people_and_a_piece_of_others_only_with_its_trade()
     {
         Assert.StartsWith("School: 10 lessons", Card(Piece.Writing).Ways[0]);
         Assert.DoesNotContain(KnowledgeWords.Page(World, English), card => card.Piece == Piece.WalledGarden);
-        KnowledgeRules.Change(World, 0, known => known.With(new(Piece.WalledGarden, Learning.Full / 2, Way.Trade, -1, null, Holders.None)));
+        KnowledgeRules.Change(World, 0, known => known.With(new(Piece.WalledGarden, Learning.Full / 2, Way.Trade, -1, null)));
         var card = Card(Piece.WalledGarden);
         Assert.StartsWith("Deals: 12 loads", Assert.Single(card.Ways));
         Assert.Equal(["The shaduf"], card.Needs);

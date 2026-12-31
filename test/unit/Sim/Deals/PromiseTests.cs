@@ -193,18 +193,6 @@ public sealed class PromiseTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void A_city_that_forgot_the_lesson_breaks_the_deal(bool isOurs)
-    {
-        var town = Scholars(isOurs);
-        town.Agree(town.Side(isOurs), [DealPart.Teach(Piece.Weights)]);
-        KnowledgeRules.Change(town.World, town.Side(isOurs), known => known with { Pieces = Learnings.None });
-        town.Until(() => town.World.All<Deal>().Count == 0, 6 * Day);
-        AssertBroken(town, isOurs);
-    }
-
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
     public void A_family_walks_to_its_new_home(bool isOurs)
     {
         var town = new DealTown();
@@ -330,7 +318,7 @@ public sealed class PromiseTests
     {
         var town = new DealTown();
         town.Run(1);
-        KnowledgeRules.Change(town.World, town.Side(isOurs), known => known with { Pieces = new([new(Piece.Weights, Learning.Full, Way.School, 0, null, new([1, 2, 3]))]) });
+        KnowledgeRules.Change(town.World, town.Side(isOurs), known => known with { Pieces = new([new(Piece.Weights, Learning.Full, Way.School, 0, null)]) });
         KnowledgeRules.Change(town.World, town.Side(!isOurs), known => known with { Pieces = Learnings.None });
         return town;
     }

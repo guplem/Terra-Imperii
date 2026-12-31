@@ -6,7 +6,6 @@ using Terra.Sim.Diplomacy;
 using Terra.Sim.Families;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
-using Terra.Sim.Knowledge;
 using Terra.Sim.Living;
 using Terra.Sim.Moods;
 using Terra.Sim.Work;
@@ -42,7 +41,6 @@ internal static class PeopleProblems
         Clothes(world, people, findings);
         Homes(world, people, findings);
         Moods(world, findings);
-        Fading(world, findings);
     }
 
     internal static bool IsFreezing(Needs needs) => needs is { Warmth: 0, Health: < Ill };
@@ -216,15 +214,6 @@ internal static class PeopleProblems
         {
             var isUrgent = world.Now - unhappy[0].Component.LowSince >= MigrationSystem.Patience * 3 / 4;
             findings.Add(NoticeKind.Unhappy, isUrgent ? Severity.Danger : Severity.Warning, unhappy.Length, [.. unhappy.Select(item => item.Entity.Id)]);
-        }
-    }
-
-    // The words name one piece and its last person, so the click must find the same one.
-    private static void Fading(World world, Findings findings)
-    {
-        if (Memory.AtRisk(world) is [var first, ..] all)
-        {
-            findings.Add(NoticeKind.KnowledgeFades, Severity.Warning, all.Count, first.Last == 0 ? [] : [first.Last], piece: first.Piece.Piece);
         }
     }
 }

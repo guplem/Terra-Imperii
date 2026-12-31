@@ -46,9 +46,6 @@ public enum NoticeKind : byte
     /// <summary>Our buildings on the land of another city. The count is their number.</summary>
     OnForeignLand,
 
-    /// <summary>Only one person knows something, or nobody any more, and no school keeps it. The place is that person, and the count is the number of pieces.</summary>
-    KnowledgeFades,
-
     /// <summary>Fields that get too little water in every year. The count is their number.</summary>
     DryFields,
 
@@ -104,9 +101,6 @@ public enum NoticeKind : byte
 
     /// <summary>A person whom the player remembers had an idea. The place is the person, and the piece is closer now.</summary>
     NewIdea,
-
-    /// <summary>The city forgot a piece.</summary>
-    Forgotten,
 
     /// <summary>It lasts like a problem: people will have no warm clothes in the next winter. The count is their number.</summary>
     FewClothes,

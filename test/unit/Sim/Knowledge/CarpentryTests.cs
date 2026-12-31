@@ -36,7 +36,7 @@ public sealed class CarpentryTests
     [Theory]
     [InlineData(true, false, Refusal.None)]
     [InlineData(true, true, Refusal.NotKnown)] // A site is only a plan.
-    [InlineData(false, false, Refusal.NotKnown)] // This version began the city, so it learns or forgets as all others.
+    [InlineData(false, false, Refusal.NotKnown)] // This version began the city, so it learns as all others.
     public void Only_a_city_of_an_older_game_knows_how_to_build_the_store_that_stands(bool isOld, bool isSite, Refusal answer)
     {
         var town = new SmallTown();

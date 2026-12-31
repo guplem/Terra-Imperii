@@ -115,17 +115,6 @@ public sealed class StageWordTests
         Assert.True(KnowledgeSheet.Of(town.World, English).NeedsSchool);
     }
 
-    [Fact]
-    public void A_hamlet_that_can_lose_knowledge_reads_what_helps_before_the_school()
-    {
-        var town = Hamlet();
-        KnowledgeRules.Change(town.World, 0, known => known.With(new Learning(Piece.Sickle, Learning.Full, Way.Practice, 0, null, Holders.None)));
-        string Who() => KnowledgeWords.Page(town.World, English).Single(card => card.Piece == Piece.Sickle).Who!.Text;
-        Assert.Equal("Nobody alive knows this. It is lost one year after the last person who knew it is gone. You can build a school in the stage Town", Who());
-        StageRules.Open(town.World, Town);
-        Assert.Equal("Nobody alive knows this. There is still time: a school saves it", Who());
-    }
-
     [Theory]
     [InlineData(Civilization.Rome)]
     [InlineData(Civilization.Egypt)]

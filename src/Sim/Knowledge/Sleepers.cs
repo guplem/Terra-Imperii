@@ -35,17 +35,13 @@ public static class Sleepers
     internal static IReadOnlyList<Piece> Of(World world, int city) => KnowledgeRules.Of(world, city) is not { } known ? []
         : [.. known.Pieces.Items.Where(item => item.IsKnown && IsHidden(world, city, item.Piece)).Select(item => item.Piece)];
 
-    /// <summary>A stage opened. The city knows now what slept, and the young ones know it best.</summary>
+    /// <summary>A stage opened. The news tells what slept, with the person who heard it.</summary>
     internal static void Wake(World world, int city, IReadOnlyList<Piece> slept)
     {
         foreach (var piece in slept.Where(piece => !IsHidden(world, city, piece)))
         {
-            var holders = new Holders(Discovery.Youngest(world, city).Order());
-            // The sentence names who heard it, so a click must find that person.
             var finder = KnowledgeRules.Of(world, city)?.Find(piece)?.Finder?.Person ?? 0;
-            var who = world.Has<Citizen>(new(finder)) ? finder : holders.People is [var first, ..] ? first : 0;
-            KnowledgeRules.Change(world, city, known => known.With(known.Find(piece)! with { At = world.Now, Holders = holders, LostAt = -1 }));
-            News.Report(world, NoticeKind.Learned, Severity.Info, Ownership.Middle(world, city), who, city: city, piece: piece);
+            News.Report(world, NoticeKind.Learned, Severity.Info, Ownership.Middle(world, city), finder, city: city, piece: piece);
         }
     }
 }

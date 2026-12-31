@@ -54,7 +54,7 @@ internal static class Movers
             {
                 DealRules.Keep(world, promise);
             }
-            else if (KnowledgeRules.Knows(world, known.Part.Piece, known.Giver))
+            else
             {
                 Envoys.Send(world, known.Giver, new(known.Taker, Purpose.Teach, promise.Id, Stage.Go, world.Now, Load.None, Load.None));
             }
@@ -85,8 +85,8 @@ internal static class Movers
         }
         if (journey.Purpose == Purpose.Teach)
         {
-            var listeners = Discovery.Youngest(world, promise.Taker);
-            Discovery.Add(world, promise.Taker, promise.Part.Piece, Learning.Full, Way.Trade, new(listeners is [var first, ..] ? first : 0), () => listeners);
+            // The whole piece at once. The other side still knows it too.
+            Discovery.Add(world, promise.Taker, promise.Part.Piece, Learning.Full, Way.Trade, Discovery.Listener(world, promise.Taker));
             DealRules.Keep(world, entity);
             return;
         }

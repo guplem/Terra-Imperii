@@ -105,8 +105,9 @@ public static class DealWords
         DealKind.Land => texts[$"deal.help.Land.{Way(world, part, giver)}"],
         // The lesson counts only from the day of its stage, and the player must know it before the deal.
         DealKind.Knowledge when giver != Ownership.FirstCity && Sleepers.IsHidden(world, Ownership.FirstCity, part.Piece) =>
-            $"{texts["deal.help.Knowledge.later", StageWords.Name(world, texts, Sleepers.StageOf(world, Ownership.FirstCity, part.Piece))]} {KnowledgeWords.Gives(world, texts, PieceKinds.Of(part.Piece))}. {texts["deal.help.Knowledge"]}",
-        DealKind.Knowledge when giver != Ownership.FirstCity => $"{KnowledgeWords.Gives(world, texts, PieceKinds.Of(part.Piece))}. {texts["deal.help.Knowledge"]}",
+            $"{texts["deal.help.Knowledge.later", StageWords.Name(world, texts, Sleepers.StageOf(world, Ownership.FirstCity, part.Piece))]} {KnowledgeWords.Gives(world, texts, PieceKinds.Of(part.Piece))}. {texts["deal.help.Knowledge.theirs"]}",
+        DealKind.Knowledge when giver != Ownership.FirstCity => $"{KnowledgeWords.Gives(world, texts, PieceKinds.Of(part.Piece))}. {texts["deal.help.Knowledge.theirs"]}",
+        DealKind.Knowledge => texts["deal.help.Knowledge.ours"],
         DealKind.View => texts[$"deal.help.View.{Side(giver)}"],
         _ => texts[$"deal.help.{part.Kind}"],
     };

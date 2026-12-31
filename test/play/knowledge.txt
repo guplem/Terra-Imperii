@@ -61,16 +61,16 @@ speed 30
 until knows:Bricks 280
 speed 1
 
-# The news opens the page at the new piece, and one click goes to the people who know it.
+# The city knows it now, so the page says who brought it, and the school has nothing more to teach about it.
 key K
 click part:GroupKnown
 wait 0.5
 click part:PieceBricks
 wait 0.5
-click part:ShowHolders
+expect piece:Bricks
+expect part:Wish:0
+key K
 expect knowledge:0
-expect some:1
-key Esc
 # The menu is still at the town.
 key B
 expect stage:1

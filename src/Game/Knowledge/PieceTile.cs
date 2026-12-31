@@ -57,8 +57,7 @@ internal sealed partial class PieceTile : PanelContainer
     {
         (_card, _isChosen) = (card, isChosen);
         var isFar = card.Nearness == Nearness.Far;
-        (_sign.Sign, _sign.Color) = card.Who?.IsInDanger == true ? (Sign.Warning, Style.Care)
-            : card.Nearness == Nearness.Known ? (Sign.Done, Style.Good)
+        (_sign.Sign, _sign.Color) = card.Nearness == Nearness.Known ? (Sign.Done, Style.Good)
             : (isFar ? Sign.None : Sign.Knowledge, Style.TerracottaDark);
         _name.Text = card.Name;
         _name.AddThemeColorOverride("font_color", isFar ? Style.SoftInk : Style.Ink);

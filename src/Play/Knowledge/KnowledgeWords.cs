@@ -34,13 +34,12 @@ public enum Nearness : byte
 /// <param name="Gives">What it opens or makes better, with both numbers.</param>
 /// <param name="Ways">Each way to learn it, with its price.</param>
 /// <param name="Needs">The names of the pieces that come first and are missing.</param>
-/// <param name="Story">Who brought it, or null before that.</param>
-/// <param name="Who">The people of the city who know it now, or null for a piece that nobody found yet.</param>
+/// <param name="Story">Who brought it, how and in which year, or null before that.</param>
 /// <param name="IsWish">The player chose it for the school.</param>
 /// <param name="IsTaught">The own school can teach it. A piece of others comes only with a trade.</param>
 public sealed record PieceCard(
     Piece Piece, Realm Realm, string Name, Nearness Nearness, float Share, string Gives, IReadOnlyList<string> Ways, IReadOnlyList<string> Needs,
-    string? Story, PieceHolders? Who, bool IsWish, bool IsTaught)
+    string? Story, bool IsWish, bool IsTaught)
 {
     /// <summary>What the school still needs for it: the lessons and their goods. Zero when only another way brings it.</summary>
     public (int Lessons, Amounts Goods) Price { get; init; }
@@ -49,18 +48,9 @@ public sealed record PieceCard(
     public string? AtWork { get; init; }
 }
 
-/// <summary>Who keeps a piece.</summary>
-/// <param name="People">The people, for a selection.</param>
-/// <param name="Text">Their names, or what keeps the piece without them.</param>
-/// <param name="IsInDanger">One more death, or only time, takes the piece away.</param>
-public sealed record PieceHolders(IReadOnlyList<int> People, string Text, bool IsInDanger);
-
 /// <summary>Says what the city knows, what is near, and why.</summary>
 public static class KnowledgeWords
 {
-    /// <summary>More names say nothing more.</summary>
-    private const int MostNames = 3;
-
     /// <summary>
     /// All pieces that the city can find or already has, or nothing before the first tick of a city. What belongs to a closed stage
     /// is not there: nobody can do anything about it.
@@ -164,7 +154,11 @@ public static class KnowledgeWords
         return texts[$"knowledge.by.{piece.By}", who];
     }
 
-    /// <summary>The words of the news and of the warning.</summary>
+    // Nobody saw the day of what the people always knew, so it has no year.
+    private static string InYear(World world, Texts texts, Learning piece) => piece.By == Way.Old ? Story(world, texts, piece)
+        : texts["story.year", (piece.At / Calendar.TicksPerYear) + 1, Story(world, texts, piece)];
+
+    /// <summary>The words of the news.</summary>
     public static string Say(World world, Texts texts, RuleNotice notice)
     {
         switch (notice.Kind)
@@ -175,13 +169,6 @@ public static class KnowledgeWords
                 return texts[notice.Key, Name(texts, last.Piece), Story(world, texts, last), gives];
             case NoticeKind.NewIdea when world.Has<Citizen>(new(notice.Place)):
                 return texts[notice.Key, Name(texts, notice.Piece), PersonWords.Name(world, texts, notice.Place)];
-            case NoticeKind.Forgotten:
-                return texts[Culture.PeopleOf(world).Row(notice.Piece) is null ? "notice.Forgotten.others" : notice.Key, Name(texts, notice.Piece)];
-            case NoticeKind.KnowledgeFades:
-                // The most urgent one has its name, so that the player knows what to do.
-                var urgent = !world.Has<Citizen>(new(notice.Place)) ? AskForSchool(world, texts, "notice.KnowledgeFades.nobody", Name(texts, notice.Piece))
-                    : AskForSchool(world, texts, "notice.KnowledgeFades.last", PersonWords.Name(world, texts, notice.Place), Name(texts, notice.Piece));
-                return notice.Count > 1 ? $"{urgent}. {texts[notice.Key, notice.Count - 1]}" : urgent;
             default:
                 return texts[$"short.{notice.Kind}", Name(texts, notice.Piece)];
         }
@@ -196,7 +183,7 @@ public static class KnowledgeWords
             kind.Piece, kind.Realm, Name(texts, kind.Piece), nearness, (state?.Progress ?? 0) / (float)Learning.Full,
             Gives(world, texts, kind), nearness == Nearness.Known ? [] : Ways(world, texts, row, state?.Progress ?? 0, nearness == Nearness.Near),
             [.. row.Needs.Where(need => !known.Knows(need)).Select(need => Name(texts, need))],
-            state is { IsKnown: true } ? Story(world, texts, state) : null, state is { IsKnown: true } ? Who(world, texts, state) : null, known.Study == kind.Piece, IsTaught(world, kind.Piece))
+            state is { IsKnown: true } ? InYear(world, texts, state) : null, known.Study == kind.Piece, IsTaught(world, kind.Piece))
         {
             Price = nearness == Nearness.Known ? default : Price(world, row, state?.Progress ?? 0),
             AtWork = AtWork(world, texts, kind.Piece),
@@ -206,25 +193,6 @@ public static class KnowledgeWords
     /// <summary>The stage that brings the school, or null when the city can build one.</summary>
     internal static string? SchoolStage(World world, Texts texts) => Culture.PeopleOf(world).First(Role.School) is var type && StageRules.IsOpen(world, type) ? null
         : StageWords.Name(world, texts, StageRules.Of(world, type));
-
-    // Only a school keeps all knowledge. A hamlet has none yet, so its words name what helps until then.
-    private static string AskForSchool(World world, Texts texts, string key, params object[] parts) =>
-        SchoolStage(world, texts) is { } stage ? texts[$"{key}.later", [.. parts, stage]] : texts[key, parts];
-
-    private static PieceHolders Who(World world, Texts texts, Learning piece)
-    {
-        var people = Memory.Living(world, Ownership.FirstCity, piece);
-        var isInDanger = Memory.AtRisk(world).Any(item => item.Piece.Piece == piece.Piece);
-        var names = people.Take(MostNames).Select(person => PersonWords.Name(world, texts, person)).ToArray();
-        var text = people.Count switch
-        {
-            0 => isInDanger ? AskForSchool(world, texts, "knowledge.who.nobody") : texts["knowledge.who.kept"],
-            1 when isInDanger => AskForSchool(world, texts, "knowledge.who.last", names[0]),
-            <= MostNames => texts["knowledge.who", names.Length == 1 ? names[0] : $"{string.Join(", ", names[..^1])}{texts["and"]}{names[^1]}"],
-            _ => texts["knowledge.who.more", string.Join(", ", names), people.Count - MostNames],
-        };
-        return new(people, text, isInDanger);
-    }
 
     // Only what is missing: other ways and an old knowledge already filled a part.
     private static (int Lessons, Amounts Goods) Price(World world, BookRow row, int progress)

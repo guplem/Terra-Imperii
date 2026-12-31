@@ -147,15 +147,13 @@ public sealed class StageTests
     {
         var town = Hamlet(8);
         KnowledgeRules.Teach(town.World, [Piece.Mortar]);
-        Discovery.Add(town.World, Us, Piece.Bricks, Learning.Full, Way.Trade, default, () => []);
+        Discovery.Add(town.World, Us, Piece.Bricks, Learning.Full, Way.Trade, default);
         Assert.Equal((true, false), (KnowledgeRules.Knows(town.World, Piece.Bricks), Says(town, NoticeKind.Learned)));
         Assert.Equal(Refusal.LaterStage, KnowledgeRules.Check(town.World, BuildingType.BrickHouse, Us));
-        Assert.DoesNotContain(Memory.AtRisk(town.World), item => item.Piece.Piece == Piece.Bricks);
         town.Run(3 * Look);
         Join(town, PeopleFor(Town));
         town.Run(Look);
         Assert.Equal((Refusal.None, true), (KnowledgeRules.Check(town.World, BuildingType.BrickHouse, Us), Says(town, NoticeKind.Learned)));
-        Assert.NotEmpty(Memory.Living(town.World, Us, KnowledgeRules.Of(town.World)!.Find(Piece.Bricks)!));
     }
 
     [Fact]

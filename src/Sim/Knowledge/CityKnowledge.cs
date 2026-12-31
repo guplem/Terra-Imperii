@@ -9,7 +9,7 @@ namespace Terra.Sim.Knowledge;
 /// </summary>
 public sealed record BuildingsKnown(Piece Newest);
 
-/// <summary>What one city knows and learns. It is a component of its own entity. The first tick gives it to each city.</summary>
+/// <summary>What one city knows and learns. It belongs to the city and not to its people. It is a component of its own entity. The first tick gives it to each city.</summary>
 /// <param name="City">The number of the city.</param>
 /// <param name="Pieces">The pieces that the city knows or began to learn.</param>
 /// <param name="Study">What the player wants in the school, or None.</param>
@@ -42,9 +42,7 @@ public sealed record CityKnowledge(int City, Learnings Pieces, Piece Study = Pie
 /// <param name="By">The way that finished it.</param>
 /// <param name="At">The tick when the city knew it.</param>
 /// <param name="Finder">Who brought it, or null.</param>
-/// <param name="Holders">The people who know it.</param>
-/// <param name="LostAt">The tick when the last of them was gone, or -1.</param>
-public sealed record Learning(Piece Piece, int Progress, Way By, long At, Finder? Finder, Holders Holders, long LostAt = -1)
+public sealed record Learning(Piece Piece, int Progress, Way By, long At, Finder? Finder)
 {
     /// <summary>A small step, such as one tick of work, still counts.</summary>
     public const int Full = 1_000_000;
@@ -75,16 +73,4 @@ public sealed class Learnings(IEnumerable<Learning> items)
     public IReadOnlyList<Learning> Items => _items;
 
     public override string ToString() => string.Join(' ', Items);
-}
-
-/// <summary>The numbers of people, with a text of its own for the state hash.</summary>
-public sealed class Holders(IEnumerable<int> people)
-{
-    private readonly int[] _people = [.. people];
-
-    public static Holders None { get; } = new([]);
-
-    public IReadOnlyList<int> People => _people;
-
-    public override string ToString() => string.Join(',', People);
 }

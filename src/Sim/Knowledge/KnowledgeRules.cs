@@ -5,12 +5,9 @@ using Terra.Sim.Core;
 
 namespace Terra.Sim.Knowledge;
 
-/// <summary>The questions that the other rules and the screen ask.</summary>
+/// <summary>The questions that the other rules and the screen ask. What a city learned once, it knows for ever, also with no people.</summary>
 public static class KnowledgeRules
 {
-    /// <summary>A city can forget what nobody knows any more. With false here, knowledge stays for ever.</summary>
-    public static bool CanForget => true;
-
     /// <summary>The knowledge of the city, or null before its first tick.</summary>
     public static CityKnowledge? Of(World world, int city = Ownership.FirstCity) => Find(world, city)?.Knowledge;
 
@@ -104,10 +101,9 @@ public static class KnowledgeRules
         {
             return;
         }
-        var holders = new Holders(Discovery.Youngest(world, city).Order());
         foreach (var piece in Books.WithNeeds(Culture.Of(world, city), pieces).Where(piece => !known.Knows(piece)))
         {
-            Change(world, city, now => now.With(new(piece, Learning.Full, Way.Old, world.Now, null, holders)));
+            Change(world, city, now => now.With(new(piece, Learning.Full, Way.Old, world.Now, null)));
         }
     }
 

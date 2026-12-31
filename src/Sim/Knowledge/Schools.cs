@@ -139,7 +139,7 @@ public static class Schools
         Statistics.Add(world, city, Statistic.LessonsGiven);
         if (Subject(world, city) is { } row)
         {
-            Discovery.Add(world, city, row.Piece, Discovery.Share(row.Lessons), Way.School, teacher, () => [teacher.Id, .. Pupils(world, school).Select(pupil => pupil.Id)]);
+            Discovery.Add(world, city, row.Piece, Discovery.Share(row.Lessons), Way.School, teacher);
         }
     }
 }

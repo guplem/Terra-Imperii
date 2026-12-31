@@ -49,7 +49,6 @@ internal static class RuleNotices
     private static bool IsQuiet(World world, RuleNotice notice) => notice.Kind switch
     {
         NoticeKind.SoldiersGather or NoticeKind.SoldiersCome => world.All<Raid>().Count == 0,
-        NoticeKind.KnowledgeFades => Memory.AtRisk(world).Count == 0,
         NoticeKind.NoFamilies => !Relations.IsShunned(world, Ownership.FirstCity),
         NoticeKind.LittleFuel => MissingLogs(world) is null,
 
@@ -200,7 +199,7 @@ internal static class RuleNotices
             >= NoticeKind.DealAgreed and <= NoticeKind.TheyBrokeADeal => texts[notice.Key, name],
             NoticeKind.OnForeignLand when Hosts(world, texts, notice.Count) is { } hosts => texts[notice.Count == 1 ? "notice.OnForeignLand.of-one" : "notice.OnForeignLand.of", notice.Count, hosts],
             NoticeKind.NewStage => StageWords.Say(world, texts, notice),
-            NoticeKind.Learned or NoticeKind.NewIdea or NoticeKind.Forgotten or NoticeKind.KnowledgeFades => KnowledgeWords.Say(world, texts, notice),
+            NoticeKind.Learned or NoticeKind.NewIdea => KnowledgeWords.Say(world, texts, notice),
             NoticeKind.ChestFalls => $"{texts[notice.Key]}. {texts["budget.help"]} {CoinReasons.Say(world, texts)}".TrimEnd(' ', '.'),
             _ => texts[notice.Key, notice.Count],
         };
@@ -257,7 +256,7 @@ internal static class RuleNotices
         {
             NoticeKind.LittleFood when notice.Count == 0 => texts[key, CityWords.HowLong(texts, Pantry.FoodDays(world))],
             NoticeKind.NewStage => texts[$"short.NewStage.{Culture.PeopleOf(world).Stages[notice.Count].Name}"],
-            NoticeKind.Learned or NoticeKind.NewIdea or NoticeKind.Forgotten or NoticeKind.KnowledgeFades => texts[key, KnowledgeWords.Name(texts, notice.Piece)],
+            NoticeKind.Learned or NoticeKind.NewIdea => texts[key, KnowledgeWords.Name(texts, notice.Piece)],
             NoticeKind.StoreFar when HasNoStore(world, notice) => texts[notice.Count == 1 ? "short.StoreFar.no-way.one" : "short.StoreFar.no-way", notice.Count],
             _ when notice.City != 0 => texts[key, neighbor],
             _ => texts[key, notice.Count],
