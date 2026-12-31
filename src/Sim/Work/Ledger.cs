@@ -140,6 +140,9 @@ internal sealed class Ledger
     /// <summary>The units on the way to this place.</summary>
     public int Coming(Entity into, Good good) => _coming.GetValueOrDefault((into.Id, good));
 
+    /// <summary>The units that somebody takes from this place soon.</summary>
+    public int Taken(Entity from, Good good) => _leaving.GetValueOrDefault((from.Id, good));
+
     /// <summary>The units that nobody else takes.</summary>
     public int Available(Entity from, Good good)
     {

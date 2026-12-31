@@ -107,6 +107,21 @@ internal sealed partial class ForestView : Node3D
     /// <summary>The trees that the rules have now.</summary>
     public List<PlantedTree> Trees => _changes.Trees;
 
+    /// <summary>The number of details of a near tree.</summary>
+    public static int Steps => Limits.Length + 1;
+
+    /// <summary>
+    /// Counts the trees of each detail, from the copies for the near trees. The last number counts those that only the far
+    /// copies show.
+    /// </summary>
+    public void CountDetails(int[] counts)
+    {
+        foreach (var tile in _layers[0].All)
+        {
+            tile.CountDetails(counts);
+        }
+    }
+
     /// <summary>The strength of the winter now.</summary>
     public Func<float> Winter { get; init; } = () => 0;
 
@@ -274,6 +289,8 @@ internal sealed partial class ForestView : Node3D
 
         public (int, int) KeyOf(PlantedTree tree) => (Mathf.FloorToInt(tree.X / (Tile * Together)), Mathf.FloorToInt(tree.Z / (Tile * Together)));
 
+        public IEnumerable<TreeTile> All => _tiles.Values.SelectMany(tiles => tiles);
+
         public List<TreeTile> At((int, int) key) => _tiles.GetOrAdd(key, _ => []);
     }
 
@@ -297,6 +314,14 @@ internal sealed partial class ForestView : Node3D
         }
 
         public List<PlantedTree> Trees { get; } = [];
+
+        public void CountDetails(int[] counts)
+        {
+            foreach (var copies in _shapes.Values)
+            {
+                copies.CountDetails(counts);
+            }
+        }
 
         public bool Remove(PlantedTree tree)
         {
