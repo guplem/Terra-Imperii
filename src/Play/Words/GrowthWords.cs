@@ -227,42 +227,22 @@ public static class GrowthWords
     // The weakest workplace between the field and the meal. One more farm is the answer only when all the others work.
     private static (string, BuildingType?, int, IReadOnlyList<int>) Food(World world, Texts texts)
     {
-        var people = Culture.PeopleOf(world);
-        var eaters = world.Ours<Needs>().Count;
-
-        // Flour for a day of everybody waits, so the next workplace is too slow, or nobody has it.
-        var slow = people.FoodChain.Select(role => BuildMenu.First(world, role)).Reverse().Where(type => GoodKinds.All.Any(good =>
-            good != Good.Water && Needs.FoodIn(good) == 0 && people.Of(type).In[good] > 0 && CityGoods.Count(world)[(int)good].Total >= eaters));
-
-        // A place that has nobody because its field sleeps in winter is not weak.
-        var idle = people.FoodChain.Select(role => BuildMenu.First(world, role)).Where(type => !world.Ours<Building>().Any(item => item.Component.Role == BuildingKinds.RoleOf(type)
-            && Storage.IsReady(world, item.Entity) && !ImportanceWords.LacksPeople(world, item.Entity)));
-        foreach (var type in slow.Concat(idle))
+        foreach (var type in WeakPlace.Slow(world).Concat(WeakPlace.Idle(world)))
         {
             return Workplace(world, texts, type);
         }
+        var people = Culture.PeopleOf(world);
         var isFirst = GoodsLog.Of(world).Made[people.Of(people.First(Role.Farm)).Gathers] == 0;
         return isFirst || Clock.IsWinter(world.Now)
             ? (texts[isFirst ? "growth.advice.harvest" : "growth.advice.spring"], null, world.Ours<Building>().First(item => item.Component.Role == Role.Farm).Entity.Id, [])
             : Workplace(world, texts, people.First(Role.Farm));
     }
 
-    // A workplace that has nobody, that has free places, that is not ready, that nobody built, or that is too small. The
-    // free places come before a new building, because the free people already have work there and more of them are not free.
     private static (string, BuildingType?, int, IReadOnlyList<int>) Workplace(World world, Texts texts, BuildingType type)
     {
-        var ready = world.Ours<Building>().Where(item => item.Component.Role == BuildingKinds.RoleOf(type) && Storage.IsReady(world, item.Entity)).ToArray();
-        var empty = ready.FirstOrDefault(item => ImportanceWords.LacksPeople(world, item.Entity));
-        var few = ready.FirstOrDefault(item => HireSystem.Workers(world, item.Entity).Count < item.Component.Kind.Jobs && ImportanceWords.IsNeeded(world, item.Entity));
-
-        // The words name the place that stands there. It can be a better one than the simplest.
-        return empty.Component is not null ? (texts[$"growth.advice.{empty.Component.Type}.empty"], null, empty.Entity.Id, [])
-            : few.Component is not null ? (texts[$"growth.advice.{few.Component.Type}.few"], null, few.Entity.Id, [])
-            : SiteOf(world, BuildingKinds.RoleOf(type)) is { } site ? (texts[$"growth.advice.{world.Get<Building>(new(site)).Type}.site"], null, site, [])
-            : (texts[ready.Length == 0 ? $"growth.advice.{type}.none" : $"growth.advice.{type}.more"], type, 0, []);
+        var weak = WeakPlace.Of(world, type);
+        return (weak.Say(texts), weak.Place == 0 ? weak.Type : null, weak.Place, []);
     }
 
-    private static int? SiteOf(World world, Role role) =>
-        world.Ours<Building>().Where(item => item.Component.Role == role && world.Has<Site>(item.Entity))
-            .Select(item => (int?)item.Entity.Id).FirstOrDefault();
+    private static int? SiteOf(World world, Role role) => WeakPlace.SiteOf(world, role)?.Id;
 }

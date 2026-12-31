@@ -61,11 +61,11 @@ public static class JobWords
 
     /// <summary>
     /// The fixed people who do nothing against a lack of food, or of wood. The player hears of them, because they do not go
-    /// alone. Who waits at the right place, such as a miller with no grain, also counts.
+    /// alone. Who waits at the right place, such as a miller with no grain, also counts. Who builds such a place helps.
     /// </summary>
     public static int FixedBeside(World world, bool isFood) => world.Ours<Job>().Count(item => item.Component.IsFixed
         && world.TryGet<Building>(new(item.Component.Workplace), out var place)
-        && (world.Has<Waits>(item.Entity) || Crews.IsSite(world, new(item.Component.Workplace)) || !(isFood
+        && (world.Has<Waits>(item.Entity) || !(isFood
             ? place.Role is Role.Gather or Role.Hunt || Supply.MakesFood(world, Ownership.FirstCity, place.Type)
-            : place.Type == BuildingType.WoodCamp)));
+            : place.Role == Role.Wood)));
 }

@@ -96,6 +96,12 @@ public sealed record BuildingNow(string Words, Level Level, int Helper = 0)
 
         // Its people bring what the city has. Only a good that the city lacks stops the work.
         var (lacks, comes) = (SiteWords.Lacks(world, site, SiteWords.There(world)), SiteWords.Comes(world, site));
+        if (lacks[Good.Wood] > 0 && comes.Total == 0 && world.Get<Building>(site).Role == Role.Wood && LandLook.Of(world)?.Logs.TryGetValue(site.Id, out var logs) == true)
+        {
+            // Its people cut the first tree. No other site does that.
+            return logs == 0 ? new(texts["brief.first-logs.none"], Level.Low)
+                : LacksPeople(world, site) ? new(texts["brief.first-logs.add"], Level.Low) : new(texts["brief.first-logs.cut"], Level.Good);
+        }
         return LacksPeople(world, site) ? new(texts[lacks.Total == 0 ? "brief.site-people" : "brief.site-both"], Level.Low)
             : comes.Total > 0 ? Named(texts, "brief.site-brings", good => comes[good] > 0, Level.Good)
             : lacks.Total > 0 ? OfLacks(world, texts, lacks)

@@ -273,9 +273,8 @@ public static class Goals
 
     private static int Logs(World world) => world.Ours<Household>().Count * Pantry.LogsPerWinterDay;
 
-    // The wood that stays when each site has what it needs.
-    private static int Spare(World world) =>
-        Math.Max(0, Pantry.Wood(world) - world.Ours<Site>().Sum(item => Storage.Room(world, item.Entity, Good.Wood)));
+    // The wood that stays when each site has what it needs. The notice counts the same, so both say one number.
+    private static int Spare(World world) => Pantry.SafeLogs(world);
 
     private static int Ready(World world, Goal goal) => goal.Makes != Good.None ? Math.Min(goal.Count, GoodsLog.Of(world).Made[goal.Makes])
         : world.Ours<Building>().Count(item => Counts(goal, item.Component) && Storage.IsReady(world, item.Entity));

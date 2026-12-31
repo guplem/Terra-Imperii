@@ -134,7 +134,7 @@ internal static class PeopleProblems
     {
         var season = Clock.SeasonOf(world.Now);
         var homes = Ownership.All<Household>(world, City);
-        if (season == Season.Spring || homes.Count == 0 || Pantry.MissingFuel(world) is not (> 0 and var missing))
+        if (season == Season.Spring || homes.Count == 0 || Pantry.MissingWinterLogs(world) is not (> 0 and var missing))
         {
             return;
         }
@@ -142,7 +142,9 @@ internal static class PeopleProblems
         {
             Season.Summer => Severity.Info,
             Season.Autumn => Severity.Warning,
-            _ => Severity.Danger,
+
+            // The homes have their logs. Only a wall can still take them, so nobody suffers yet.
+            _ => Pantry.MissingFuel(world) > 0 ? Severity.Danger : Severity.Warning,
         };
         findings.Add(NoticeKind.LittleFuel, severity, missing, [.. Stores(world, Good.Wood), .. homes.Select(item => item.Entity.Id)]);
     }

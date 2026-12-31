@@ -7,6 +7,9 @@ using Terra.Sim.Deals;
 using Terra.Sim.Homes;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Living;
+using Terra.Sim.Orders;
+using Terra.Sim.Wilds;
+using Terra.Sim.Work;
 
 namespace Terra.Play.Words;
 
@@ -27,16 +30,30 @@ public enum StepKind
 
     /// <summary>The page of the coins.</summary>
     Coins,
+
+    /// <summary>A place, a building site or some plants: the player selects it, and the camera goes there.</summary>
+    Look,
+
+    /// <summary>A kind of work gets a high importance.</summary>
+    Importance,
 }
 
 /// <summary>The one button in the panel of a thing with a notice: what the player can do about it now.</summary>
 /// <param name="Kind">What it does.</param>
 /// <param name="Text">Two or three words.</param>
 /// <param name="Why">The words of the notice.</param>
-/// <param name="Build">The building, for <see cref="StepKind.Build"/>.</param>
+/// <param name="Build">The building, for <see cref="StepKind.Build"/>. For <see cref="StepKind.Importance"/> and <see cref="StepKind.Look"/>, the one that it is about.</param>
 /// <param name="City">The neighbor.</param>
 /// <param name="Piece">The piece of knowledge.</param>
-public sealed record NextStep(StepKind Kind, string Text, string Why, BuildingType? Build = null, int City = 0, Piece Piece = Piece.None);
+/// <param name="Thing">What the player selects, for <see cref="StepKind.Look"/>.</param>
+public sealed record NextStep(StepKind Kind, string Text, string Why, BuildingType? Build = null, int City = 0, Piece Piece = Piece.None, int Thing = 0)
+{
+    /// <summary>The words over the button. When the click changes something at once, they say that first.</summary>
+    public string Tip { get; init; } = Why;
+
+    /// <summary>The choice that the button makes for the player, or null when it only opens or shows something.</summary>
+    public ChooseImportance? Choice => Kind == StepKind.Importance && Build is { } work ? new(work, Importance.High) : null;
+}
 
 /// <summary>Finds the next step of a thing. A click on a notice only selects, so the way out is in the panel.</summary>
 public static class NextSteps
@@ -52,11 +69,13 @@ public static class NextSteps
     /// The row that the player clicked last, or null. When it is about this thing, only its own step counts: the way out of
     /// another problem would be a false answer.
     /// </param>
-    public static NextStep? Of(World world, Texts texts, IReadOnlyList<Notice> notices, int thing, string? last = null)
+    /// <param name="waiting">The orders that wait, such as in a pause. What the player already chose is no step any more.</param>
+    public static NextStep? Of(World world, Texts texts, IReadOnlyList<Notice> notices, int thing, string? last = null, IReadOnlyList<Order>? waiting = null)
     {
         var rows = notices.Where(notice => notice.Target == thing || (notice.Key == NoHome && HasNoHome(world, thing))).ToArray();
-        return rows.FirstOrDefault(notice => notice.Id == last) is { } clicked ? StepOf(world, texts, clicked)
+        var step = rows.FirstOrDefault(notice => notice.Id == last) is { } clicked ? StepOf(world, texts, clicked)
             : rows.Select(notice => StepOf(world, texts, notice)).FirstOrDefault(step => step is not null);
+        return step is { Kind: StepKind.Importance, Build: { } work } && ImportanceWords.Of(world, waiting ?? [], work) == Importance.High ? null : step;
     }
 
     // The notice shows one of them, and each of the others needs the same.
@@ -65,11 +84,24 @@ public static class NextSteps
 
     private static NextStep? StepOf(World world, Texts texts, Notice notice) => notice switch
     {
+        // The button can stand in the panel of another place with a priority of its own, so it names the work.
+        { Way: { Kind: StepKind.Importance, Type: { } work } way } => new(StepKind.Importance, texts["step.importance", texts[$"building.{work}"]], notice.Text, work, Thing: way.Thing)
+        {
+            Tip = $"{texts["step.importance.help"]}. {notice.Problem}",
+        },
+        { Way: { Kind: { } kind } way } => new(kind, texts[KeyOf(world, way)], notice.Text, way.Type, Thing: way.Thing),
         { Build: { } type } => new(StepKind.Build, texts[$"step.{type}"], notice.Text, type),
         { Key: "notice.DealRefused", City: { } } when Squares.Has(world, Ownership.FirstCity) => new(StepKind.Square, texts["step.square"], notice.Text),
         { City: { } city } when RelationWords.IsOnThePage(notice) => new(StepKind.Neighbor, texts[RelationWords.IsAboutDeals(notice) ? "step.deal" : "step.neighbor"], notice.Text, City: city),
         { Piece: not Piece.None } => new(StepKind.Knowledge, texts["step.knowledge"], notice.Text, Piece: notice.Piece),
         { Key: "notice.PayBegins" or "notice.FirstSale" or "notice.LessPay" or "notice.ChestFalls" or "notice.ChestFull" } => new(StepKind.Coins, texts["step.coins"], notice.Text),
         _ => null,
+    };
+
+    private static string KeyOf(World world, WayOut way) => way.Kind switch
+    {
+        StepKind.Build => $"step.{way.Type}",
+        StepKind.Square => "step.square",
+        _ => world.Has<Site>(new(way.Thing)) ? "step.site" : world.Has<Wild>(new(way.Thing)) ? "step.plants" : "step.people",
     };
 }

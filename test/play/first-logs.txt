@@ -1,0 +1,34 @@
+# options: --menu=1 --size=1280x720 --quality=low --language=es
+# Four huts take each log of the start. Then the people of the woodcutters' site cut the first tree for it, and it gets ready.
+click menu.new
+wait 1
+click setup.number
+key Ctrl+A
+key 7
+key Enter
+reload
+expect menu:0
+expect land:7
+wait 2
+key B
+key Q
+expect mode:Placing
+look place:Hut:-14,-6
+shift-click place:Hut:-14,-6
+look place:Hut:-6,-16
+shift-click place:Hut:-6,-16
+look place:Hut:8,-14
+shift-click place:Hut:8,-14
+look place:Hut:16,-4
+click place:Hut:16,-4
+key Esc
+key Esc
+expect site:Hut:4
+read-notices site-waits 5
+click ChoppingPlace
+wait 1
+shot first-logs.png
+read-notices LittleFuel,LittleFood,Freezing 10
+expect ready:ChoppingPlace
+read-notices LittleFuel,LittleFood,Freezing 50
+shot first-logs-year.png

@@ -115,12 +115,12 @@ public sealed class HomeClickTests
     {
         string Text() => CityWords.AllNotices(_town.World, _texts).Single(notice => notice.Key == "notice.StoreRunsOut").Text;
         Warn();
-        Assert.EndsWith("needs a farm, a camp or a hunt near it", Text());
+        Assert.EndsWith("must come from the land around it", Text());
         var other = _town.Building(BuildingType.Store, 60, 30, 0, (Good.Bread, 90));
         GiveMoreToTheOther();
         Assert.EndsWith("Send somebody to this store", Text());
         _town.Carrier(_store, 32, 32);
-        Assert.EndsWith("build a farm near it", Text());
+        Assert.EndsWith("find more food near it", Text());
         _town.WaitUntil(Clock.NightStart - 100);
         Warn();
         GiveMoreToTheOther();

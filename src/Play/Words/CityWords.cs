@@ -39,12 +39,11 @@ public static class CityWords
         hundredths >= 1_000 ? $"{hundredths / 100}" : $"{hundredths / 100}{texts["decimal"]}{hundredths / 10 % 10}";
 
     /// <summary>
-    /// How long something lasts, for one look: "7 days", and "14 hours" when it is less than a day. It never says more
-    /// than there is. The tip has the exact number.
+    /// How long the food lasts: "1.9 days", and "14 hours" when it is less than a day. It never says more than there is.
+    /// The top bar, its list and the notice use it, so they always say the same.
     /// </summary>
-    public static string WholeDays(Texts texts, int hundredths) =>
-        hundredths >= 200 ? texts["top.days", hundredths / 100]
-        : hundredths >= 100 ? texts["top.day"]
+    public static string HowLong(Texts texts, int hundredths) =>
+        hundredths >= 100 ? texts["top.days", Days(texts, hundredths)]
         : hundredths * 24 / 100 == 1 ? texts["top.hour"]
         : texts["top.hours", hundredths * 24 / 100];
 

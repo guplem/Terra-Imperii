@@ -44,7 +44,7 @@ public sealed class FirstSiteTests
         World.Set(home, new Household(4, true, 0, false, false));
         var site = _town.Site(BuildingType.Hut, 50, 20);
         World.Set(site, new FirstSite(0));
-        TaskBoard Board() => new(World, Ownership.FirstCity, new Ways(), new Ledger(World), new Foraging(new Ways()), (_, _) => Pantry.WinterLogs);
+        TaskBoard Board() => new(World, Ownership.FirstCity, new Ways(), new Ledger(World), new Foraging(new Ways()), new FirstLogs(new Ways(), new(), new()), (_, _) => Pantry.WinterLogs);
         Assert.Equal((home, site), (Board().PlaceFor(Good.Wood, 1, new(30, 24)), Board().PlaceFor(Good.Wood, 1, new(30, 24), site.Id)));
         World.Set(home, new Stock(Amounts.Of((Good.Wood, 6))));
         Assert.Null(Board().PlaceFor(Good.Wood, 1, new(30, 24)));

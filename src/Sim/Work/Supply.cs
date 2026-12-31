@@ -99,6 +99,13 @@ public static class Supply
             ? Importance.Normal
             : importance;
 
+    /// <summary>
+    /// A higher importance brings people to this work now. What is short has its people first already, nobody makes more of what
+    /// the city has plenty of, and in a hunger only the food counts.
+    /// </summary>
+    public static bool CanMatter(World world, int city, BuildingType type) =>
+        Of(world, city, type) == SupplyLevel.Fine && (!IsHungry(world, city) || IsForFood(world, city, type));
+
     /// <summary>The food ends soon, so it goes before each choice of the player.</summary>
     internal static bool IsHungry(World world, int city) => OfFood(world, city) == SupplyLevel.Low;
 

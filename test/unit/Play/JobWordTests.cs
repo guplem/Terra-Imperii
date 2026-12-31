@@ -75,8 +75,13 @@ public sealed class JobWordTests
         _town.World.Set(farmer, new Job(farm.Id, true));
         _town.World.Set(_town.Person(22, 20), new Job(camp.Id));
         string Say(NoticeKind kind) => RuleNotices.Say(_town.World, _english, new Sim.Notices.Notice(kind, Severity.Warning, new(0, 0), 0, 0, 0, 0), "notice").Text;
-        Assert.EndsWith("1 pinned person is busy elsewhere. Release them, and they can help", Say(NoticeKind.LittleFood), StringComparison.Ordinal);
+        Assert.Contains("1 pinned person is busy elsewhere. Release them, and they can help", Say(NoticeKind.LittleFood), StringComparison.Ordinal);
         Assert.Contains("1 pinned person", Say(NoticeKind.LittleFuel), StringComparison.Ordinal);
+
+        // Who builds a place for the woodcutters helps already.
+        _town.World.Set(farmer, new Job(_town.Site(BuildingType.ChoppingPlace, 50, 50).Id, true));
+        Assert.DoesNotContain("pinned", Say(NoticeKind.LittleFuel), StringComparison.Ordinal);
+        _town.World.Set(farmer, new Job(farm.Id, true));
 
         // Who has nothing to do on the farm does not help either.
         _town.World.Set(farmer, new Waits(farm.Id, 0));

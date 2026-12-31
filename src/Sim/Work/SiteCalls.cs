@@ -21,9 +21,10 @@ internal static class SiteCalls
     /// <param name="world">The world.</param>
     /// <param name="ways">The ways.</param>
     /// <param name="foraging">What the land gives, when no place of the city has it.</param>
+    /// <param name="firstLogs">The tree for a place of woodcutters, when no place of the city has a log for it.</param>
     /// <param name="city">The city.</param>
     /// <param name="people">Who can work. A site that none of them can walk to calls nobody, and goods that lie there do not count.</param>
-    public static IReadOnlyList<(Entity Site, int People)> Of(World world, Ways ways, Foraging foraging, int city, IReadOnlyList<Entity> people)
+    public static IReadOnlyList<(Entity Site, int People)> Of(World world, Ways ways, Foraging foraging, FirstLogs firstLogs, int city, IReadOnlyList<Entity> people)
     {
         Cell[] from = [.. people.Select(person => Cell.Of(world.Get<Position>(person)))];
         bool CanGo(Entity place) => Reach.Goal(world, place) is var goal && from.Any(cell => ways.CanReach(world, cell, goal));
@@ -80,6 +81,10 @@ internal static class SiteCalls
                 var here = Take(good, room - coming);
                 work += Up(coming + here, GoodKinds.Of(good).MostInLoad);
                 if (coming + here == 0 && WildKinds.Goods.Contains(good) && foraging.Nearest(world, city, Reach.Goal(world, site), good, TaskBoard.FarFrom(world, SiteOrder.Since(world, site)), _ => false) is not null)
+                {
+                    work++;
+                }
+                if (coming + here == 0 && good == Good.Wood && FirstLogs.Wants(world, ledger, site) && firstLogs.Tree(world, site, _ => false) is not null)
                 {
                     work++;
                 }
