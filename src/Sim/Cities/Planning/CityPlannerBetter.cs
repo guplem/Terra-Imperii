@@ -1,6 +1,7 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Orders;
@@ -15,7 +16,7 @@ internal sealed partial class CityPlanner
     private void Improve()
     {
         Order? order = Empty.Count > 0 ? new Demolish(Empty[0].Id) : Road();
-        order ??= !_plans.Climbs && BetterHome() is { } step ? new Replace(step.Old.Id, step.Better) : BetterPlace() ?? (_plans.Climbs ? BetterMud() : null);
+        order ??= !_plans.Climbs && BetterHome(CityPlan.None) is { } step ? new Replace(step.Old.Id, step.Better) : BetterPlace() ?? (_plans.Climbs ? BetterMud() : null);
         if (order != null)
         {
             OrderSystem.Give(_world, order, 0, _city);
@@ -89,7 +90,7 @@ internal sealed partial class CityPlanner
     // The people of the old home need another bed until the new one is ready. So the city changes one home at a time. A grown town never has
     // a free bed, so in the warm days one family waits outside for its house. The new home needs its logs before the winter, so no home changes
     // in autumn.
-    private HomeStep? BetterHome()
+    private HomeStep? BetterHome(CityPlan plan)
     {
         var season = Clock.SeasonOf(_world.Now);
         if ((_plans.Climbs && (season > Season.Summer || _prospect.Beds < _prospect.People))
@@ -109,20 +110,40 @@ internal sealed partial class CityPlanner
             foreach (var (entity, old) in homes.Where(item => item.Building.Kind.Home!.Comfort < kind.Comfort
                 && (!_plans.Climbs || LeavesRoom(kind, item.Building.Kind.Home))))
             {
-                if (Demolishing.CheckReplace(_world, entity, new(better)) == Refusal.None)
+                if (FitsHere(entity, old, better, out var next))
                 {
-                    if (free >= old.Kind.Home!.Beds
-                        || HomeChanges.IsBeforeTheCold(_world, _ways, old, Demolishing.Successor(_world, old, new(better), _city), _city))
+                    if ((free >= old.Kind.Home!.Beds || HomeChanges.IsBeforeTheCold(_world, _ways, old, next, _city))
+                        && (!_plans.Climbs || Changes.HasGoods(_world, entity, next, season == Season.Spring ? _world.Now - Calendar.TicksPerDay : _world.Now, _city)))
                     {
                         return new(entity, better, true);
                     }
                     continue;
                 }
                 // The street can be too narrow for a larger house. Only a hut is worth a move to another place.
-                elsewhere ??= _plans.Climbs && old.Type == _people.First(Role.Home) ? new(entity, better, false) : null;
+                elsewhere ??= _plans.Climbs && old.Type == _people.First(Role.Home) && !plan.NoPlace.Contains(better) ? new(entity, better, false) : null;
             }
         }
         return elsewhere;
+    }
+
+    // The step that the city chose in this decision.
+    private HomeStep? _homeStep;
+
+    // In spring, a change can wait a day until people go farther for the straw. In summer that would be too late.
+    private HomeChanges Changes => _changes ??= new(_ways);
+
+    private HomeChanges? _changes;
+
+    // A better building is wider than the old one, and a larger farm has more field. The city never takes its last high grass for that.
+    private bool FitsHere(Entity entity, Building old, BuildingType better, out Building next)
+    {
+        next = old;
+        if (Demolishing.CheckReplace(_world, entity, new(better)) != Refusal.None)
+        {
+            return false;
+        }
+        next = Demolishing.Successor(_world, old, new(better), _city);
+        return !_plans.Climbs || _places.KeepsStraw(next.Role == Role.Farm ? next.Cells().Concat(FarmChange.NewPlots(_world, entity, next, _city)) : next.Cells());
     }
 
     // A better home has more beds. So from here on, a town that climbs grows by better homes, and not by more of them. A town with no
@@ -149,12 +170,8 @@ internal sealed partial class CityPlanner
             OrderSystem.Give(_world, new Replace(step.Old.Id, step.Better), 0, _city);
             return true;
         }
-        if (!Begin(Want.Beds, step.Better, out isLooking))
-        {
-            return false;
-        }
-        OrderSystem.Give(_world, new Demolish(step.Old.Id), 0, _city);
-        return true;
+        // The house stands at another place, so the family stays in its hut until it is ready.
+        return Begin(Want.Beds, step.Better, out isLooking, place => _world.Set(step.Old, new MovesTo(place)));
     }
 
     // A building that reaches further, such as a temple in the place of a shrine. A larger workplace needs no change, because the
@@ -171,7 +188,7 @@ internal sealed partial class CityPlanner
                 // A city gives a new camp to its woodcutters when the trees are gone, so the wood is no question.
                 if (GoodKinds.All.All(good => cost[good] == 0 || good == Good.Wood || IsWild(good) || HasMaker(good))
                     && GoodKinds.All.All(good => cost[good] == 0 || IsWild(good) || Spare(good) >= Later[good] + cost[good] + (good == Good.Wood ? _plans.WoodReserve : 0))
-                    && Demolishing.CheckReplace(_world, entity, new(better)) == Refusal.None)
+                    && FitsHere(entity, old, better, out _))
                 {
                     return new Replace(entity.Id, better);
                 }
@@ -190,6 +207,7 @@ internal sealed partial class CityPlanner
         {
             return null;
         }
+        // The wish of the relation asks for a better place to train, and it builds one beside the old one: soldiers train meanwhile.
         // To look for the place of a farm is slow, so each look of the city asks for one building.
         var old = _prospect.Buildings.Where(item => item.Building.Kind is { Home: null, Reach: 0, Open: false } && item.Building.Role != Role.Training
             && _prospect.Buildings.Any(other => other.Entity != item.Entity && _people.Alike(item.Building.Type).Contains(other.Building.Type))
@@ -200,7 +218,7 @@ internal sealed partial class CityPlanner
         }
         var (entity, building) = old[(int)(_world.Now / _mayor.Interval % old.Length)];
         var better = BetterFor(building)!.Value;
-        return Demolishing.CheckReplace(_world, entity, new(better)) == Refusal.None ? new(entity.Id, better) : null;
+        return FitsHere(entity, building, better, out _) ? new(entity.Id, better) : null;
     }
 
     private BuildingType? BetterFor(Building old) => _people.Alike(old.Type).Reverse().Where(type => _people.Of(type).Stage > old.Kind.Stage && Knows(type)

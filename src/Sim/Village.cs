@@ -86,7 +86,10 @@ public static class Village
 
     private static void AddFarm(World world, int city, Cell at)
     {
-        var farm = Near(world, Culture.First(world, Role.Farm, at.C, at.R, 3, city), city);
+        // A farm with no soil beside it would stay without a field for the whole game.
+        var wish = Culture.First(world, Role.Farm, at.C, at.R, 3, city);
+        var farm = Near(world, wish, city, place => Farms.Suggest(world, place, FieldCells).Count == FieldCells)
+            ?? Near(world, wish, city, place => Farms.Suggest(world, place, FieldCells).Count > 0) ?? Near(world, wish, city);
         Clear(world, farm);
         var entity = Construction.Found(world, farm, true, city);
         Farms.AddField(world, entity, Farms.Suggest(world, farm, FieldCells));
@@ -123,7 +126,11 @@ public static class Village
     }
 
     // The nearest place where it fits, in growing squares around the wish.
-    private static Building Near(World world, Building wish, int city)
+    private static Building Near(World world, Building wish, int city) =>
+        // Better an odd hut than no game.
+        Near(world, wish, city, _ => true) ?? wish;
+
+    private static Building? Near(World world, Building wish, int city, Func<Building, bool> isGood)
     {
         for (var ring = 0; ring <= Farthest; ring++)
         {
@@ -132,15 +139,14 @@ public static class Village
                 for (var c = -ring; c <= ring; c++)
                 {
                     var place = wish with { Column = wish.Column + c, Row = wish.Row + r };
-                    if (Math.Max(Math.Abs(c), Math.Abs(r)) == ring && Placement.Check(world, place, city) == Refusal.None)
+                    if (Math.Max(Math.Abs(c), Math.Abs(r)) == ring && Placement.Check(world, place, city) == Refusal.None && isGood(place))
                     {
                         return place;
                     }
                 }
             }
         }
-        // Better an odd hut than no game.
-        return wish;
+        return null;
     }
 
     // The first people cut these trees before the game starts.

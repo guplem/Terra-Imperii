@@ -169,6 +169,10 @@ public static class FarmChange
         }
     }
 
+    /// <summary>The plots that the larger farm would add to the field when it is ready.</summary>
+    internal static IEnumerable<Cell> NewPlots(World world, Entity old, Building next, int city) => world.TryGet<Field>(old, out var field)
+        ? Farms.Suggest(world, next, next.Kind.MostPlots, city: city, before: field.Cells).Except(field.Cells) : [];
+
     /// <summary>The field gets all the plots that the farm can have, as far as there is room.</summary>
     internal static void Widen(World world, Entity farm)
     {

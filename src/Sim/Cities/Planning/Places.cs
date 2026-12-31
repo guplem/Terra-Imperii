@@ -242,7 +242,11 @@ internal sealed class Places(World world, int city, Mayor mayor, Plans plans, Pr
     /// <summary>The city still has enough high grass when this ground is gone.</summary>
     public bool KeepsStraw(IEnumerable<Cell> cells) => _straw?.Keeps(cells) != false;
 
-    /// <summary>Somebody of the city can still gather this good from the land. Only a city that climbs looks: the older ones believe it always.</summary>
+    /// <summary>No high grass that the city counts on grows here.</summary>
+    public bool IsBare(Cell cell) => _straw?.Worth([cell]) is null or 0;
+
+    /// <summary>Somebody of the city can still gather this good from the land. Only a city that climbs looks: the older ones believe it always. The other wild
+    /// goods are food, and no building costs them.</summary>
     public bool HasWild(Good good) => good != Good.Straw || _straw?.IsLeft != false;
 
     /// <summary>The land of nobody else.</summary>
