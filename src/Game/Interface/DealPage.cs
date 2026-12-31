@@ -136,6 +136,7 @@ internal sealed partial class DealPage : PageFrame
             page.AddChild(Board(draft, board, _play.Board == true));
             return;
         }
+        Keeps(page, DealWords.Keeps(Texts, draft.Gives));
         page.AddChild(Guess(guess));
         page.AddChild(new PartLine());
         var (word, help) = draft.IsPresent ? ("deal.send.present", "deal.send.present.help") : ("deal.send.messenger", "deal.send.help");
@@ -162,6 +163,7 @@ internal sealed partial class DealPage : PageFrame
         }
         Control[] Side(string title, IReadOnlyList<DealCard> cards) => List(Texts[title], cards.Count == 0 ? [Style.Text(TopBar.Capital(Texts["deal.part.nothing"]), Style.Body, Style.SoftInk)] : [.. cards.Select(card => Card(card, Amount(card)))]);
         page.AddChild(Beside(Side("deal.title.they-offer", offer.Gives), Side("deal.title.they-ask", offer.Gets)));
+        Keeps(page, offer.Keeps);
         foreach (var line in offer.Have)
         {
             Control sign = line.Part is { } part ? DealLook.Picture(_studio, part, 24) : new Glyph(Sign.Warning, 19, Style.Care);
@@ -182,6 +184,15 @@ internal sealed partial class DealPage : PageFrame
             DealLook.Button($"Answer{answer.Choice}", Texts[key], obstacle ?? (answer.Effects.Count > 0 ? string.Join(", ", answer.Effects.Select(effect => effect.Text)) : Texts[$"{key}.line"]), ButtonWide, () => Reply(offer.Person, answer.Choice), isMain, obstacle is not null),
             () => new(Texts[key], obstacle ?? answer.Result, string.Join('\n', answer.Effects.Select(effect => effect.Text))));
         page.AddChild(Style.Row(Gap, Answer(offer.Yes, "deal.accept", offer.Obstacle, true), Answer(offer.No, "deal.refuse", null, false)));
+    }
+
+    // Close to the cards of the deal, because it is about one of them.
+    private static void Keeps(VBoxContainer page, string words)
+    {
+        if (words.Length > 0)
+        {
+            page.AddChild(Style.Paragraph(words, Wide, Style.Small, Style.SoftInk));
+        }
     }
 
     private void Reply(int person, Choice choice)

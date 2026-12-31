@@ -53,6 +53,11 @@ public static class DealWords
     public static string? Cost(World world, Texts texts, DealDraft draft) =>
         draft.IsPresent || !(draft.Has(DealKind.Peace) || draft.Gives.Items.Count > 0) ? null : Cost(world, texts, draft.Has(DealKind.Peace));
 
+    /// <summary>A lesson costs no knowledge, and the player must read it before the deal. It is nothing when we teach nothing.</summary>
+    /// <param name="texts">The words.</param>
+    /// <param name="ours">What we give.</param>
+    public static string Keeps(Texts texts, DealParts ours) => ours.Find(DealKind.Knowledge) is null ? "" : texts["deal.keeps"];
+
     /// <summary>Why they said no, in some words: "they want more for their stone".</summary>
     public static string Why(Texts texts, Objection why, DealParts gets, DealPart? about = null) => why switch
     {

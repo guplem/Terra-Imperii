@@ -105,7 +105,14 @@ internal sealed partial class KnowledgePanel : PageFrame
         {
             _tiles[card.Piece].Show(card, card.Piece == _shown);
         }
-        About(chosen, sheet.NeedsSchool);
+        if (cards.Length > 0)
+        {
+            About(chosen, sheet.NeedsSchool);
+        }
+        else
+        {
+            Nothing();
+        }
     }
 
     private WordButton? LinkOf(int school) => _play.World.TryGet<Building>(new(school), out var place)
@@ -182,6 +189,17 @@ internal sealed partial class KnowledgePanel : PageFrame
         {
             _about.AddChild(new PartLine());
             _about.AddChild(row);
+        }
+    }
+
+    // An empty group has no piece to explain, so the last one goes away.
+    private void Nothing()
+    {
+        if (_told != "-")
+        {
+            _told = "-";
+            Style.Clear(_about);
+            _about.AddChild(Style.Paragraph(Texts["knowledge.nothing"], Wide, Style.Body, Style.SoftInk));
         }
     }
 
