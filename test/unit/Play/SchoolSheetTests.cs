@@ -56,6 +56,15 @@ public sealed class SchoolSheetTests
         Assert.Equal(Statistic.StonesDug, Sheet(new Study(null)).Rows.Single(row => row.IsNow).Statistic);
     }
 
+    // The bar has two parts. The tip says what each of them is.
+    [Fact]
+    public void The_tip_says_what_came_from_work_and_what_from_the_school()
+    {
+        Statistics.Add(_town.World, 0, Statistic.TreesCut, 10);
+        KnowledgeRules.Change(_town.World, 0, known => known with { School = known.School.With(Statistic.TreesCut, 16) });
+        Assert.Equal("10 cut, 16 from the school. Each lesson counts as 8 trees. Click: the pupils practice this.", Row(Statistic.TreesCut).Help);
+    }
+
     // The right button only gives a choice back. The gold line of the school itself is no choice of the player.
     [Fact]
     public void Only_the_own_choice_of_the_player_can_be_given_back()

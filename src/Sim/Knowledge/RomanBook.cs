@@ -14,7 +14,7 @@ internal static class RomanBook
         new(Piece.Sickle, Statistic.SacksHarvested, 250),
         new(Piece.Plough, Statistic.SacksHarvested, 430, Piece.SeedRows),
         new(Piece.ThreshingFloor, Statistic.SacksHarvested, 520, Piece.Sickle),
-        new(Piece.Calendar, Statistic.SacksHarvested, 1_100),
+        new(Piece.Calendar, Statistic.SacksHarvested, 900),
 
         new(Piece.Wedges, Statistic.StonesDug, 12),
         new(Piece.Mortar, Statistic.BuildingsFinished, 8),
@@ -28,14 +28,14 @@ internal static class RomanBook
         new(Piece.FrameSaw, Statistic.TreesCut, 160, Piece.AxeHeads),
         new(Piece.DomeOven, Statistic.LoavesBaked, 110),
         new(Piece.Millstones, Statistic.SacksMilled, 90),
-        new(Piece.WaterWheel, Statistic.SacksMilled, 380, Piece.Millstones, Piece.WellPulley),
-        new(Piece.WellPulley, Statistic.WaterDrawn, 300),
+        new(Piece.WaterWheel, Statistic.SacksMilled, 320, Piece.Millstones, Piece.WellPulley),
+        new(Piece.WellPulley, Statistic.WaterDrawn, 260),
 
         new(Piece.Writing, Statistic.LessonsGiven, 20),
 
         // Who mills the grain of others must weigh it. So the first market needs no school.
         new(Piece.Weights, Statistic.SacksMilled, 75),
         new(Piece.Accounts, Statistic.LessonsGiven, 60, Piece.Writing, Piece.Weights),
-        new(Piece.Herbs, Statistic.WildFoodGathered, 250),
+        new(Piece.Herbs, Statistic.WildFoodGathered, 230),
     ];
 }
