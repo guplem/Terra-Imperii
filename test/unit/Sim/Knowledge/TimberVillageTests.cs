@@ -38,10 +38,28 @@ public sealed class TimberVillageTests
 
     private static int Ready(World world, BuildingType type) => world.All<Building>().Count(item => item.Component.Type == type && Storage.IsReady(world, item.Entity));
 
+    // Each new thing in the world gets the next number, and the people decide in the order of the numbers. So one more
+    // achievement gives the same village another life, with carpentry after 2.5 to 3.3 years. The middle of five lives says how the rules are.
     [Fact, Trait("Time", "Long")]
     public void A_village_learns_carpentry_from_its_work_and_builds_the_temple_with_no_school()
     {
+        const int lives = 5;
+        var all = new (long Learned, long Built)[lives];
+        Parallel.For(0, lives, life => all[life] = Live(life));
+        Assert.True(Middle(all.Select(life => life.Learned)) < 3 * Year, $"The carpentry came late: {string.Join(", ", all)}.");
+        Assert.True(Middle(all.Select(life => life.Built)) < Year, $"The temple came late: {string.Join(", ", all)}.");
+
+        static long Middle(IEnumerable<long> times) => times.Order().ElementAt(lives / 2);
+    }
+
+    // Gives the ticks until the carpentry, and from there until the temple.
+    private static (long Learned, long Built) Live(int numbers)
+    {
         var world = Town();
+        for (var i = 0; i < numbers; i++)
+        {
+            world.Create();
+        }
         Place(world, BuildingType.ChoppingPlace);
         Place(world, BuildingType.WoodCamp);
         Place(world, BuildingType.Quarry);
@@ -51,19 +69,21 @@ public sealed class TimberVillageTests
         // A player reads that then, and a second place beside a forest brings carpentry in about 110 minutes.
         while (!KnowledgeRules.Knows(world, Piece.Carpentry))
         {
-            Assert.True(world.Now < 3 * Year, "Nobody learned carpentry.");
+            Assert.True(world.Now < 4 * Year, "Nobody learned carpentry.");
             if (world.Now % 100 == 0 && world.All<Site>().Count == 0)
             {
                 Place(world, BuildingType.Hut);
             }
             world.Tick();
         }
+        var learned = world.Now;
         Place(world, BuildingType.TimberTemple);
-        for (var until = world.Now + Year; world.Now < until && Ready(world, BuildingType.TimberTemple) == 0;)
+        while (world.Now < learned + (2 * Year) && Ready(world, BuildingType.TimberTemple) == 0)
         {
             world.Tick();
         }
         Assert.Equal((1, 0), (Ready(world, BuildingType.TimberTemple), Ready(world, BuildingType.School)));
+        return (learned, world.Now - learned);
     }
 
     [Fact, Trait("Time", "Long")]

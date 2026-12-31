@@ -54,6 +54,7 @@ internal sealed partial class PlayState
             // All pages have the same place on the screen.
             IsLifeOpen &= !value;
             IsKnowledgeOpen &= !value;
+            IsAchievementsOpen &= !value;
             IsChestOpen &= !value;
         }
     }

@@ -108,6 +108,9 @@ internal enum Sign
     /// <summary>A scroll that is half open.</summary>
     Knowledge,
 
+    /// <summary>A wreath of laurel: the achievements.</summary>
+    Laurel,
+
     /// <summary>A star for a wish: the next one of the people, or the next lesson of the school.</summary>
     Wish,
 

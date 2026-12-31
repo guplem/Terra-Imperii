@@ -48,7 +48,7 @@ internal sealed partial class AchievementPage : HBoxContainer
         var column = Style.Column(7, Style.Row(8, name, count), new SeasonBar { Share = done / (float)lines.Count });
         column.CustomMinimumSize = new(BranchWidth, 0);
         // Only the nearest one says what to do. The others say it in their tip.
-        var next = lines.Where(line => !line.IsDone).MaxBy(line => line.Share);
+        var next = AchievementSheet.Nearest(lines);
         foreach (var line in lines)
         {
             column.AddChild(Row(line, line == next));

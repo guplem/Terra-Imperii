@@ -21,6 +21,16 @@ public sealed class OldKeysTests
         Assert.Equal("P", Read(("NextPage", "P"))[KeyActions.NextMenuType]);
     }
 
+    [Fact]
+    public void The_new_key_of_the_achievements_takes_no_key_from_the_player()
+    {
+        var first = KeyActions.Achievements.Key;
+        Assert.Equal(first, Read(("Hut", "N"))[KeyActions.Achievements]);
+        var choice = Read(("Neighbors", first));
+        Assert.Equal((first, KeyActions.Neighbors.Key), (choice[KeyActions.Neighbors], choice[KeyActions.Achievements]));
+        Assert.Empty(choice.Lost);
+    }
+
     // The page of the neighbors had the key Q, and all buildings on Q went to N. The other cells on Q go there too.
     [Fact]
     public void A_swap_of_before_stays_whole()

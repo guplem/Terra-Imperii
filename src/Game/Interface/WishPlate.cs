@@ -1,5 +1,4 @@
 using Godot;
-using Terra.Game.Achievements;
 using Terra.Game.Play;
 using Terra.Game.Shell;
 using Terra.Play.Wishes;
@@ -9,7 +8,7 @@ using Terra.Sim.Homes;
 namespace Terra.Game.Interface;
 
 /// <summary>
-/// What comes after the goals: up to three wishes, the one that the player follows, or the thanks of the people. It makes
+/// What comes after the goals: up to two wishes, the one that the player follows, or the thanks of the people. It makes
 /// its parts again only for another wish, so a bar that grows does not blink.
 /// </summary>
 internal sealed partial class WishPlate : MarblePlate
@@ -42,7 +41,18 @@ internal sealed partial class WishPlate : MarblePlate
 
     private Texts Texts => _play.Texts;
 
+    private bool IsThanks => _granted is not null && _thanksLeft > 0;
+
+    private bool HasWords => IsThanks || _play.Wishes.Followed is not null || _play.Wishes.Offers.Count > 0;
+
     public override void _Process(double delta) => _thanksLeft -= IsOpen && !_play.IsMenuOpen ? delta : 0;
+
+    /// <summary>The closed plate looks at the world too. It says if it would show something, because a button to nothing is a lie.</summary>
+    public bool HasNews()
+    {
+        _play.Wishes.Update(_play.World, canThank: false);
+        return _play.Wishes.IsReady && HasWords;
+    }
 
     /// <summary>Looks at the world again. It is the time of the wishes when the hints and the goals are over.</summary>
     /// <param name="isTime">The plate has something to say.</param>
@@ -51,7 +61,7 @@ internal sealed partial class WishPlate : MarblePlate
     {
         // A wish that comes true waits until the player can read the thanks, and until the thanks before it are over. The
         // save keeps it in this time.
-        if (isTime && hasRoom && !_play.IsMenuOpen && _thanksLeft <= 0 && _play.Wishes.Update(_play.World, Texts) is { } granted)
+        if (isTime && hasRoom && !_play.IsMenuOpen && _thanksLeft <= 0 && _play.Wishes.Update(_play.World) is { } granted)
         {
             // The words stay as they are, also when the person walks away.
             (_granted, _thanks, _thanksLeft) = (granted, WishWords.Thanks(_play.World, Texts, granted), ThanksStay);
@@ -61,15 +71,17 @@ internal sealed partial class WishPlate : MarblePlate
                 _play.Grant(granted);
             }
         }
-        IsOpen = isTime && hasRoom && _play.Wishes.IsReady;
+        var followed = _play.Wishes.Followed;
+        var offers = _play.Wishes.Offers;
+        var isThanks = IsThanks;
+
+        // With nothing to say, nothing stands there.
+        IsOpen = isTime && hasRoom && _play.Wishes.IsReady && HasWords;
         if (!IsOpen)
         {
             _shown = isTime ? _shown : null;
             return;
         }
-        var followed = _play.Wishes.Followed;
-        var offers = _play.Wishes.Offers;
-        var isThanks = _granted is not null && _thanksLeft > 0;
         var now = isThanks ? $"thanks {_thanks}" : followed is not null ? $"follow {followed.Key}" : $"{Offers}{string.Join(' ', offers.Select(wish => wish.Key))}";
         if (now != _shown && !IsUnderMouse(now))
         {
@@ -107,10 +119,6 @@ internal sealed partial class WishPlate : MarblePlate
         for (var i = 0; i < offers.Count; i++)
         {
             all.AddChild(Offer(offers[i], i));
-        }
-        if (offers.Count == 0)
-        {
-            all.AddChild(Style.Paragraph(Texts["wish.none"], Wide, Style.Body));
         }
         return all;
     }
@@ -172,18 +180,8 @@ internal sealed partial class WishPlate : MarblePlate
     private WordButton Button(string key, string name, Action press) =>
         TipLayer.For(new WordButton(Style.Text(Texts[key], Style.Body), press) { Name = name }, () => new(Texts[key], Texts[$"{key}.help"]));
 
-    private Control PictureOf(Wish wish, float size = Picture) => wish is PeopleWish or ComfortWish
-        ? new TextureRect
-        {
-            Texture = wish is ComfortWish comfort ? _studio.Of(comfort.Good) : _studio.Of(((PeopleWish)wish).Build),
-            CustomMinimumSize = new(size, size),
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-            TextureFilter = TextureFilterEnum.LinearWithMipmaps,
-            SizeFlagsVertical = SizeFlags.ShrinkCenter,
-            MouseFilter = MouseFilterEnum.Ignore,
-        }
-        : new Medal(size, true);
+    private TextureRect PictureOf(Wish wish, float size = Picture) =>
+        TopBar.Picture(wish is ComfortWish comfort ? _studio.Of(comfort.Good) : _studio.Of(((PeopleWish)wish).Build), size);
 
     private void Follow(Wish wish)
     {

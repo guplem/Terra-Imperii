@@ -1,3 +1,4 @@
+using Godot;
 using Terra.Play.Asks;
 using Terra.Play.Goods;
 using Terra.Play.History;
@@ -18,7 +19,21 @@ internal sealed partial class PlayState
     public bool IsLifeOpen { get; private set; }
 
     /// <summary>A page takes the left side of the screen.</summary>
-    public bool IsPageOpen => IsLifeOpen || IsRelationOpen || IsKnowledgeOpen || IsChestOpen;
+    public bool IsPageOpen => IsLifeOpen || IsRelationOpen || IsKnowledgeOpen || IsAchievementsOpen || IsChestOpen;
+
+    /// <summary>The page of the achievements is on the screen.</summary>
+    public bool IsAchievementsOpen { get; private set; }
+
+    /// <summary>The words that point at the button of the achievements, or nothing. The notices make room for them.</summary>
+    public Rect2 Pointing { get; set; }
+
+    /// <summary>Opens or closes the page of the achievements. The time goes on.</summary>
+    public void ToggleAchievements()
+    {
+        var opens = !IsAchievementsOpen;
+        ClosePages();
+        IsAchievementsOpen = opens;
+    }
 
     public LifePage LifePage { get; private set; }
 
@@ -46,6 +61,7 @@ internal sealed partial class PlayState
         IsRelationOpen = false;
         IsLifeOpen = false;
         IsKnowledgeOpen = false;
+        IsAchievementsOpen = false;
         IsChestOpen = false;
     }
 

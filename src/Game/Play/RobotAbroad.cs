@@ -64,7 +64,8 @@ internal sealed partial class Robot
 
     // `life:Food` (the page of our own city is open there), `life:0`, `importance:WoodCamp:High`, or `traveller` (one of them speaks at the store).
     // Also `flock:Herd` while the shepherd watches the sheep on the grass, and `flock:home`.
-    private bool? Life(string[] parts, int number) => parts[0] == "traveller" ? GrowthWords.Speaker(play.World) is not null
+    // `achievements:1`: the page of the achievements is open.
+    private bool? Life(string[] parts, int number) => parts[0] == "achievements" ? play.IsAchievementsOpen == (number != 0) : parts[0] == "traveller" ? GrowthWords.Speaker(play.World) is not null
         : parts[0] == "shelf" ? play.ShelvesOf(new(play.Selection.Items[0])).First(row => $"{row.Good}" == parts[1]) is var row && Told($"{row.Least}:{row.Most}:{(row.IsOwn ? "own" : "city")}").EndsWith(string.Join(':', parts[2..]), StringComparison.Ordinal)
         // The city lacks this good for the site that is selected.
         : parts[0] == "short" ? Terra.Play.Panels.GoodCounts.Site(play.World, play.Texts, new(play.Selection.Items[0])).Any(good => $"{good.Good}" == parts[1] && good.IsShort) == (number != 0)
@@ -93,7 +94,8 @@ internal sealed partial class Robot
             "knowledge" => play.IsKnowledgeOpen == (number != 0),
             "piece" => play.IsKnowledgeOpen && play.Piece == Named(),
             "study" => parts[1] == "0" ? known?.Study is null : $"{known?.Study}" == parts[1],
-            "chosen" => GetTree().Root.FindChild($"Practice{parts[1]}", owned: false) is Knowledge.PracticeTile { IsNow: true },
+            // The card of a land has the same question, and its name is no practice.
+            "chosen" => !Enum.TryParse<Sim.History.Statistic>(parts[1], out _) ? null : GetTree().Root.FindChild($"Practice{parts[1]}", owned: false) is Knowledge.PracticeTile { IsNow: true },
             "tally" => play.IsKnowledgeOpen && Headway.Of(play.World, known!, Sim.Civilizations.Culture.PeopleOf(play.World).Row(Named())!) is var way && way.Work == int.Parse(parts[2], System.Globalization.CultureInfo.InvariantCulture) && way.School == number,
             "practiced" => known?.School[Enum.Parse<Sim.History.Statistic>(parts[1])] >= number,
             "knows" => (known?.Knows(Named()) == true) == (number != 0),
@@ -101,7 +103,7 @@ internal sealed partial class Robot
         };
     }
 
-    // The plate on the left: `hint:0` (the number of the hint), `wishes:3` (at least so many offers) and `wish:1` (the player follows one).
+    // The plate on the left: `hint:0` (the number of the hint), `wishes:2` (at least so many offers) and `wish:1` (the player follows one).
     private bool? Plate(string[] parts, int number) => parts[0] switch
     {
         "hint" => play.Hints.Current == number,
