@@ -74,8 +74,8 @@ public sealed class BlowTests
 
         // The hut covers the cells 34 to 36, and the foe is inside.
         _arena.Town.Building(BuildingType.Hut, 34, 34);
-        World.Set(me, new Position(67_500, 71_000));
-        World.Set(foe, new Position(68_500, 71_000));
+        World.Set(me, new Position(68_500, 71_000));
+        World.Set(foe, new Position(69_500, 71_000));
         Assert.Equal(0, _arena.Hit(me, foe));
     }
 

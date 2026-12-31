@@ -26,6 +26,9 @@ public sealed class Puppet
     private const float Patience = 0.6f;
     private const float ReturnSpeed = 5;
 
+    // The rules pass a corner so much later than the screen, also over a network.
+    private const float Corner = 1;
+
     // Millimetres: the place that a player who holds the key wants to reach.
     private const int Ahead = 20_000;
 
@@ -34,6 +37,7 @@ public sealed class Puppet
     private readonly Ways _ways = new();
     private Vector2 _rules;
     private Position? _sent;
+    private float _sinceTouch = Corner;
 
     // Where the body was when the wheels got their place.
     private Position? _pulled;
@@ -160,6 +164,14 @@ public sealed class Puppet
         var wish = new Position((int)MathF.Round(goal.X * 1000), (int)MathF.Round(goal.Y * 1000));
         var end = _goal is { } place ? new Position((int)MathF.Round(place.X * 1000), (int)MathF.Round(place.Y * 1000)) : Far(from, way);
         var next = Stride.Slide(_world, ways, _me, from, wish, end, SwimRules.Check(_world, _me) == Refusal.None);
+
+        // Around a corner, the rules would go straight and stay in it. So the body waits until they come around it too.
+        var isTouching = Math.Abs(next.X - wish.X) > 1 || Math.Abs(next.Z - wish.Z) > 1;
+        _sinceTouch = isTouching ? 0 : _sinceTouch + seconds;
+        if (_sinceTouch < Corner && !Stride.ComesTo(_world, ways, _me, new((int)MathF.Round(_rules.X * 1000), (int)MathF.Round(_rules.Y * 1000)), next))
+        {
+            return;
+        }
 
         // The parts of a millimetre count, or a fast screen would make the body slow.
         Place = new(next.X == wish.X ? goal.X : next.X / 1000f, next.Z == wish.Z ? goal.Y : next.Z / 1000f);

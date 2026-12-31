@@ -24,6 +24,7 @@
     "build": "bun scripts/build.ts",
     "smoke-install": "bun scripts/smoke-install.ts",
     "models": "bun scripts/models.ts",
+    "solids": "bun scripts/solids.ts",
     "music": "bun scripts/music.ts",
     "maps": "bun scripts/maps.ts",
     "icon": "bun scripts/icon.ts",

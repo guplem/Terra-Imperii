@@ -87,6 +87,7 @@ Each folder with its own rules has an `AGENTS.md`, and a `CLAUDE.md` with only t
 - `bun run play-test [name]`: a robot plays each game of `test/play/` with real mouse and key events. It needs a screen, so `check` leaves it out. Run it after a change of the controls or the panels.
 - `bun run motion [trip]`: travels with the camera and finds things that flicker or jump.
 - `bun run models [name]`: builds the models from `art/`.
+- `bun run solids`: writes the solid parts of the building models for the rules. Run it after a change of a building model.
 - `bun run music [name]`: builds all music and sounds, or one, from `art/music/`.
 - `bun run maps [name]`: builds the maps of the real Earth, or one, from `art/maps/`. It downloads 200 MB the first time.
 - `bun run icon`: draws the mark of the game from `scripts/lib/mark`, and writes each icon of the programs, the web page and the README.
