@@ -75,7 +75,7 @@ window.spanish = {
   "knowledge.alt":
     "La página de los conocimientos, con lo que tu gente puede aprender ahora. El ladrillo cocido tiene una estrella.",
   "grave.alt":
-    "Seis tumbas en la hierba, fuera del pueblo, bajo un árbol. El panel de una muestra el nombre, la edad y la historia de esa vida.",
+    "Cinco tumbas en la hierba, fuera del pueblo, bajo un árbol. El panel de una muestra el nombre, la edad y la historia de esa vida.",
   "different.title": "Un juego de estrategia que te deja respirar",
   "calm.title": "Calma",
   "calm.text":
