@@ -127,8 +127,7 @@ internal sealed partial class PeopleView(GameClock clock, LandView land, CityVie
             {
                 _bodies.Remove(gone);
                 _ways.Forget(gone);
-                _strokes.Leave(gone);
-                _spots.Leave(gone);
+                LeavePlaces(gone, Deed.Walk);
                 _deckWays.Forget(gone);
             }
         }
@@ -202,14 +201,7 @@ internal sealed partial class PeopleView(GameClock clock, LandView land, CityVie
             motion = _teams.ContainsKey(person.Id) ? motion == Move.Walk ? Move.Lead : Move.HoldRope : motion == Move.Walk ? Move.Pull : Move.HoldPoles;
         }
         var feast = led is null && home is null && motion is not (Move.Walk or Move.Sleep) ? Feast.From(now) : null;
-        if (doing?.Act.Deed is not (Deed.Build or Deed.Demolish))
-        {
-            _strokes.Leave(person.Id);
-        }
-        if (doing?.Act.Deed is not (Deed.Take or Deed.Put or Deed.Wait))
-        {
-            _spots.Leave(person.Id);
-        }
+        LeavePlaces(person.Id, doing?.Act.Deed);
 
         Vector2? face = pace > 0.05f ? now - before : null;
         var goal = Vector2.Zero;

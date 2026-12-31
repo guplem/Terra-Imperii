@@ -44,8 +44,8 @@ internal static class BuilderPlaces
 
         int Add(Vector3[] ways)
         {
-            // Walls first, then the things that are lower or farther in, and then the free edge.
-            foreach (var place in Walls(faces, ground, high, ways).Concat(Low(faces, ground, high, ways)).Concat(Edge(ground, ways)))
+            // Walls first, then the things that are lower or farther in, and then the middle.
+            foreach (var place in Walls(faces, ground, high, ways).Concat(Low(faces, ground, high, ways)).Concat(Edge(faces, ground, high, ways)))
             {
                 var body = place * stand;
                 if (places.Count < Enough && places.All(other => (other * stand).DistanceTo(body) >= Apart) && IsFree(faces, body))
@@ -88,14 +88,20 @@ internal static class BuilderPlaces
         where far < (Math.Abs(way.X) > 0 ? ground.Size.X : ground.Size.Y) / 2 + Outside
         select Facing(way, start + (way * far.Value));
 
-    // At the edge, with the face to the middle.
-    private static IEnumerable<Transform3D> Edge(Rect2 ground, Vector3[] ways)
+    // From the edge with the face to the middle: first where the hammer meets something on that way, then the free edge.
+    private static IEnumerable<Transform3D> Edge(Faces faces, Rect2 ground, float high, Vector3[] ways)
     {
         var middle = new Vector3(ground.GetCenter().X, 0, ground.GetCenter().Y);
-        return from grow in (float[])[0, Outside]
-               from way in ways
-               from at in Line(ground.Grow(grow), way, 0, OnSide)
-               select Facing((middle - at).Normalized(), at);
+        var spots = (from grow in (float[])[0, Outside]
+                     from way in ways
+                     from at in Line(ground.Grow(grow), way, 0, OnSide)
+                     select (At: at, Way: (middle - at).Normalized(), Far: at.DistanceTo(middle))).ToArray();
+        var hits = from height in Lower.Prepend(high)
+                   from spot in spots
+                   let far = faces.FarTo(spot.At with { Y = height }, spot.Way)
+                   where far < spot.Far
+                   select Facing(spot.Way, spot.At + (spot.Way * far.Value));
+        return hits.Concat(spots.Select(spot => Facing(spot.Way, spot.At)));
     }
 
     private static IEnumerable<Vector3> Line(Rect2 ground, Vector3 way, float high, int count)
