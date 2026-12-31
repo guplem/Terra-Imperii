@@ -110,7 +110,7 @@ internal sealed partial class LifePanel : PageFrame
         Style.Clear(this);
         _live.Clear();
         var now = Line(sheet.Now);
-        var page = Style.Column(7, Head(new Glyph(Sign.Chart, 28, Style.TerracottaDark), _play.Imperium, now, _play.ToggleLife, Texts.KeyOf(KeyActions.Life)), new PartLine(), Choices());
+        var page = Style.Column(7, Head(new Glyph(Sign.Chart, 28, Style.TerracottaDark), _play.Imperium, now, _play.ToggleLife, Texts.KeyOf(KeyActions.Life)), new PartLine(), Pages());
         TipLayer.For(now, () => new(now.AccessibilityName));
         var linked = "";
         _live.Add(sheet =>
@@ -123,7 +123,9 @@ internal sealed partial class LifePanel : PageFrame
                 Tell(now, sheet.Now, row is null || (row.Things.Count == 0 && row.Notice is null or { Target: 0, Build: null, At: null }) ? null : Link());
             }
         });
-        page.AddChild(Title(chart));
+        var title = Title(chart);
+        title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        page.AddChild(Style.Row(Style.Near, title, Times()));
         page.AddChild(Drawing(chart.Name, HasRest ? LowChart : High, !HasRest));
         if (Goods(sheet) is { Length: > 0 } goods)
         {
@@ -157,18 +159,17 @@ internal sealed partial class LifePanel : PageFrame
         return link;
     }
 
-    // The pages on the left, and the time on the right.
-    private HBoxContainer Choices()
+    private HBoxContainer Pages()
     {
         var pages = Enum.GetValues<LifePage>();
-        var times = Enum.GetValues<LifeTime>();
-        var steps = new Steps([.. pages.Select(page => new Step(Texts[$"life.page.{page}"], () => _play.OpenLife(page), $"Life{page}"))], Array.IndexOf(pages, _play.LifePage));
+        return Style.Row(0, new Steps([.. pages.Select(page => new Step(Texts[$"life.page.{page}"], () => _play.OpenLife(page), $"Life{page}"))], Array.IndexOf(pages, _play.LifePage)));
+    }
 
-        // The statistics have their own columns for the time.
-        return _play.LifePage == LifePage.Statistics ? Style.Row(0, steps) : Style.Row(
-            0, steps,
-            Style.Quiet(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill }),
-            new Steps([.. times.Select(time => new Step(Texts[$"life.time.{time}"], () => _play.LifeTime = time, $"Time{time}"))], Array.IndexOf(times, _play.LifeTime)));
+    // The time stands at the right end of the title, because it is a choice for the charts. Beside five pages it has no room in Spanish.
+    private Steps Times()
+    {
+        var times = Enum.GetValues<LifeTime>();
+        return new([.. times.Select(time => new Step(Texts[$"life.time.{time}"], () => _play.LifeTime = time, $"Time{time}"))], Array.IndexOf(times, _play.LifeTime));
     }
 
     // The name of the chart, the value of now, and how it changed.

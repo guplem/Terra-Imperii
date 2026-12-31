@@ -1,0 +1,25 @@
+# options: --scene=hamlet --size=1280x720 --quality=low
+# The page of the statistics. At first one sentence says what will come. Then each number of the page is the one of the rules, and a
+# building that the player takes down brings none.
+wait 1
+key L
+click part:LifeStatistics
+expect life:Statistics
+expect part:TimeDay:0
+expect part:StatisticNone
+expect part:StatisticTreesCut:0
+speed 30
+until counted:LoavesEaten:1 200
+until counted:TreesCut:1 200
+expect part:StatisticNone:0
+expect part:StatisticBuildingsFinished:0
+move part:StatisticTreesCut
+until part:Tip 3
+click part:LifePeople
+expect part:TimeDay
+click part:LifeStatistics
+until counted:TreesCut:3 300
+expect counted:LoavesEaten:2
+speed 1
+key L
+expect life:0

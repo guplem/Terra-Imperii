@@ -17,7 +17,7 @@ internal sealed partial class LifePanel
     {
         Style.Clear(this);
         _live.Clear();
-        var page = Style.Column(7, Head(new Glyph(Sign.Chart, 28, Style.TerracottaDark), _play.Imperium, Line(new("")), _play.ToggleLife, Texts.KeyOf(KeyActions.Life), hasMore: false), new PartLine(), Choices());
+        var page = Style.Column(7, Head(new Glyph(Sign.Chart, 28, Style.TerracottaDark), _play.Imperium, Line(new("")), _play.ToggleLife, Texts.KeyOf(KeyActions.Life), hasMore: false), new PartLine(), Pages());
         if (first.Beginning.Length > 0)
         {
             page.AddChild(Style.Paragraph(first.Beginning, Wide, Style.Small, Style.SoftInk));
