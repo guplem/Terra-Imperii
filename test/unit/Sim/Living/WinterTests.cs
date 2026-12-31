@@ -26,7 +26,7 @@ public sealed class WinterTests
             town.World.Set(store, new Stock(Amounts.Of((Good.Bread, 60))));
             town.Run(50);
             worst = Math.Min(worst, town.World.All<Needs>().Min(item => item.Component.Health));
-            isTold |= town.World.All<Notice>().Any(item => item.Component.Kind is NoticeKind.Homeless or NoticeKind.Freezing);
+            isTold |= town.World.All<Notice>().Any(item => item.Component.Kind is NoticeKind.NoHome or NoticeKind.Freezing);
         }
         Assert.Equal(4, town.People());
         Assert.InRange(worst, 150, 800);
