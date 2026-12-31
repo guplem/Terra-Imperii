@@ -392,7 +392,7 @@ A job has a target. The target is a place or another entity. [P]
 - All ways fill the same bar of a piece: lessons, work, trade and the idea of a skilled person. A school alone is always enough. [A]
 - A lesson uses one loaf and one log, and the teacher brings them. The school keeps the goods of eight lessons. Before #522 a lesson took three loaves and half of the time, and other people brought them. Children sit in it, and adults with nothing else to do. More pupils make it faster and not cheaper. A city gives bread to the school while it has food for three days. A hungry or cold city gives nothing, and takes back what lies there. So a school hardly slows the growth of the city. [A]
 - **Nothing is forgotten.** Knowledge is permanent. It belongs to the whole imperium, and not to single people or a single town. [P] (#598) So it also stays when nobody lives there for a time. The school is there to learn faster and to choose what comes next, and not to keep what is known. [A] (#598)
-- A deal gives a piece whole to the neighbor, and the giver does not lose it. [P] (#598)
+- A deal gives a piece whole to the neighbor, and the giver does not lose it. [P] (#598) The window of the deal says so before the offer. [A] (#598)
 - A city from an old save knows everything that it already built. A building that stands works and stays, also when the city does not know how to build another one. [A]
 - Each piece keeps the name of the person who found it, how, and in which year. After a lesson of a deal, this is the teacher of the neighbor. [A] (#598)
 
