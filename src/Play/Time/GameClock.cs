@@ -283,12 +283,16 @@ public sealed class GameClock : IDisposable
         return true;
     }
 
+    /// <summary>How long the rules needed for their last tick.</summary>
+    public double LastTickSeconds { get; private set; }
+
     private void Tick()
     {
         var start = Stopwatch.GetTimestamp();
         _rules.Tick();
         _turns?.Ran(_rules);
-        _times.Enqueue(Stopwatch.GetElapsedTime(start).TotalSeconds);
+        LastTickSeconds = Stopwatch.GetElapsedTime(start).TotalSeconds;
+        _times.Enqueue(LastTickSeconds);
         if (_times.Count > MostTimes)
         {
             _times.TryDequeue(out _);
