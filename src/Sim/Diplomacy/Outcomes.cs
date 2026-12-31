@@ -297,7 +297,7 @@ internal static class Outcomes
         {
             // Nobody walks each day to a city that does not answer.
             var unanswered = journey.Answer == Choice.None ? relation.Unanswered + 1 : 0;
-            var pause = journey.Answer == yes ? NeedOffers.Season : OfferPause << Math.Clamp(unanswered - 1, 0, 3);
+            var pause = journey.Answer == yes ? NeedOffers.Pause : OfferPause << Math.Clamp(unanswered - 1, 0, 3);
             return relation with { NextOffer = world.Now + pause, Unanswered = unanswered };
         });
 

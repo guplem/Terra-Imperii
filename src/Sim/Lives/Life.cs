@@ -49,7 +49,7 @@ public sealed record Named(int Id, Sex Sex, int Father)
 /// <param name="Who">The other person, or null. For work: the one who worked beside a beginner.</param>
 /// <param name="Other">For a birth: the mother.</param>
 /// <param name="Skill">For work: its kind.</param>
-/// <param name="Days">For work: the number of different days with this work. A day is also a season.</param>
+/// <param name="Days">For work: the number of different days with this work.</param>
 /// <param name="Last">For work: the last day that counts, from the start of the game.</param>
 public sealed record LifeLine(
     LifeEvent Event, long At, Named? Who = null, Named? Other = null, Skill Skill = Skill.None, int Days = 0, int Last = 0);

@@ -61,13 +61,15 @@ internal sealed class Prospect(World world, int city, Mayor mayor, Plans plans, 
     };
 
     /// <summary>The logs that the fires of the next winter burn, when the city sees that winter.</summary>
-    public int WinterLogs => WintersAhead > 0 ? Homes * Pantry.LogsPerWinterDay : 0;
+    public int WinterLogs => WintersAhead > 0 ? Homes * Pantry.LogsPerWinter : 0;
 
     /// <summary>The camps with a tree that their people may cut.</summary>
     public IEnumerable<(Entity Entity, Building Building)> Camps =>
         Buildings.Where(item => item.Building.Role == Role.Wood && woods.HasTree(world, item.Entity));
 
-    private int WintersAhead => Enumerable.Range(0, plans.DaysAhead + 1).Count(day => Clock.IsWinter(world.Now + ((long)day * Calendar.TicksPerDay)));
+    // The days of winter that the city sees. What people need for the winter takes more time in a longer year, so the city looks as many
+    // seasons ahead as it plans days.
+    private int WintersAhead => Enumerable.Range(0, (plans.DaysAhead * Calendar.DaysPerSeason) + 1).Count(day => Clock.IsWinter(world.Now + ((long)day * Calendar.TicksPerDay)));
 
     private static int Lack(int has, int wants) => wants <= 0 ? 0 : Math.Clamp((wants - has) * 100 / wants, 0, 100);
 

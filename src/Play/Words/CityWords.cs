@@ -22,7 +22,7 @@ public static class CityWords
 
     /// <summary>Such as "Spring, year 1".</summary>
     public static string Date(Texts texts, long now) =>
-        texts["date", texts[$"season.{Seasons[(int)(now / Calendar.TicksPerDay % Calendar.DaysPerYear)]}"], (now / Calendar.TicksPerYear) + 1];
+        texts["date", texts[$"season.{Seasons[(int)Clock.SeasonOf(now)]}"], (now / Calendar.TicksPerYear) + 1];
 
     /// <summary>The part of the season that is over, from 0 to 1.</summary>
     public static float SeasonShare(long now) => now % Calendar.TicksPerDay / (float)Calendar.TicksPerDay;

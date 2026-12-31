@@ -62,7 +62,7 @@ public sealed class NeedOfferTests
         town.Until(() => town.Messenger(Purpose.Propose) != 0, 2 * Day);
         var first = town.World.Now;
         town.Answer(Purpose.Propose, answer);
-        while (town.World.Now < first + NeedOffers.Season - (Day / 2))
+        while (town.World.Now < first + NeedOffers.Pause - (Day / 2))
         {
             town.Run(50);
             Assert.DoesNotContain(town.World.All<Journey>(), item => NeedOffers.IsNeed(item.Component));

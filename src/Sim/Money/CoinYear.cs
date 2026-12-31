@@ -6,18 +6,18 @@ using Terra.Sim.Moods;
 
 namespace Terra.Sim.Money;
 
-/// <summary>How the money stands in one year.</summary>
+/// <summary>How the money stands in four days.</summary>
 /// <param name="Families">All families with a purse.</param>
 /// <param name="Left">The families that then still have a coin.</param>
 /// <param name="Chest">What lies in the chest then.</param>
 /// <param name="Purses">What lies in all purses then.</param>
-/// <param name="Paid">The pay of a day in this year.</param>
+/// <param name="Paid">The mean pay of a day.</param>
 /// <param name="Sold">What families pay in the stores in a day.</param>
 /// <param name="Tax">What comes from the savings in an evening.</param>
 /// <param name="Percent">The part of the pay that the chest can give at the end.</param>
 /// <param name="Mood">What the money adds to the mood of a person then, in hundredths.</param>
 /// <param name="ShortIn">The days until all earn less, or 0 when the coins last.</param>
-/// <param name="ShortLooks">How often the city finds its chest too empty in this year. It looks <see cref="MoneySystem.LooksPerDay"/> times in a day.</param>
+/// <param name="ShortLooks">How often the city finds its chest too empty in these days. It looks <see cref="MoneySystem.LooksPerDay"/> times in a day.</param>
 public sealed record CoinOutlook(int Families, int Left, long Chest, long Purses, long Paid, long Sold, long Tax, int Percent, int Mood, int ShortIn, int ShortLooks)
 {
     /// <summary>For a whole day in all, the chest is too empty for the pay. A shorter time is no reason to worry.</summary>
@@ -25,7 +25,7 @@ public sealed record CoinOutlook(int Families, int Left, long Chest, long Purses
 }
 
 /// <summary>
-/// The last year of the money of a city. It plays this year again with other choices, so the seasons are in it. It only
+/// The last four days of the money of a city. It plays these days again with other choices. It only
 /// reads the world, and no chance is in it. New families, and what a family then buys in another way, are not in it.
 /// </summary>
 public sealed class CoinYear
@@ -41,7 +41,7 @@ public sealed class CoinYear
     private CoinYear(World world, int city, Chest chest)
     {
         (_world, _chest) = (world, chest);
-        _known = (int)Math.Min(Calendar.DaysPerYear, Days.Of(world.Now) - Days.Of(chest.SaleSince + Calendar.TicksPerDay - 1));
+        _known = (int)Math.Min(Budget.Days, Days.Of(world.Now) - Days.Of(chest.SaleSince + Calendar.TicksPerDay - 1));
         if (_known <= 0)
         {
             return;
@@ -67,7 +67,7 @@ public sealed class CoinYear
     public static CoinYear Of(World world, int city = Ownership.FirstCity) =>
         new(world, city, CoinRules.Of(world, city) is { SaleSince: >= 0 } chest ? chest : new Chest(city, 0, SaleSince: world.Now));
 
-    /// <summary>The next year with these choices, or null when the city has no whole day to look at.</summary>
+    /// <summary>The next days with these choices, or null when the city has no whole day to look at.</summary>
     /// <param name="budget">The prices and the tax.</param>
     /// <param name="pay">The pay of all, in percent of the pay of now.</param>
     public CoinOutlook? With(Budget budget, int pay = 100)
@@ -81,16 +81,16 @@ public sealed class CoinYear
         var taxed = new bool[purses.Length];
         var (chest, paid, sold, taxes, percent, shortIn, looks) = (_chest.Coins, 0L, 0L, 0L, _chest.Percent, 0, 0);
         var first = Clock.TimeOfDay(_world.Now) * Steps / Calendar.TicksPerDay;
-        const int all = Calendar.DaysPerYear * Steps;
+        const int all = Budget.Days * Steps;
 
-        // A young city fills its first year of pay on the way. The days before are the best guess of the others.
+        // A young city fills its first four days of pay on the way. The days before are the best guess of the others.
         var paidDays = _chest.Past.Items.Count;
-        var guess = Enumerable.Range(0, _known).Sum(day => _families.Sum(family => At(family.Days, day).Work)) * Calendar.DaysPerYear / _known * pay / 100;
+        var guess = Enumerable.Range(0, _known).Sum(day => _families.Sum(family => At(family.Days, day).Work)) * Budget.Days / _known * pay / 100;
         for (var step = 0; step < all; step++)
         {
             var day = (first + step) / Steps % _known;
             var due = _families.Sum(family => At(family.Days, day).Work) * pay / 100;
-            percent = PayPart.Next(percent, chest, due, paidDays + ((first + step) / Steps) < Calendar.DaysPerYear ? 0 : guess);
+            percent = PayPart.Next(percent, chest, due, paidDays + ((first + step) / Steps) < Budget.Days ? 0 : guess);
             shortIn = shortIn == 0 && percent < 100 ? (step / Steps) + 1 : shortIn;
             looks += percent < 100 ? 1 : 0;
             for (var i = 0; i < purses.Length; i++)
@@ -120,8 +120,8 @@ public sealed class CoinYear
             mood += CoinMood.Of(budget, percent < 100, money).Sum(reason => reason.Value) * family.People * 100;
             people += family.People;
         }
-        return new(purses.Length, purses.Count(coins => coins >= CoinRules.Hundred), chest, purses.Sum(), paid / Calendar.DaysPerYear, sold / Calendar.DaysPerYear,
-            taxes / Calendar.DaysPerYear, percent, mood / Math.Max(1, people), shortIn, looks);
+        return new(purses.Length, purses.Count(coins => coins >= CoinRules.Hundred), chest, purses.Sum(), paid / Budget.Days, sold / Budget.Days,
+            taxes / Budget.Days, percent, mood / Math.Max(1, people), shortIn, looks);
     }
 
     // A young family has fewer days, and they are the last ones.

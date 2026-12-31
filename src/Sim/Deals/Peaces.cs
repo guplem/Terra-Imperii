@@ -14,7 +14,6 @@ public static class Peaces
     public const int Year = 4;
     public const int ThreeYears = 12;
 
-    private const int TicksPerSeason = Calendar.TicksPerYear / 4;
 
     /// <summary>In tenths of a point. Who gives its word for three years wants more than a load for it, or is afraid.</summary>
     private const int LongBond = 120;
@@ -24,11 +23,11 @@ public static class Peaces
     /// <summary>The two cities promised each other that nobody attacks.</summary>
     public static bool Are(World world, int a, int b) => Find(world, a, b).Length > 0;
 
-    internal static long Ends(World world, DealPart peace) => world.Now + ((long)peace.Seasons * TicksPerSeason);
+    internal static long Ends(World world, DealPart peace) => world.Now + ((long)peace.Seasons * Calendar.TicksPerSeason);
 
     /// <summary>A longer peace can take the place of the one that goes on. The same one again cannot, and a shorter one neither.</summary>
     internal static bool IsLonger(World world, int a, int b, int seasons) =>
-        Find(world, a, b).All(item => (long)seasons * TicksPerSeason > item.Promise.Due - world.Now + TicksPerSeason - 1);
+        Find(world, a, b).All(item => (long)seasons * Calendar.TicksPerSeason > item.Promise.Due - world.Now + Calendar.TicksPerSeason - 1);
 
     /// <summary>What the old wrongs cost in a peace of this length, and what the length itself costs. In tenths of a point.</summary>
     internal static int Price(DealPart peace, int wrongs) => peace.Seasons switch

@@ -35,9 +35,10 @@ public static class WildRules
         {
             return (int)Math.Clamp((Clock.WarmTicks(now) - Clock.WarmTicks(wild.Picked)) * 1000 / Calendar.TicksPerDay, 0, 1000);
         }
-        var before = ((int)kind.From + Calendar.DaysPerYear - 1) % Calendar.DaysPerYear;
-        return kind.Comes == Regrowth.EachYear && !kind.IsRipe(Clock.SeasonOf(now)) && (int)Clock.SeasonOf(now) == before
-            ? Clock.TimeOfDay(now) * 1000 / Calendar.TicksPerDay
+        var before = ((int)kind.From + Calendar.SeasonsPerYear - 1) % Calendar.SeasonsPerYear;
+        return kind.Comes != Regrowth.EachYear ? 0
+            : kind.IsRipe(Clock.SeasonOf(now)) ? NextInSeason(kind, now) is { } next ? (int)(1000 - ((next - now) * 1000 / HarvestTicks(kind))) : 0
+            : (int)Clock.SeasonOf(now) == before ? (int)(Clock.TimeOfSeason(now) * 1000L / Calendar.TicksPerSeason)
             : 0;
     }
 
@@ -50,7 +51,11 @@ public static class WildRules
         }
         if (wild.Kind.Comes == Regrowth.EachYear)
         {
-            var start = StartOfYear(now) + ((int)wild.Kind.From * Calendar.TicksPerDay);
+            if (wild.Kind.IsRipe(Clock.SeasonOf(now)) && NextInSeason(wild.Kind, now) is { } next)
+            {
+                return next;
+            }
+            var start = FirstHarvest(wild.Kind, now);
             return start > now ? start : start + Calendar.TicksPerYear;
         }
         var missing = Calendar.TicksPerDay - (Clock.WarmTicks(now) - Clock.WarmTicks(wild.Picked));
@@ -98,10 +103,24 @@ public static class WildRules
 
     private static bool IsBack(Wild wild, long now) => wild.Picked < 0 || wild.Kind.Comes switch
     {
-        Regrowth.EachYear => wild.Picked < StartOfYear(now) + ((int)wild.Kind.From * Calendar.TicksPerDay),
+        Regrowth.EachYear => wild.Picked < LastHarvest(wild.Kind, now),
         Regrowth.AfterADay => Clock.WarmTicks(now) - Clock.WarmTicks(wild.Picked) >= Calendar.TicksPerDay,
         _ => false,
     };
+
+    // A source gives one harvest for each day that a season has. So a bush gives as much in an hour of play, whatever the length of a
+    // season, and its berries do not come all at once.
+    private static int HarvestTicks(WildKind kind) => (kind.To - kind.From + 1) * Calendar.TicksPerDay;
+
+    private static long FirstHarvest(WildKind kind, long now) => StartOfYear(now) + ((int)kind.From * Calendar.TicksPerSeason);
+
+    // Only for a source that is ripe in this season.
+    private static long LastHarvest(WildKind kind, long now) =>
+        FirstHarvest(kind, now) + ((now - FirstHarvest(kind, now)) / HarvestTicks(kind) * HarvestTicks(kind));
+
+    // The same source gives again before its ripe time is over, or null.
+    private static long? NextInSeason(WildKind kind, long now) =>
+        LastHarvest(kind, now) + HarvestTicks(kind) is var next && kind.IsRipe(Clock.SeasonOf(next)) ? next : null;
 
     private static long StartOfYear(long now) => now / Calendar.TicksPerYear * Calendar.TicksPerYear;
 }

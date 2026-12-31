@@ -14,7 +14,7 @@ namespace Terra.Sim.Forests;
 public sealed record Stump(TreeKind Kind, int SizePermille, int Turn, long Since)
 {
     /// <summary>The time until the wood is gone.</summary>
-    public const int Lasts = Calendar.TicksPerYear;
+    public const int Lasts = Calendar.FourDays;
 
     /// <summary>The wood is still there, so a body goes around it.</summary>
     public bool Stands(long now) => now - Since < Lasts;
@@ -49,8 +49,8 @@ public sealed record Laid(int AlongX, int AlongZ);
 /// <param name="Since">The tick when it came out of the ground.</param>
 public sealed record Sapling(TreeKind Kind, int SizePermille, int Turn, long Since)
 {
-    /// <summary>Two years, and no plant grows in winter. That is two hours of play: nobody must wait longer for a wood.</summary>
-    public const int WarmTicks = 2 * (Calendar.TicksPerYear - Calendar.TicksPerDay);
+    /// <summary>Six warm days, because no plant grows in winter. That is about two hours of play: nobody must wait longer for a wood.</summary>
+    public const int WarmTicks = 6 * Calendar.TicksPerDay;
 
     /// <summary>The part of its life as a young tree, in thousandths.</summary>
     public int Grown(long now) => (int)Math.Min(1000, (Clock.WarmTicks(now) - Clock.WarmTicks(Since)) * 1000 / WarmTicks);

@@ -3,6 +3,7 @@
 // Compare only runs on the same machine.
 // `bun run measure-rules --player=none` is the check of a change of food, wood, needs or work. It says pass or fail: see `StartCheck`.
 // `--lands=20 --first=1 --years=5 --town-years=3` are its usual numbers, and `--all` shows each land.
+// `bun run measure-rules --hours=8 [--lands=20] [--first=1] [--town] [--all]` plays villages with no order, or towns of a good player, and prints their people after each hour. It compares two calendars, because an hour is always the same.
 // `bun run measure-rules --seeds=20 [--first=1] [--years=4] [--all] [--wood=0] [--neighbors=1] [--land=1]` plays 20 cities instead, and prints how their people lived. With `--wood=0` wood has a low importance from the start, and with 2 a high one. With `--materials=2` the materials are scarce, and with 1 endless.
 // With `--coins=1` the good player gets the market early, and with 2 the player also opens each store for families. Then a second table shows the chest and the purses in each year.
 // With coins, the player also chooses the steps of the budget (#354): `--food=2 --fuel=2 --comfort=1 --tax=3`. The words are in `Budget`. `--comforts=0` builds no potter, weaver, sheep or hunters. `--good=1` leaves out the careless player. `--pay=80` pays 80 % of the usual number for each work, and `--day=1` pays all work for the day.
@@ -36,6 +37,11 @@ Player.IsForTheDay = Option("day", 0) == 1;
 if (args.Contains("--player=none"))
 {
     Environment.ExitCode = StartReport.Print(Option("lands", 20), Option("first", 1), Option("years", 5), Option("town-years", 3), args.Contains("--all")) ? 0 : 1;
+    return;
+}
+if (Option("hours", 0) is var hours and > 0)
+{
+    Hours.Print(Option("lands", 20), Option("first", 1), hours, args.Contains("--all"), args.Contains("--town"));
     return;
 }
 if (Option("reader", 0) is var villages and > 0)

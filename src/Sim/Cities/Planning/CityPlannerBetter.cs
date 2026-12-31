@@ -162,8 +162,8 @@ internal sealed partial class CityPlanner
         return _prospect.Beds + better.Beds - old.Beds + (huts * (house.Beds - hut.Beds)) <= _mayor.MostBeds + _plans.MoreBeds;
     }
 
-    // From the middle of the summer on, the house could be late, and its family would meet the cold outside.
-    private bool IsEarly(Season season) => season == Season.Spring || (season == Season.Summer && Clock.TimeOfDay(_world.Now) < Calendar.TicksPerDay / 2);
+    // In the last half day of the summer, the house could be late, and its family would meet the cold outside.
+    private bool IsEarly(Season season) => season == Season.Spring || (season == Season.Summer && Clock.TimeOfSeason(_world.Now) < Calendar.TicksPerSeason - (Calendar.TicksPerDay / 2));
 
     private bool Begin(HomeStep step, out bool isLooking)
     {

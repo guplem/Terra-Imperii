@@ -94,7 +94,7 @@ public static class Schools
         var city = Ownership.Of(world, school);
         return !IsShort(world, good, city) && (good == Good.Wood
             ? Clock.SeasonOf(world.Now) == Season.Spring
-                || Pantry.Wood(world, city) >= (Ownership.All<Household>(world, city).Count * Pantry.LogsPerWinterDay) + SpareLogs
+                || Pantry.Wood(world, city) >= (Ownership.All<Household>(world, city).Count * Pantry.LogsPerWinter) + SpareLogs
             : Pantry.FoodDays(world, LargestFamily, city) >= EnoughFood);
     }
 

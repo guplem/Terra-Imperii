@@ -9,10 +9,25 @@ public static class Calendar
 {
     public const int TicksPerDay = 9_000;
 
-    /// <summary>One day for each season.</summary>
-    public const int DaysPerYear = 4;
+    /// <summary>
+    /// The one number that says how long a season is. All seasons are equally long. A rule that means a season says so, and what
+    /// nobody must wait longer for counts in days or in <see cref="FourDays"/>.
+    /// </summary>
+    public const int DaysPerSeason = 1;
+
+    public const int SeasonsPerYear = 4;
+
+    public const int DaysPerYear = SeasonsPerYear * DaysPerSeason;
+
+    public const int TicksPerSeason = TicksPerDay * DaysPerSeason;
 
     public const int TicksPerYear = TicksPerDay * DaysPerYear;
+
+    /// <summary>
+    /// One hour of play. It does not follow the seasons: a tree grows back, a pot breaks and a neighbor speaks again after as much
+    /// play as ever.
+    /// </summary>
+    public const int FourDays = 4 * TicksPerDay;
 
     /// <summary>
     /// One year in the life of a body: 40 minutes. It does not follow the seasons, so a longer year gives nobody a longer childhood

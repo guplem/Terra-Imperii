@@ -10,7 +10,7 @@ namespace Terra.Sim.Deals;
 public static class DealTalks
 {
     /// <summary>So long a no stays a no.</summary>
-    public const int Season = Calendar.TicksPerYear / 4;
+    public const int Season = Calendar.TicksPerSeason;
 
     /// <summary>After this time without a free person, a city forgets what it wanted to offer.</summary>
     private const int OfferLasts = Calendar.TicksPerDay / 2;

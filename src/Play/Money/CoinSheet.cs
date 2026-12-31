@@ -246,7 +246,7 @@ public sealed record CoinSheet(
         {
             yield return texts["drain.Fed.families", fed];
         }
-        if (chest.Past.Items.TakeLast(Calendar.DaysPerYear).Sum(day => day.Struck) is > 0 and var struck)
+        if (chest.Past.Items.TakeLast(Budget.Days).Sum(day => day.Struck) is > 0 and var struck)
         {
             yield return texts["budget.struck", CoinWords.Name(world, texts, struck)];
         }

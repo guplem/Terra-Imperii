@@ -8,7 +8,7 @@ using Terra.Sim.Knowledge;
 namespace Terra.Sim.Deals;
 
 /// <summary>
-/// What a neighbor proposes on its own. It comes in place of a visit, at most once in a year, so the player hears no more
+/// What a neighbor proposes on its own. It comes in place of a visit, at most once in four days, so the player hears no more
 /// messengers than without it. What a city really needs has its own offer: see <see cref="NeedOffers"/>.
 /// </summary>
 internal static class Proposals
@@ -22,13 +22,13 @@ internal static class Proposals
     /// <summary>The messenger with a deal, or null when the city wants nothing.</summary>
     public static Journey? Choose(World world, int city, int other, Relation relation)
     {
-        return (Last(world, city, other).Component is { } last && world.Now - last.At < Calendar.TicksPerYear) || DealTalks.IsOffered(world, city, other) || DealRules.Running(world, city, other) > 0
+        return (Last(world, city, other).Component is { } last && world.Now - last.At < Calendar.FourDays) || DealTalks.IsOffered(world, city, other) || DealRules.Running(world, city, other) > 0
             || Wish(world, city, other, relation) is not { } wish || !IsPossible(world, city, other, wish.Gives, wish.Gets)
                 ? null
                 : DealTalks.Offer(world, city, other, wish.Gives, wish.Gets);
     }
 
-    /// <summary>The messenger is on the way, so the next one waits for a year.</summary>
+    /// <summary>The messenger is on the way, so the next one waits for four days.</summary>
     public static void Remember(World world, int city, int other)
     {
         var last = Last(world, city, other);

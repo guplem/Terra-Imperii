@@ -37,7 +37,7 @@ public sealed class WildHerdSystem : ISystem
 
     public void Tick(World world)
     {
-        if (world.Now % Calendar.TicksPerYear == 0 && world.Now > 0)
+        if (world.Now % Calendar.FourDays == 0 && world.Now > 0)
         {
             HerdStage.Arrive(world);
         }

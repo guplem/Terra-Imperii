@@ -127,7 +127,7 @@ public sealed record GiftPicture(int Width, int Height, float Step, float First,
         {
             logs[(cell.R / Block * wide) + (cell.C / Block)] += units;
         }
-        var year = WoodNear.Yearly(world, Ownership.FirstCity);
+        var cut = WoodNear.InFourDays(world, Ownership.FirstCity);
         var around = (from r in Enumerable.Range(-Farthest / size, (2 * Farthest / size) + 1)
                       from c in Enumerable.Range(-Farthest / size, (2 * Farthest / size) + 1)
                       let apart = ((r * r) + (c * c)) * size * size
@@ -154,8 +154,8 @@ public sealed record GiftPicture(int Width, int Height, float Step, float First,
                 }
                 // Enough trees for a wood that comes back make fair ground. When many of them are near, it is good.
                 shades[(r * wide) + c] = (byte)Math.Max(
-                    Math.Min(Good - 20, all * Fair / (year * WoodSupply.ComesBack)),
-                    Math.Min(byte.MaxValue, Math.Min(close * Good / (year * WoodSupply.CloseYears), all * Good / (year * WoodSupply.ComesBack))) is var good && good >= Good ? good : 0);
+                    Math.Min(Good - 20, all * Fair / (cut * WoodSupply.ComesBack)),
+                    Math.Min(byte.MaxValue, Math.Min(close * Good / (cut * WoodSupply.CloseTimes), all * Good / (cut * WoodSupply.ComesBack))) is var good && good >= Good ? good : 0);
             }
         });
         return new(wide, high, size, size / 2f, shades);

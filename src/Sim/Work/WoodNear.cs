@@ -18,24 +18,24 @@ namespace Terra.Sim.Work;
 /// </summary>
 /// <param name="Logs">The logs of the trees that stand now.</param>
 /// <param name="Close">The part of them with a short walk.</param>
-/// <param name="Soon">The logs of the young trees that are ready in one year.</param>
-/// <param name="Yearly">What one camp of the city cuts in a year.</param>
-public readonly record struct WoodSupply(int Logs, int Close, int Soon, int Yearly)
+/// <param name="Soon">The logs of the young trees that are ready in four days.</param>
+/// <param name="Yearly">What one camp of the city cuts in four days.</param>
+public readonly record struct WoodSupply(int Logs, int Close, int Soon, int InFourDays)
 {
-    /// <summary>A cut tree is back after about so many years, so such a wood gives as much as it loses.</summary>
+    /// <summary>A cut tree is back after about four times four days, so such a wood gives as much as it loses.</summary>
     public const int ComesBack = 4;
 
-    /// <summary>A good wood has so many years of it near the camp.</summary>
-    public const int CloseYears = 3;
+    /// <summary>A good wood has so many times four days of it near the camp.</summary>
+    public const int CloseTimes = 3;
 
-    /// <summary>For how many years it lasts, in tenths.</summary>
-    public int Tenths => (int)Math.Min(1_000, (Logs + Soon) * 10L / Yearly);
+    /// <summary>For how many times four days it lasts, in tenths.</summary>
+    public int Tenths => (int)Math.Min(1_000, (Logs + Soon) * 10L / InFourDays);
 
     /// <summary>The wood comes back as fast as people cut it.</summary>
-    public bool IsLasting => Logs + Soon >= Yearly * ComesBack;
+    public bool IsLasting => Logs + Soon >= InFourDays * ComesBack;
 
     /// <summary>The same, and most of it with short walks.</summary>
-    public bool IsGood => IsLasting && Close >= Yearly * CloseYears;
+    public bool IsGood => IsLasting && Close >= InFourDays * CloseTimes;
 
     public bool IsEmpty => Logs + Soon == 0;
 }
@@ -44,13 +44,13 @@ public readonly record struct WoodSupply(int Logs, int Close, int Soon, int Year
 public sealed class WoodNear(Ways ways)
 {
     /// <summary>
-    /// What a busy camp cuts in a year. The mean camp of 16 played cities in five years cuts 57, because it stops when the stores are
-    /// full. The larger number warns a little early. A city with a year of its own history has a better one.
+    /// What a busy camp cuts in four days. The mean camp of 16 played cities in 20 days cuts 57, because it stops when the stores are
+    /// full. The larger number warns a little early. A city with four days of its own history has a better one.
     /// </summary>
-    internal const int UsualYear = 85;
+    internal const int UsualCut = 85;
 
     /// <summary>The part of it that one person cuts. A camp has three.</summary>
-    public const int OfACutter = UsualYear / 3;
+    public const int OfACutter = UsualCut / 3;
 
     /// <summary>A short walk, in the cost of the way: 60 metres.</summary>
     public const int Close = 300;
@@ -89,12 +89,12 @@ public sealed class WoodNear(Ways ways)
         foreach (var (entity, young) in world.All<Sapling>())
         {
             var cell = Cell.Of(world.Get<Position>(entity));
-            if (Woods.MayReach(cell, door) && young.Grown(world.Now + Calendar.TicksPerYear) == 1000 && Reach.Goal(world, entity) is var beside && WayTo(beside) is not null)
+            if (Woods.MayReach(cell, door) && young.Grown(world.Now + Calendar.FourDays) == 1000 && Reach.Goal(world, entity) is var beside && WayTo(beside) is not null)
             {
                 soon += Part(beside, Timber.Logs(new(young.Kind, young.SizePermille, young.Turn)));
             }
         }
-        return new(now / 100, close / 100, soon / 100, Yearly(world, city));
+        return new(now / 100, close / 100, soon / 100, InFourDays(world, city));
     }
 
     /// <summary>
@@ -135,15 +135,15 @@ public sealed class WoodNear(Ways ways)
         }
     }
 
-    // A year of the city itself is better than the usual one. A city with much wood stops its camps for a while, and a new camp
-    // did not work for the whole year. So the number never gets very small.
-    public static int Yearly(World world, int city)
+    // The last four days of the city itself are better than the usual ones. A city with much wood stops its camps for a while, and a new camp
+    // did not work all the time. So the number never gets very small.
+    public static int InFourDays(World world, int city)
     {
-        var year = city == Ownership.FirstCity && CityHistory.Of(world)?.Samples.Items is { Count: > 0 } samples
-            ? samples.LastOrDefault(sample => sample.At <= world.Now - Calendar.TicksPerYear) : null;
+        var before = city == Ownership.FirstCity && CityHistory.Of(world)?.Samples.Items is { Count: > 0 } samples
+            ? samples.LastOrDefault(sample => sample.At <= world.Now - Calendar.FourDays) : null;
         var camps = Ownership.All<Building>(world, city).Count(item => item.Component.Role == Role.Wood && Buildings.Storage.IsReady(world, item.Entity));
-        return year is null || camps == 0 ? UsualYear
-            : Math.Clamp((GoodsLog.Of(world).Made[Good.Wood] - year.Goods.Made[Good.Wood]) / camps, UsualYear * 2 / 3, UsualYear * 3);
+        return before is null || camps == 0 ? UsualCut
+            : Math.Clamp((GoodsLog.Of(world).Made[Good.Wood] - before.Goods.Made[Good.Wood]) / camps, UsualCut * 2 / 3, UsualCut * 3);
     }
 
     private static int Apart(Cell a, Cell b) => 10 * Math.Max(Math.Abs(a.C - b.C), Math.Abs(a.R - b.R));
