@@ -2,7 +2,7 @@
 
 A calm city builder with the controls of a strategy game, set in the world before guns, from 2000 BC to AD 1500. This file says why the game exists and how to judge your work. `docs/product.md` has each decision, and who made it. Read the parts that your change touches.
 
-There are two procedures: the skill `make-change` for every change, and the skill `create-issue`. They are in `.agents/skills`. When your tool does not show them, read the file there. A change goes from the request to a published release with no human approval.
+There are three procedures: the skill `make-change` for every change, the skill `create-issue`, and the skill `play-feedback` for what the person says after playing. They are in `.agents/skills`. When your tool does not show them, read the file there. A change goes from the request to a published release with no human approval.
 
 ## Why this game exists
 
