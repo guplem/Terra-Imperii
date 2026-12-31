@@ -26,6 +26,13 @@ until chosen:TreesCut 3
 # The right button gives the choice back, and the left one takes it again.
 right part:PracticeTreesCut
 until study:0 3
+
+# The school now takes the harvest by itself. That is no choice of the player, so the right button changes nothing.
+until chosen:SacksHarvested 3
+right part:PracticeSacksHarvested
+wait 1
+expect study:0
+
 click part:PracticeTreesCut
 until study:TreesCut 3
 

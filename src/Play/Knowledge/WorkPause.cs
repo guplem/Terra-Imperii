@@ -31,7 +31,7 @@ public static class WorkPause
         [Statistic.LessonsGiven] = ([Role.School], Deed.Teach),
     };
 
-    /// <summary>Such as "Nobody cuts trees now. There is no room for more wood. Build something, and the work goes on.", or null while somebody does it.</summary>
+    /// <summary>Such as "Nobody cuts trees now. There is no room for more wood. When you build more, the work goes on.", or null while somebody does it.</summary>
     public static string? Of(World world, Texts texts, Statistic statistic) =>
         IsDone(world, statistic) ? null : string.Join(". ", new[] { texts[$"idle.{statistic}"], Reason(world, texts, statistic) }.OfType<string>());
 

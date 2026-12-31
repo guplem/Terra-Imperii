@@ -73,7 +73,7 @@ public sealed class WorkPauseTests
     {
         var place = _town.Building(BuildingType.ChoppingPlace, 20, 20);
         _town.World.Set(place, new Stock(Amounts.Empty.With(Good.Wood, Storage.Limit(_town.World, place, Good.Wood))));
-        const string Why = "There is no room for more wood. Build something, and the work goes on.";
+        const string Why = "There is no room for more wood. When you build more, the work goes on.";
         Assert.Equal($"Nobody cuts trees now. {Why}", Idle(Statistic.TreesCut));
         Worker(place);
         Assert.Equal($"Nobody cuts trees now. {Why}", Idle(Statistic.TreesCut));
