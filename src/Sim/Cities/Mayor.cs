@@ -145,7 +145,7 @@ public static class Mayors
             SoilPerPerson = 130,
             MostDetour = 200,
             SpareBeds = 4,
-            Plans = new() { Wishes = PlanTable.SimpleClimb, Forgets = 50, BetterHomesFrom = 4, Climbs = true, MoneyDays = 6, MoreBeds = 16, MostHomes = 12 },
+            Plans = new() { Wishes = PlanTable.SimpleClimb, Forgets = 60, BetterHomesFrom = 4, Climbs = true, MoneyDays = 6, MoreBeds = 16, MostHomes = 12 },
         },
         new("mayor-7-normal")
         {
