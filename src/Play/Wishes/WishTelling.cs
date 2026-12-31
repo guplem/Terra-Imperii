@@ -78,7 +78,7 @@ public sealed partial class WishList
 
     private static string IdOf(string key) => $"wish:{key}";
 
-    private IEnumerable<Wish> All => _comfort is null ? _people : _people.Prepend<Wish>(_comfort);
+    private IEnumerable<Wish> All => _comfort is null ? _people : _people.Append<Wish>(_comfort);
 
     private long LastAt => _told.Count == 0 ? -Pause : _told.Values.Max(told => told.At);
 
@@ -98,7 +98,8 @@ public sealed partial class WishList
             told.IsOver |= !open.Any(wish => wish.Key == key) && !isPinned(IdOf(key));
             told.Waits &= _people.Exists(wish => wish.Key == key);
         }
-        if (CanTell(world) && open.Where(wish => IsNext(world, wish) && !isPinned(IdOf(wish.Key))).MinBy(wish => _told.TryGetValue(wish.Key, out var told) ? told.At : -1) is { } next)
+        // The search takes a moment, and a comfort must not take the turn of water near home in that time.
+        if (_hasSearched && CanTell(world) && open.Where(wish => IsNext(world, wish) && !isPinned(IdOf(wish.Key))).MinBy(wish => _told.TryGetValue(wish.Key, out var told) ? told.At : -1) is { } next)
         {
             _told[next.Key] = new() { At = world.Now, Waits = next is PeopleWish };
         }

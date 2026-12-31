@@ -439,7 +439,7 @@ The person wants to explore this part. [P] The coins came with #408, #353, #354 
 - A pot costs 16 coins, warm clothes 40 for each person, and a leg of meat 12. These numbers are of a measurement: the comforts are between a quarter and a half of all sales, and the chest does not need a tax. [A] (#357)
 - With coins, a better home also costs savings: 80 coins for a brick house. A family that can buy a pot near home does that first. A new family begins in the simplest free home, and a wedding never takes a paid home away. [A] (#357)
 - Nobody is unhappy because of a simple life. A comfort only gives joy, and the joy of new clothes fades after a year. [A] (#357)
-- When three families or more would buy a comfort that no store near them has, this is a wish of the people, with its number and its way out. The plate shows one such wish at a time. [A] (#357)
+- When three families or more would buy a comfort that no store near them has, this is a wish of the people, with its number and its way out. One such wish comes at a time. [A] (#357)
 - A person can have a dream, such as a warm cloak. A bar shows the savings for it, and the story of the life says when the person bought it. A family has one dream at a time, and a person has it once in a life. [A] (#357)
 - When a family splits, a part of its money goes with the person who leaves. [P] This happens at the wedding. [A]
 - Later there are places to eat outside of the home. [P] (#363)
@@ -699,9 +699,11 @@ Falling trees, stones and bodies use physics near the camera. Physics is only vi
 - An achievement that is only done or not, such as the first school, counts as a third when the page looks for the nearest one. So the school comes after the bread and before a dozen more workplaces. [A] (#590)
 - "Wood for the winter" uses the logs of the notice about the wood: what open sites still take does not count. It counts only in autumn, for a whole winter. Before the autumn, a full bar says "In autumn". [A] (#590)
 - A game that won keeps its win when a branch gets a new achievement. A branch with no win needs the new one too. [A] (#590)
-- A plate at the left offers up to two wishes of the people. The player follows one or none. Nothing has a clock, and a closed plate leaves a small button. With no wish, nothing stands there. No wish comes in the first half hour, because it belongs to the lessons, or in the second half of the first autumn, because each log is for the winter. [A] (#591)
+- The wishes of the people are notices, and nothing stands at the left for them. [P] (#592) The row is about the person who asks, in the list with all others. A click selects this person. The button in the panel gives the building and goes to a good place for it, and the player can choose another place. When a store near them only has to sell, the button selects the store. [A]
+- A wish is a row for five minutes, and the player can pin it. At most one new wish comes in ten minutes, and the same one again after thirty. It goes away when somebody begins the building, or when it is not true any more. The times are the time of the world, so a higher speed makes them shorter. [A] (#592)
+- No wish comes in the first half hour, because it belongs to the lessons. In autumn and winter, nobody asks for a building while wood for the winter is missing. Nobody asks for water near home while the notice about far water is there. [A] (#592)
 - A wish of the people comes from a real reason of their mood, and the rules must allow the building at a place that helps them. Hungry, cold or ill people have no such wish, because the warnings speak then. [A]
-- When half of the homes that asked have it, the people nearby cheer, petals fall and somebody says thank you. [A]
+- When half of the homes that asked have it, the people nearby cheer, petals fall and a row says thank you for one minute. Only a wish that the player could read gets thanks. A wish for goods to buy gets none. [A] (#592)
 - The profile is a file on the computer of the player, with no account and no internet. It keeps the first time and the imperium of each achievement, also from an old save or the save of a friend. [A]
 
 ## Performance

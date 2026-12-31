@@ -6,7 +6,7 @@ expect mode:Normal
 shot wish-row.png
 click notice:Wish
 wait 1.5
-expect row:Wish
+expect selected:1
 expect part:NextStep
 shot wish-asked.png
 click part:NextStep

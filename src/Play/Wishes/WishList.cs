@@ -19,6 +19,7 @@ public sealed partial class WishList(string kept = "", Func<World, Task<IReadOnl
     private Task<IReadOnlyList<PeopleWish>>? _search;
     private Task<IReadOnlyList<PeopleWish>>? _judges;
     private string _kept = kept;
+    private bool _hasSearched;
     private BuildingType[] _blocked = [];
     private long _lookedAt = long.MinValue / 2;
     private long _searchedAt = long.MinValue / 2;
@@ -83,7 +84,7 @@ public sealed partial class WishList(string kept = "", Func<World, Task<IReadOnl
     {
         if (_search is { IsCompleted: true } done)
         {
-            _search = null;
+            (_search, _hasSearched) = (null, true);
             if (done.IsCompletedSuccessfully)
             {
                 Take(world, done.Result);
