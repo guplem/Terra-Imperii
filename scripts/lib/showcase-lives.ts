@@ -45,7 +45,7 @@ const cutter = {
 // Two huts of the village are not ready, so the builders stand near the wood.
 const builders = {
   options: ["--scene=village", "--citizens=30", "--time=16.5", "--play-for=55", "--size=1280x720"],
-  steps: [...quiet, "click part:GoalClose", "wait 3", "view ground:-34,0 32 100 38", "wait 1"],
+  steps: [...quiet, "wait 3", "view ground:-34,0 32 100 38", "wait 1"],
 };
 
 export const lives: readonly Item[] = [

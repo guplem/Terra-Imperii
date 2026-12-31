@@ -18,7 +18,7 @@ namespace Terra.Game.Play;
 
 /// <summary>
 /// The robot plays as somebody who knows only the notices. `read-notices LittleFuel,LittleFood 60` does it for 60 minutes of the
-/// game: a click on the row, then on the button of the panel, and then on the land or on a free place. It closes each goal.
+/// game: a click on the row, then on the button of the panel, and then on the land or on a free place. It puts each lesson away.
 /// </summary>
 internal sealed partial class Robot
 {

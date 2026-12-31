@@ -73,7 +73,6 @@ export const neighbors: readonly Item[] = [
     ],
     steps: [
       ...quiet,
-      "click part:GoalClose",
       "speed 40",
       "until messenger:Greet 90",
       "speed 1",

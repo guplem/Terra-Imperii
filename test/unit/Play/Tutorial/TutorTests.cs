@@ -4,15 +4,18 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Combat;
 using Terra.Sim.Core;
+using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
 using Terra.Sim.History;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Living;
 using Terra.Sim.Money;
 using Terra.Sim.Orders;
+using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
 using Terra.Sim.Tests;
 using Terra.Sim.Tests.Cities;
+using Terra.Sim.Tests.Living;
 using Terra.Sim.Wilds;
 using Terra.Sim.Work;
 using Xunit;
@@ -122,6 +125,11 @@ public sealed class TutorTests
         _tutor.Gave(_town.World, [new PlaceBuilding(BuildingType.Hut, 30, 30, 0)]);
         Assert.Null(Look());
         _town.Site(BuildingType.Hut, 30, 30);
+
+        // Nobody can stop the time of a shared city.
+        _now = _now with { CanPause = false };
+        Assert.Null(Look());
+        _now = _now with { CanPause = true };
         Assert.Equal("Pause", Look());
         _now = _now with { IsPaused = true };
         Assert.Null(Look(0));
@@ -167,6 +175,11 @@ public sealed class TutorTests
         var camp = _town.Building(BuildingType.WoodCamp, 30, 30);
         _town.Tree(34, 34);
         Assert.True(ImportanceWords.LacksPeople(_town.World, camp));
+
+        // Somebody comes to a new place by the next hiring, so an empty minute must pass first. The time stands still here.
+        Assert.Null(Look());
+        Assert.Null(Look());
+        _town.WaitUntil(LessonRows.LongEmpty);
         EndsWith("Priority", new CancelSite(1), new ChooseImportance(BuildingType.WoodCamp, Importance.High));
     }
 
@@ -212,13 +225,17 @@ public sealed class TutorTests
         Only("Pause", "Fight");
         _town.Site(BuildingType.Hut, 30, 30);
         Assert.Equal("Pause", Look());
-        _now = _now with { Enemies = true };
+        _town.World.Set(_town.World.Create(), new Raid(2, 1, 0, RaidStage.March, 0));
         Assert.Null(Look());
         _town.World.Set(_person, new Duty(DutyKind.Defend, 0, new([new Cell(20, 20)]), 0, 0, 0));
+        // They are still far away, so nobody can click one.
+        Assert.Null(Look());
+        _now = _now with { SeesEnemy = true };
         Assert.Equal("Fight", Look());
         _tutor.Gave(_town.World, [new StartDuty(_person.Id, DutyKind.Attack, 7, new([]))]);
         Assert.Null(Look());
-        _now = _now with { Enemies = false };
+        _town.World.Remove<Raid>(_town.World.All<Raid>()[0].Entity);
+        _now = _now with { SeesEnemy = false };
         Assert.Equal("Pause", Look());
     }
 
@@ -271,6 +288,15 @@ public sealed class TutorTests
         Assert.Null(Look(0));
         _memory.Forget();
         Only("Deal");
+
+        // A neighbor that nobody met has no button in the panel of the square.
+        var (unmet, _, _, _) = Neighbors.Two([], [], squares: false);
+        Sights.Begin(unmet.World, new(false, true));
+        _tutor = new(_memory);
+        _now = new(unmet.World, unmet.World, []);
+        Look();
+        unmet.Building(BuildingType.Square, 20, 30);
+        Assert.Null(Look());
         _tutor = new(_memory);
         _now = new(_town.World, _town.World, []);
         Look();

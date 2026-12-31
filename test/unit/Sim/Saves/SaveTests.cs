@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Text;
 using System.Text.RegularExpressions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
@@ -219,6 +220,16 @@ public sealed partial class SaveTests
         var (header, _) = SaveFile.ReadHeader(new MemoryStream(SaveFile.Pack(Header with { Format = 1, Imperium = written! }, [], [])));
         Assert.Equal(kept, header.Imperium);
         Assert.Equal(kept, CleanName.Of(written, SaveHeader.LongestName));
+    }
+
+    [Fact]
+    public void A_header_with_a_field_that_is_gone_still_opens()
+    {
+        var file = SaveFile.Pack(Header with { Format = 1, City = 7 }, [], []);
+        var length = BitConverter.ToInt32(file, 4);
+        var old = Encoding.UTF8.GetBytes("{\"Hints\":\"1111-\"," + Encoding.UTF8.GetString(file, 8, length)[1..]);
+        var (header, _) = SaveFile.ReadHeader(new MemoryStream([.. file[..4], .. BitConverter.GetBytes(old.Length), .. old, .. file[(8 + length)..]]));
+        Assert.Equal(7, header.City);
     }
 
     // The computer clock and the numbers of a header come from outside. None of them may stop the start menu.
