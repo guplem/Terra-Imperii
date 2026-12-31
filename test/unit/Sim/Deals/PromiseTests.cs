@@ -6,6 +6,7 @@ using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Families;
 using Terra.Sim.Goods;
+using Terra.Sim.History;
 using Terra.Sim.Homes;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Living;
@@ -33,7 +34,11 @@ public sealed class PromiseTests
         Assert.True(town.IsNews(isOurs ? NoticeKind.WeBrokeADeal : NoticeKind.TheyBrokeADeal));
         Assert.Equal(isOurs, Grievances.Of(town.World, town.City, 0).Any(item => item.Grievance.Cause == GrievanceCause.BrokenDeal));
         Assert.Equal(isOurs, town.Feels.Trust < 0);
+        Assert.Equal((0, 0), DealsKept(town));
     }
+
+    private static (int Ours, int Theirs) DealsKept(DealTown town) =>
+        (Statistics.Of(town.World).Total[Statistic.DealsKept], Statistics.Of(town.World, town.City).Total[Statistic.DealsKept]);
 
     private static void AssertKept(DealTown town)
     {
@@ -42,6 +47,7 @@ public sealed class PromiseTests
         Assert.True(town.Feels.Points(RelationCause.KeptDeal) > 0);
         Assert.True(town.Feels.Trust > 0, town.Feels.Reasons.ToString());
         Assert.False(town.IsNews(NoticeKind.WeBrokeADeal) || town.IsNews(NoticeKind.TheyBrokeADeal));
+        Assert.Equal((1, 1), DealsKept(town));
     }
 
     [Theory]

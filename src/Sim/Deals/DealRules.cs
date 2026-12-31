@@ -5,6 +5,7 @@ using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
+using Terra.Sim.History;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Notices;
 using Terra.Sim.Sight;
@@ -335,6 +336,15 @@ public static class DealRules
         Relations.Remember(world, victim, breaker, RelationPart.Trust, RelationCause.BrokenDeal, Character.Of(world, victim).Bad(Broken), 60);
     }
 
+    /// <summary>Both cities kept this deal. One with a part that never came counts for nobody.</summary>
+    internal static void CountKept(World world, Deal deal)
+    {
+        foreach (var city in deal.IsCut ? [] : (int[])[deal.From, deal.To])
+        {
+            Statistics.Add(world, city, Statistic.DealsKept);
+        }
+    }
+
     private static void EndIfKept(World world, Entity entity)
     {
         if (!world.TryGet<Deal>(entity, out var deal) || PromisesOf(world, entity).Count > 0)
@@ -343,6 +353,7 @@ public static class DealRules
         }
         OldWrongs.Close(world, entity);
         world.Destroy(entity);
+        CountKept(world, deal);
         // When a part never came, nobody praises both cities. And who got some goods as a present said thanks for them already.
         if (deal.IsCut || IsOnlyGoods(deal.Gives, deal.Gets))
         {

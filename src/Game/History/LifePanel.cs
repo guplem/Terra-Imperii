@@ -77,19 +77,33 @@ internal sealed partial class LifePanel : PageFrame
         _looked = Time.GetTicksMsec();
         var sheet = LifeWords.Of(_play.World, Texts, _play.LifePage, _play.LifeTime);
         _sheet = sheet;
+        if (sheet.Statistics is { } statistics)
+        {
+            Show(sheet, $"{_play.LifePage}{_play.LifeTime}|{statistics.HasYears}{statistics.Beginning}{string.Join(',', statistics.Rows.Select(row => row.Statistic))}", () => Build(statistics));
+            return;
+        }
         var chart = ChartOf(sheet);
         var shape = $"{_play.LifePage}{_play.LifeTime}|{HasRest}{chart.Name}|{string.Join(',', Shown(sheet).Select(row => $"{row.Brief}{row.Work}"))}|{sheet.Rows.Count}|{sheet.Problems.Count}|{sheet.Charts.Count}|{sheet.Growth?.Families.Count}{sheet.Growth?.Births.Count}|{string.Join(',', Goods(sheet).Select(item => $"{item.Name}{Number(item, Goods(sheet).Length)}"))}";
+        Show(sheet, shape, () => Build(sheet, chart));
+    }
 
+    private void Show(LifeSheet sheet, string shape, Action build)
+    {
         // A new page takes the button away below a finger that is still down, and the click gets lost.
         if (shape != _shape && (_shape.Length == 0 || !Input.IsMouseButtonPressed(MouseButton.Left)))
         {
             _shape = shape;
-            Build(sheet, chart);
+            build();
         }
-        _live.ForEach(change => change(sheet));
+
+        // The parts of the old page do not fit the sheet of the new one, such as the charts to the statistics. The next look builds it.
+        if (shape == _shape)
+        {
+            _live.ForEach(change => change(sheet));
+        }
     }
 
-    // The food has some charts, and one of them is on the page. The other pages have one.
+    // The food has some charts, and one of them is on the page. The other pages with charts have one.
     private Chart ChartOf(LifeSheet sheet) => sheet.Charts.FirstOrDefault(chart => chart.Name == _food) ?? sheet.Charts[0];
 
     // A good that nobody has and nobody uses says nothing.
@@ -101,7 +115,7 @@ internal sealed partial class LifePanel : PageFrame
         Style.Clear(this);
         _live.Clear();
         var now = Line(sheet.Now);
-        var page = Style.Column(7, Head(new Glyph(Sign.Chart, 28, Style.TerracottaDark), _play.Imperium, now, _play.ToggleLife, Texts.KeyOf(KeyActions.Life)), new PartLine(), Choices());
+        var page = Style.Column(7, Head(new Glyph(Sign.Chart, 28, Style.TerracottaDark), _play.Imperium, null, _play.ToggleLife, Texts.KeyOf(KeyActions.Life)), new PartLine(), Pages(), now);
         TipLayer.For(now, () => new(now.AccessibilityName));
         var linked = "";
         _live.Add(sheet =>
@@ -114,7 +128,9 @@ internal sealed partial class LifePanel : PageFrame
                 Tell(now, sheet.Now, row is null || (row.Things.Count == 0 && row.Notice is null or { Target: 0, Build: null, At: null }) ? null : Link());
             }
         });
-        page.AddChild(Title(chart));
+        var title = Title(chart);
+        title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        page.AddChild(Style.Row(Style.Near, title, Times()));
         page.AddChild(Drawing(chart.Name, HasRest ? LowChart : High, !HasRest));
         if (Goods(sheet) is { Length: > 0 } goods)
         {
@@ -148,15 +164,17 @@ internal sealed partial class LifePanel : PageFrame
         return link;
     }
 
-    // The pages on the left, and the time on the right.
-    private HBoxContainer Choices()
+    private HBoxContainer Pages()
     {
         var pages = Enum.GetValues<LifePage>();
+        return Style.Row(0, new Steps([.. pages.Select(page => new Step(Texts[$"life.page.{page}"], () => _play.OpenLife(page), $"Life{page}"))], Array.IndexOf(pages, _play.LifePage)));
+    }
+
+    // The time stands at the right end of the title, because it is a choice for the charts. Beside five pages it has no room in Spanish.
+    private Steps Times()
+    {
         var times = Enum.GetValues<LifeTime>();
-        return Style.Row(
-            0, new Steps([.. pages.Select(page => new Step(Texts[$"life.page.{page}"], () => _play.OpenLife(page), $"Life{page}"))], Array.IndexOf(pages, _play.LifePage)),
-            Style.Quiet(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill }),
-            new Steps([.. times.Select(time => new Step(Texts[$"life.time.{time}"], () => _play.LifeTime = time, $"Time{time}"))], Array.IndexOf(times, _play.LifeTime)));
+        return new([.. times.Select(time => new Step(Texts[$"life.time.{time}"], () => _play.LifeTime = time, $"Time{time}"))], Array.IndexOf(times, _play.LifeTime));
     }
 
     // The name of the chart, the value of now, and how it changed.

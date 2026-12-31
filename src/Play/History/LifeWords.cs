@@ -22,6 +22,10 @@ public static class LifeWords
 
     public static LifeSheet Of(World world, Texts texts, LifePage page, LifeTime time)
     {
+        if (page == LifePage.Statistics)
+        {
+            return new(0, world.Now, [], [], [], "", "", [], [], null, false) { Statistics = StatisticWords.Of(world, texts) };
+        }
         var past = new Past(world, time);
         var (title, rows) = page switch
         {

@@ -243,8 +243,8 @@ public sealed class GrowthWordTests
         var (town, store) = Hamlet(3, 2, (Good.Bread, 40), (Good.Grain, 20), (Good.Wood, 40));
         town.Run(1);
         BeHappy();
-        // The people have nothing to do, so the page of the work has its own line.
-        Assert.Equal([true, true, false, true], Enum.GetValues<LifePage>().Select(page => Look(page).IsWell));
+        // The people have nothing to do, so the page of the work has its own line. The statistics say only what was.
+        Assert.Equal([true, true, false, true, false], Enum.GetValues<LifePage>().Select(page => Look(page).IsWell));
         Assert.Equal("All is ready: a new family comes soon", Look(LifePage.People).Growth!.Outlook);
         town.World.Set(store, new Stock(Amounts.Of((Good.Bread, 14), (Good.Wood, 40))));
         Assert.All(Enum.GetValues<LifePage>(), page => Assert.False(Look(page).IsWell));

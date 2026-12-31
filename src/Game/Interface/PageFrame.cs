@@ -21,6 +21,9 @@ internal abstract partial class PageFrame() : MarblePlate(Around)
     private ScrollPart? _rest;
     private Control? _inside;
 
+    // Godot sends the wheel through a part to the world behind it. A list that ends below the mouse then moved the world.
+    public override void _Ready() => MouseForcePassScrollEvents = false;
+
     /// <summary>The arrow is open. It stays open for the next page of the same kind.</summary>
     protected bool HasRest { get; private set; }
 
@@ -32,12 +35,12 @@ internal abstract partial class PageFrame() : MarblePlate(Around)
 
     /// <param name="picture">A flag or a sign.</param>
     /// <param name="title">Whose page it is.</param>
-    /// <param name="now">The line below the title.</param>
+    /// <param name="now">The line below the title. A page with parts to choose has it below them, because it speaks of the chosen one.</param>
     /// <param name="close">It closes the page.</param>
     /// <param name="key">The key that opens and closes it.</param>
     /// <param name="beside">A small part at the right, such as a face.</param>
     /// <param name="hasMore">The page has something behind an arrow.</param>
-    protected VBoxContainer Head(Control picture, string title, StateLine now, Action close, string key, Control? beside = null, bool hasMore = true)
+    protected VBoxContainer Head(Control picture, string title, StateLine? now, Action close, string key, Control? beside = null, bool hasMore = true)
     {
         var name = Style.Text(title, Style.Part, Style.TerracottaDark, true);
         (name.SizeFlagsHorizontal, name.SizeFlagsVertical) = (SizeFlags.ExpandFill, SizeFlags.ShrinkCenter);
@@ -57,7 +60,7 @@ internal abstract partial class PageFrame() : MarblePlate(Around)
             row.AddChild(Arrow());
         }
         row.AddChild(new SlotButton(ButtonSide, "", close, sign: Sign.Close) { IsBare = true, Tip = () => new(Texts["command.close"], Key: key), SizeFlagsVertical = SizeFlags.ShrinkCenter });
-        return Style.Column(2, row, now);
+        return now is null ? Style.Column(2, row) : Style.Column(2, row, now);
     }
 
     private static readonly int[] TitleSizes = [Style.Part, Style.Name, 18, Style.Small, 13];

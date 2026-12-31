@@ -714,7 +714,11 @@ Falling trees, stones and bodies use physics near the camera. Physics is only vi
 ## The life of the imperium
 
 - A page shows how the imperium changes over time, so the player understands a problem before it hurts. [P] Its title is the name of the imperium. [A] (#576)
-- It has four pages: people, food and wood, work, and mood. One sentence above each chart says how it is, how it changed and why. [A]
+- It has four pages with charts: people, food and wood, work, and mood. One sentence above each chart says how it is, how it changed and why. [A]
+- The fifth page is the statistics: what the imperium did since its first day. The player can look at them only out of curiosity, and later they make clear what brings a piece of knowledge. [P] (#597, #599)
+- Each number counts only what is finished, one time, in the moment when it is true. A tree counts when it falls, and a stone in a wall when its building is ready. What comes back from a site or from an old building counts nowhere. Roads, canals and bridges grow cell by cell, so they do not count. [A] (#597)
+- A row comes with its first number, so nothing of a closed stage shows. Before the first one, a sentence says what will come. From the second year on, the page also has the number of this year. [A] (#597)
+- A game from before the statistics counts from the moment when it opens, and the page says since when. It never guesses. [A] (#597)
 - It begins with the last day, and it can show the last year or the whole game. Marks show new buildings, a hunger and a hard winter. [A]
 - The key L, a button and the signs of the top bar open it. A click on a problem or a reason goes there or selects the people. [A]
 - A long history keeps fewer old samples, but a total never loses a birth or a loaf. A city from an old save begins its history when it opens. [A]

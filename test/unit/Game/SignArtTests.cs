@@ -1,5 +1,8 @@
 using System.Xml.Linq;
+using Terra.Game.History;
 using Terra.Game.Interface;
+using Terra.Sim.Goods;
+using Terra.Sim.History;
 using Xunit;
 
 namespace Terra.Game.Tests;
@@ -10,6 +13,14 @@ public sealed class SignArtTests
     [Fact]
     public void Each_sign_has_a_drawing() =>
         Assert.Equal(Enum.GetValues<Sign>().Where(sign => sign != Sign.None).Order(), SignArt.All.Keys.Order());
+
+    [Fact]
+    public void Each_statistic_has_one_picture_of_its_own()
+    {
+        var pictures = StatisticKinds.All.Select(statistic => (StatisticSigns.GoodOf(statistic), StatisticSigns.Of(statistic))).ToArray();
+        Assert.All(pictures, picture => Assert.True(picture.Item1 == Good.None != (picture.Item2 == Sign.None)));
+        Assert.Equal(pictures.Length, pictures.Distinct().Count());
+    }
 
     [Fact]
     public void Each_drawing_is_a_whole_picture_in_the_tones_of_its_sign()
