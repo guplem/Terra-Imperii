@@ -43,6 +43,8 @@ curl -fsSL https://github.com/guplem/Terra-Imperii/releases/latest/download/inst
 
 The installer checks each file, and the game checks the signature of each update.
 
+**Something looks wrong?** Press **F3** in the game and take a screenshot. It shows the version, the place and what the game knows there.
+
 ## Develop
 
 Coding agents develop this game. [AGENTS.md](AGENTS.md) explains how, and [docs/setup.md](docs/setup.md) prepares a computer.

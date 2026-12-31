@@ -83,6 +83,15 @@ public sealed partial class Crowd : Node3D
     /// <summary>A foot of a person, by number, meets the ground at a place.</summary>
     public event Action<int, Godot.Vector3>? Stepped;
 
+    /// <summary>Counts the people of each step of detail. The last number counts the hidden ones.</summary>
+    public void CountDetails(int[] counts)
+    {
+        foreach (var person in _people)
+        {
+            counts[person.Level.Now < 0 ? counts.Length - 1 : Math.Min(person.Level.Now, counts.Length - 2)]++;
+        }
+    }
+
     public override void _Ready()
     {
         foreach (var tool in Enum.GetValues<Tool>().Skip(1))

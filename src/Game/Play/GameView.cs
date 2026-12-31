@@ -17,6 +17,8 @@ using Terra.Game.Moments;
 using Terra.Game.Net;
 using Terra.Game.People;
 using Terra.Game.Pets;
+using System.Globalization;
+using Terra.Game.Inspect;
 using Terra.Game.Saves;
 using Terra.Game.Shell;
 using Terra.Game.Transport;
@@ -57,6 +59,7 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
     private GoodsView _goods = null!;
     private CoinsView _coins = null!;
     private PeopleView _people = null!;
+    private Crowd _crowd = null!;
     private WildHerdsView _herds = null!;
     private CartsView _carts = null!;
     private const float FarBark = 22; // metres
@@ -120,7 +123,7 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
         AddChild(new SpearsView(_clock, land, paints));
         yield return new(part, models);
 
-        var crowd = new Crowd(models.Result);
+        var crowd = _crowd = new Crowd(models.Result);
         yield return part;
         AddChild(crowd);
         AddChild(_coins = new(world, _city, crowd));
@@ -273,6 +276,14 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
             AddChild(new TogetherView(_play, party, keeper));
         }
         AddChild(_rewards = new RewardView(_play, rewards, _menu, _play.Imperium, place => land.SurfaceAt(place.X, place.Y)));
+
+        // Last, so its key comes to it first.
+        AddChild(new InspectView(new InspectProbe(GetViewport(), _play, camera, land, _city, _people, _crowd, _carts, _herds, _pointer, _direct, () => Ticks)));
+        if (Arguments.Value("select") is { } wanted)
+        {
+            // `--select=17` selects the thing with this number, for a picture.
+            _play.Selection.Set([int.Parse(wanted, CultureInfo.InvariantCulture)]);
+        }
         if (Arguments.Value("lead") is { } view)
         {
             // `--lead=first` or `--lead=third` starts in the body of a person, for a picture or a measure.
