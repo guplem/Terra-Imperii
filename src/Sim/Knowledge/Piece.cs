@@ -60,14 +60,12 @@ public enum Way : byte
 {
     /// <summary>The city knew it before anybody counted: the start of a neighbor, or an old save.</summary>
     Old,
+
+    /// <summary>The last step was a lesson of the school.</summary>
     School,
+
+    /// <summary>The last step was the work of somebody. With no finder, all the people did it before a stage opened.</summary>
     Practice,
-
-    /// <summary>The carriers of a neighbor told it.</summary>
-    Trade,
-
-    /// <summary>A skilled person had an idea at work.</summary>
-    Idea,
 
     /// <summary>A teacher of a neighbor came for a deal. That person is the finder.</summary>
     Lesson,

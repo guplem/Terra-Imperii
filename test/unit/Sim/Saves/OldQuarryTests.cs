@@ -18,7 +18,7 @@ public sealed class OldQuarryTests
 {
     private static World Open(World old)
     {
-        var saved = SavedWorld.Of(SaveFile.Payload(old));
+        var saved = OldBars.Undo(SavedWorld.Of(SaveFile.Payload(old)));
 
         // People held the knowledge until format 52.
         saved.AddField(typeof(Learning).FullName!, "Holders", _ => null);

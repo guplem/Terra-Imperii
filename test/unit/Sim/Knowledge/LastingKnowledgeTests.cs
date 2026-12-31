@@ -4,6 +4,7 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
+using Terra.Sim.History;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Tests.Deals;
 using Terra.Sim.Tests.Living;
@@ -21,9 +22,9 @@ public sealed class LastingKnowledgeTests
         var town = new SmallTown();
         var old = town.Settler(30, 30);
         town.Run(1);
-        Discovery.Practice(town.World, old, Skill.Milling, Books.Row(Sim.Civilizations.Civilization.Rome, Piece.Weights).Practice);
+        Statistics.Add(town.World, 0, Statistic.SacksMilled, Books.Row(Sim.Civilizations.Civilization.Rome, Piece.Weights).Number, old);
         Assert.True(KnowledgeRules.Knows(town.World, Piece.Weights));
-        var found = KnowledgeRules.Of(town.World);
+        var found = KnowledgeRules.Of(town.World)!.Pieces;
         town.World.Destroy(old);
         town.Run(Calendar.TicksPerDay);
         for (var year = 0; year < 2; year++)
@@ -32,7 +33,7 @@ public sealed class LastingKnowledgeTests
             town.Settler(31, 30);
             town.Run(Calendar.TicksPerYear);
         }
-        Assert.Equal($"{found}", $"{KnowledgeRules.Of(town.World)}");
+        Assert.Equal($"{found}", $"{KnowledgeRules.Of(town.World)!.Pieces}");
         Assert.Equal(Refusal.None, Placement.Check(town.World, new(BuildingType.Market, 20, 20, 0), Ownership.FirstCity));
     }
 
@@ -57,6 +58,6 @@ public sealed class LastingKnowledgeTests
         town.World.Destroy(town.Square);
         town.Town.Settler(14, 50);
         town.Run(Calendar.TicksPerYear + Calendar.TicksPerDay);
-        Assert.All((int[])[Ownership.FirstCity, town.City], city => Assert.Equal(Learning.Full, KnowledgeRules.Of(town.World, city)!.Find(Piece.Weights)!.Progress));
+        Assert.All((int[])[Ownership.FirstCity, town.City], city => Assert.True(KnowledgeRules.Knows(town.World, Piece.Weights, city)));
     }
 }

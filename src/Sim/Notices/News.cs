@@ -70,11 +70,11 @@ public static class News
     /// <param name="count">How many. The kind says what it counts.</param>
     /// <param name="city">Who hears it.</param>
     /// <param name="neighbor">The other city, or 0.</param>
-    /// <param name="piece">The piece of knowledge.</param>
+    /// <param name="pieces">The pieces of knowledge.</param>
     /// <param name="then">What a click finds when the place is gone.</param>
     internal static void Report(
         World world, NoticeKind kind, Severity severity, Position at, int place = 0, int count = 1, int city = Ownership.FirstCity,
-        int neighbor = 0, Piece piece = Piece.None, int then = 0)
+        int neighbor = 0, PieceList? pieces = null, int then = 0)
     {
         if (city != Ownership.FirstCity)
         {
@@ -105,6 +105,6 @@ public static class News
                 world.Destroy(entity);
             }
         }
-        world.Set(world.Create(), new Notice(kind, severity, at, place, count, world.Now, until, neighbor, piece, then));
+        world.Set(world.Create(), new Notice(kind, severity, at, place, count, world.Now, until, neighbor, then, pieces));
     }
 }

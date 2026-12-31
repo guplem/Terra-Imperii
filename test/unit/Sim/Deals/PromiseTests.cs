@@ -201,7 +201,7 @@ public sealed class PromiseTests
         town.Agree(town.Side(isOurs), [DealPart.Teach(Piece.Weights)]);
         town.Until(() => town.World.All<Journey>().Any(item => item.Component.Purpose == Purpose.Teach), Day);
         var own = Ownership.All<Needs>(town.World, taker)[0].Entity;
-        Discovery.Add(town.World, taker, Piece.Weights, Learning.Full, Way.School, own);
+        Discovery.Learn(town.World, taker, Piece.Weights, Way.School, own);
         var before = KnowledgeRules.Of(town.World, taker)!.Find(Piece.Weights);
         var news = town.World.All<Notice>().Count(item => item.Component.Kind == NoticeKind.Learned);
         town.Until(() => town.World.All<Deal>().Count == 0, Day);
@@ -354,7 +354,7 @@ public sealed class PromiseTests
     {
         var town = new DealTown();
         town.Run(1);
-        KnowledgeRules.Change(town.World, town.Side(isOurs), known => known with { Pieces = new([new(Piece.Weights, Learning.Full, Way.School, 0, null)]) });
+        KnowledgeRules.Change(town.World, town.Side(isOurs), known => known with { Pieces = new([new(Piece.Weights, Way.School, 0, null)]) });
         KnowledgeRules.Change(town.World, town.Side(!isOurs), known => known with { Pieces = Learnings.None });
         return town;
     }

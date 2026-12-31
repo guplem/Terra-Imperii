@@ -90,7 +90,6 @@ public sealed class ActionSystem(Ways ways) : ISystem
         {
             var ticks = (int)(world.Now - doing.Since);
             world.Set(person, world.Get<Skills>(person).After(skill, ticks));
-            Discovery.Practice(world, person, skill, ticks);
             LifeBook.Worked(world, person, skill, doing.Act);
         }
     }
@@ -131,7 +130,7 @@ public sealed class ActionSystem(Ways ways) : ISystem
                 world.Set(target, plot.Clear());
                 world.Set(person, world.Get<Hands>(person).With(crop, 1));
                 GoodsLog.Make(world, Ownership.Of(world, person), crop, 1);
-                Statistics.Add(world, Ownership.Of(world, person), act.Deed, crop, 1);
+                Statistics.Add(world, Ownership.Of(world, person), act.Deed, crop, 1, person);
                 break;
             case Deed.Gather:
                 WildRules.Take(world, person, target);
@@ -177,7 +176,7 @@ public sealed class ActionSystem(Ways ways) : ISystem
         if (act.Deed == Deed.Build)
         {
             Money.Wages.Build(world, person, target, Math.Min(work, Construction.WorkNow(world, target)));
-            Construction.Build(world, target, work);
+            Construction.Build(world, target, work, person);
             return Construction.CanBuild(world, target);
         }
         if (act.Deed == Deed.Demolish)
@@ -205,7 +204,7 @@ public sealed class ActionSystem(Ways ways) : ISystem
             {
                 Grievances.CutTree(world, host, city, place);
             }
-            Fells.Start(world, target, world.Get<Position>(person), city);
+            Fells.Start(world, target, world.Get<Position>(person), city, person);
             return false;
         }
         world.Remove<WorkDone>(target);
@@ -215,7 +214,7 @@ public sealed class ActionSystem(Ways ways) : ISystem
         world.Set(target, new Stock(world.Get<Stock>(target).Held.Minus(recipe.In).With(recipe.Out, made)));
         GoodsLog.Use(world, Ownership.Of(world, target), recipe.In);
         GoodsLog.Make(world, Ownership.Of(world, target), recipe.Out, made);
-        Statistics.Add(world, Ownership.Of(world, target), act.Deed, recipe.Out, made);
+        Statistics.Add(world, Ownership.Of(world, target), act.Deed, recipe.Out, made, person);
         AskRules.Made(world, target, recipe.Out, made);
         Money.Till.Make(world, target, made);
         if (act.Deed == Deed.Teach)

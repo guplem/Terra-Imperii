@@ -28,6 +28,7 @@ public sealed class CivilizationTests
     // The numbers were the same before and after the civilizations came. The culture, the history, the choices, what a store calls, the nearest store of a home, the lives of
     // the people and the news of a wedding stay out of them, so only another start or another rule changes them. The second number changed one
     // time with the coins, because the chest takes the number of an entity, and each person after it has the next one.
+    // It changed again with #599, because a falling tree keeps who cut it and a notice can have several pieces. Without these two components it stayed the same.
     [Fact]
     public void Rome_plays_as_before_the_civilizations()
     {
@@ -77,7 +78,7 @@ public sealed class CivilizationTests
         {
             world.Tick();
         }
-        Assert.Equal(16384501462468157493UL, WithoutCulture());
+        Assert.Equal(2314319726541083097UL, WithoutCulture());
     }
 
     [Fact]

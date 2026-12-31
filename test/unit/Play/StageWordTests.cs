@@ -11,6 +11,7 @@ using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.History;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Pastimes;
 using Terra.Sim.Tests;
@@ -97,7 +98,7 @@ public sealed class StageWordTests
         Assert.DoesNotContain("brick", Page(), StringComparison.OrdinalIgnoreCase);
 
         // An old save can have the wish, and an ally can have taught it.
-        KnowledgeRules.Change(town.World, 0, known => known with { Study = Piece.Bricks });
+        KnowledgeRules.Change(town.World, 0, known => known with { Study = Statistic.ClayDug });
         KnowledgeRules.Teach(town.World, [Piece.Mortar, Piece.Bricks]);
         Assert.NotEqual(Piece.Bricks, KnowledgeSheet.First(town.World));
         Assert.DoesNotContain("brick", Page(), StringComparison.OrdinalIgnoreCase);
@@ -110,7 +111,7 @@ public sealed class StageWordTests
     {
         var town = Hamlet();
         var sheet = KnowledgeSheet.Of(town.World, English);
-        Assert.Equal((false, "You can build a school in the stage Town. Until then, people learn from their work and from trade."), (sheet.NeedsSchool, sheet.Now.More));
+        Assert.Equal((false, "You can build a school in the stage Town. Until then, your people learn from what they do."), (sheet.NeedsSchool, sheet.Now.More));
         StageRules.Open(town.World, Town);
         Assert.True(KnowledgeSheet.Of(town.World, English).NeedsSchool);
     }
@@ -165,7 +166,7 @@ public sealed class StageWordTests
         Join(town, ForTown - 14);
         town.Run(100);
         string Words() => CityWords.AllNotices(town.World, English).Single(notice => notice.Key == "notice.NewStage").Text;
-        Assert.Equal("The village is a town now. The menu has new buildings. Your people learn to build more of them by cutting wood, digging stone and clay and grinding grain. There is a feast this evening", Words());
+        Assert.Matches(@"^The village is a town now\. The menu has new buildings\. Your people learn to build more of them when they cut trees, dig [a-z ,]+\. There is a feast this evening$", Words());
         var home = Culture.Home(town.World, Ownership.FirstCity)!.Value;
         void Later(long ticks) => town.World.Set(home, StageRules.Reached(town.World)! with { FeastAt = town.World.Now + ticks });
         Later(Calendar.TicksPerDay);
@@ -173,7 +174,7 @@ public sealed class StageWordTests
         Later(3 * Calendar.TicksPerDay);
         Assert.EndsWith(". The feast is in spring", Words(), StringComparison.Ordinal);
         Later(-1);
-        Assert.Equal("The village is a town now. The menu has new buildings. Your people learn to build more of them by cutting wood, digging stone and clay and grinding grain", Words());
+        Assert.Matches(@"^The village is a town now\. The menu has new buildings\. Your people learn to build more of them when they cut trees, dig [a-z ,]+$", Words());
 
         // A click goes to the place of the feast.
         Assert.Equal(StageRules.Reached(town.World)!.Feast, CityWords.AllNotices(town.World, English).Single(notice => notice.Key == "notice.NewStage").At);

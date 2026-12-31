@@ -28,35 +28,17 @@ public sealed class KnowledgeTradeTests
         return (town, city);
     }
 
+    // Only a teacher brings a piece from a neighbor. There is no hidden lesson in a load of goods.
     [Fact]
-    public void Real_carriers_bring_the_first_step_of_the_market()
+    public void Carriers_bring_goods_and_no_knowledge()
     {
         var (town, city) = Partners();
-        town.Until(() => KnowledgeRules.Of(town.World)?.Find(Piece.Weights) != null, 2 * Day);
-        Assert.Equal(Discovery.Share(Books.Row(Civilization.Rome, Piece.Weights).TradeLoads), KnowledgeRules.Of(town.World)!.Find(Piece.Weights)!.Progress);
+        town.Until(() => town.World.All<Deal>().Count == 0, 3 * Day);
         Assert.True(KnowledgeRules.Knows(town.World, Piece.Weights, city));
-        Assert.Equal(Refusal.None, KnowledgeRules.Check(town.World, BuildingType.Market, city));
-    }
 
-    [Theory]
-    [InlineData(Piece.Weights, BuildingType.Market)]
-    [InlineData(Piece.Bricks, BuildingType.BrickHouse)]
-    public void The_loads_of_some_deals_open_a_building(Piece piece, BuildingType opens)
-    {
-        var (town, city) = Partners();
-        town.Run(1);
-
-        // The wish of the player goes before the shorter ones.
-        KnowledgeRules.Change(town.World, Ownership.FirstCity, known => known with { Study = piece, Pieces = new([new(Piece.Mortar, Learning.Full, Way.School, 0, null)]) });
-        for (var load = 0; load < Books.Row(Civilization.Rome, piece).TradeLoads; load++)
-        {
-            Assert.Equal(Refusal.NotKnown, KnowledgeRules.Check(town.World, opens, Ownership.FirstCity));
-            Discovery.Trade(town.World, Ownership.FirstCity, city);
-        }
-        var found = KnowledgeRules.Of(town.World)!.Find(piece)!;
-        Assert.Equal((Way.Trade, true), (found.By, found.IsKnown));
-        Assert.NotNull(found.Finder);
-        Assert.Equal(Refusal.None, KnowledgeRules.Check(town.World, opens, Ownership.FirstCity));
+        // Only what its own first buildings show, see the next test.
+        Assert.All(KnowledgeRules.Of(town.World)!.Pieces.Items, item => Assert.Equal(Way.Old, item.By));
+        Assert.False(KnowledgeRules.Knows(town.World, Piece.Weights));
     }
 
     // The same rules for both: a computer city gets no knowledge as a gift, and it must learn before it can teach.
@@ -78,16 +60,5 @@ public sealed class KnowledgeTradeTests
         Assert.Equal((true, false), (Schools.IsShort(town.World, Good.Bread, Ownership.FirstCity), Schools.IsShort(town.World, Good.Bread, city)));
         (town, city, _, _) = Neighbors.Two([(Good.Bread, 80)], []);
         Assert.Equal((false, true), (Schools.IsShort(town.World, Good.Bread, Ownership.FirstCity), Schools.IsShort(town.World, Good.Bread, city)));
-    }
-
-    [Fact]
-    public void A_neighbor_teaches_only_what_it_knows()
-    {
-        var (town, city) = Partners();
-        town.Run(1);
-        KnowledgeRules.Change(town.World, city, known => known with { Pieces = Learnings.None });
-        var before = KnowledgeRules.Of(town.World);
-        Discovery.Trade(town.World, Ownership.FirstCity, city);
-        Assert.Equal(before, KnowledgeRules.Of(town.World));
     }
 }

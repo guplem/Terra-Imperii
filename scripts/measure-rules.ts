@@ -10,6 +10,7 @@
 // `--starts=20 [--years=5]` prints the first two hours of a good player in minutes, and how long a neighbor saves for one building.
 // `--patience=20 [--first=1] [--years=5] [--all]` prints how long the computer cities wait for a good of a building. Do it after a new good that buildings need.
 // `--growing=60 [--first=1] [--years=6] [--all]` prints how many minutes a city needs for each number of people, with a good player, a careless one and none. The numbers that open the stages of a city come from it.
+// `--pace=20 [--first=1] [--years=6] [--people=egypt]` prints the minute of each piece of knowledge, with a school, with none, with no orders and for a computer city. The numbers of the books come from it.
 // `--costs=20 [--first=1] [--years=3] [--all]` plays 20 cities and compares the promised work of each building with the true work.
 import { join } from "node:path";
 import { programPath, toolEnvironment } from "./lib/tools.ts";

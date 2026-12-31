@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Game.History;
 using Terra.Game.Interface;
 using Terra.Game.Play;
 using Terra.Play.Keys;
@@ -18,7 +19,8 @@ namespace Terra.Game.Knowledge;
 internal sealed partial class KnowledgePanel : PageFrame
 {
     private const float Gap = Wide - (2 * PieceTile.Wide);
-    private const float CommandWide = 66;
+    private const float CommandWide = 74;
+    private const float PictureSize = 24;
 
     // Two lines of words keep their room, so the commands stay below the finger when the player chooses another piece.
     private const float WordsHigh = 42;
@@ -130,7 +132,7 @@ internal sealed partial class KnowledgePanel : PageFrame
         grid.AddThemeConstantOverride("v_separation", 0);
         foreach (var card in cards)
         {
-            var tile = new PieceTile(Books.Opens(Culture.Of(_play.World), PieceKinds.Of(card.Piece)).Count > 0, chosen => _play.OpenKnowledge(chosen.Piece)) { Name = $"Piece{card.Piece}" };
+            var tile = new PieceTile(card is { Nearness: Nearness.Near, Count: { } count } ? StatisticSigns.Picture(_studio, count.Statistic, PieceTile.SignSize) : null, Books.Opens(Culture.Of(_play.World), PieceKinds.Of(card.Piece)).Count > 0, chosen => _play.OpenKnowledge(chosen.Piece)) { Name = $"Piece{card.Piece}" };
             _tiles[card.Piece] = tile;
             grid.AddChild(tile);
         }
@@ -155,7 +157,7 @@ internal sealed partial class KnowledgePanel : PageFrame
     // What the piece gives, what it costs, and what the player can do with it now.
     private void About(PieceCard? card, bool needsSchool)
     {
-        var told = card is null ? "" : $"{card}|{string.Join('|', card.Ways)}|{string.Join('|', card.Needs)}|{needsSchool}|{HasRest}";
+        var told = card is null ? "" : $"{card}|{string.Join('|', card.Count?.Parts ?? [])}|{string.Join('|', card.Ways)}|{string.Join('|', card.Needs)}|{needsSchool}|{HasRest}";
         if (told == _told || card is null || Input.IsMouseButtonPressed(MouseButton.Left))
         {
             return;
@@ -164,17 +166,17 @@ internal sealed partial class KnowledgePanel : PageFrame
         Style.Clear(_about);
         var name = Style.Text(card.Name, Style.Name, Style.TerracottaDark, true);
         name.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        _about.AddChild(Style.Row(Style.Apart, name, Price(card)));
+        _about.AddChild(name);
         var first = KnowledgeWords.First(Texts, card);
         var words = Style.Column(3, Style.Paragraph(card.Gives, Wide));
         words.CustomMinimumSize = new(Wide, WordsHigh);
-        if (card.AtWork is { } work)
-        {
-            words.AddChild(Style.Row(6, new Glyph(Sign.Build, 16, Style.SoftInk), Style.Paragraph(work, Wide - 24, Style.Small)));
-        }
         if (first is not null)
         {
             words.AddChild(Style.Row(6, new Glyph(Sign.Warning, 16, Style.Care), Style.Paragraph(first, Wide - 24, Style.Small, Style.Care)));
+        }
+        if (card.Count is { } count)
+        {
+            words.AddChild(Count(count));
         }
         _about.AddChild(words);
         if (HasRest)
@@ -203,32 +205,43 @@ internal sealed partial class KnowledgePanel : PageFrame
         }
     }
 
-    // The lessons that are left, and their goods.
-    private HBoxContainer Price(PieceCard card)
+    // What brings the piece and how far it is. When the school helped, both parts have their own number, so nobody mixes them.
+    private VBoxContainer Count(PieceCount count)
     {
-        var row = Style.Row(10);
-        if (card.Price.Lessons == 0)
+        var name = Style.Text(count.Name);
+        name.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        var number = Style.Text(count.Number);
+        number.AddThemeFontOverride("font", Style.Strong);
+        var bar = new CountBar();
+        bar.Set(count.Way);
+        var all = Style.Column(4, Style.Row(Style.Near, StatisticSigns.Picture(_studio, count.Statistic, PictureSize), name, number), bar);
+        (all.Name, all.AccessibilityName) = ("PieceCount", $"{count.Name}: {count.Number}");
+        if (count.Parts.Count > 0)
         {
-            return row;
+            all.AddChild(Style.Row(Style.Apart, [.. count.Parts.Select(part => Style.Row(Style.Tight, new CountSample(part.Source), Style.Text(part.Words, Style.Small, Style.SoftInk)))]));
         }
-        row.AddChild(Style.Row(3, new Glyph(Sign.Knowledge, 18, Style.SoftInk) { SizeFlagsVertical = SizeFlags.ShrinkCenter }, Style.Text($"{card.Price.Lessons}")));
-        foreach (var good in GoodKinds.All.Where(good => card.Price.Goods[good] > 0))
+        foreach (var line in ((string?[])[count.Lesson, count.Idle]).OfType<string>().Where(line => line.Length > 0))
         {
-            row.AddChild(Style.Row(3, TopBar.Picture(_studio.Of(good), 24), Style.Text($"{card.Price.Goods[good]}")));
+            all.AddChild(Style.Paragraph(line, Wide, Style.Small, Style.SoftInk));
         }
-        row.AccessibilityName = string.Join('\n', card.Ways);
-        return TipLayer.For(row, () => new(row.AccessibilityName));
+        return all;
     }
 
     private IEnumerable<CommandButton> Offers(PieceCard card, bool needsSchool)
     {
-        if (card.Nearness != Nearness.Known && card.IsTaught)
+        // Where no practice helps, the button stays gray at its place, so the next one never moves below the pointer.
+        if (card.Practice is null && card.Count is { } count)
         {
-            yield return new(Sign.Wish, Texts["verb.Teach"], "", () => _play.Wish(card.Piece), CommandWide)
+            yield return new(Sign.Wish, Texts["verb.Practice"], "", () => { }, CommandWide) { Name = "PracticeOff", IsOff = true, Tip = () => new(Texts["knowledge.practice"], KnowledgeWords.First(Texts, card) ?? count.Lesson) };
+        }
+        if (card.Practice is { } practice)
+        {
+            yield return new(Sign.Wish, Texts["verb.Practice"], "", () => _play.Practice(practice), CommandWide)
             {
-                Name = "Wish",
-                IsActive = card.IsWish,
-                Tip = () => new(Texts["knowledge.wish"], Texts[!card.IsWish ? "knowledge.wish.help" : needsSchool ? "knowledge.wished.later" : "knowledge.wished"]),
+                Name = "Practice",
+                IsActive = card.IsPracticed,
+                Tip = () => new($"{Texts[$"practice.{practice}"]}: {Texts[card.IsPracticed ? "knowledge.practiced" : "knowledge.practice"]}",
+                    $"{Texts[card.IsPracticed ? "knowledge.practiced.help" : "knowledge.practice.help"]}{(needsSchool ? $" {Texts["knowledge.practice.later"]}" : "")}"),
             };
         }
         if (needsSchool)

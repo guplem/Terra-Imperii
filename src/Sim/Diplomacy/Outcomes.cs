@@ -342,12 +342,11 @@ internal static class Outcomes
         }
     }
 
-    // The load of a deal is there. The people of both cities talk and learn, and each city wants to keep such a neighbor.
+    // The load of a deal is there. The people of both cities talk, and each city wants to keep such a neighbor.
     private static void Exchanged(World world, int city, int host)
     {
         foreach (var (one, other) in ((int, int)[])[(city, host), (host, city)])
         {
-            Discovery.Trade(world, one, other);
             // The player decides alone what to feel.
             if (one != Ownership.FirstCity)
             {

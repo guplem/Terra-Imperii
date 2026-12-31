@@ -3,6 +3,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.History;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Orders;
 
@@ -33,11 +34,12 @@ internal sealed partial class PlayState
         (IsKnowledgeOpen, Piece) = (true, piece);
     }
 
-    /// <summary>The school shall teach this next.</summary>
-    public void Wish(Piece piece)
+    /// <summary>The pupils shall practice this. The same choice again gives it back to the school.</summary>
+    public void Practice(Statistic statistic)
     {
-        Give([new Study(piece)]);
-        Say(texts["said.wish", KnowledgeWords.Name(texts, piece)]);
+        var isNow = SchoolSheet.Of(world, texts, Clock.Waiting).Rows.Any(row => row.CanGiveBack && row.Statistic == statistic);
+        Give([new Study(isNow ? null : statistic)]);
+        Say(isNow ? texts["practice.said.auto"] : texts["practice.said", KnowledgeWords.Inside(texts[$"practice.{statistic}"])]);
     }
 
     /// <summary>The player takes a school to the pointer.</summary>

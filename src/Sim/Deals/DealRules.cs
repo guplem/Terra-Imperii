@@ -103,7 +103,7 @@ public static class DealRules
     /// too: it sleeps there until its stage opens. A piece that sleeps in the own city is no lesson for others.
     /// </summary>
     public static IEnumerable<Piece> Lessons(World world, int giver, int taker) => KnowledgeRules.Of(world, giver) is not { } known ? []
-        : known.Pieces.Items.Where(item => item.IsKnown && CanTeach(world, giver, taker, item.Piece)).Select(item => item.Piece);
+        : known.Pieces.Items.Where(item => CanTeach(world, giver, taker, item.Piece)).Select(item => item.Piece);
 
     /// <summary>The buildings of the owner that stand on the land of the host.</summary>
     public static IEnumerable<Entity> Guests(World world, int owner, int host)

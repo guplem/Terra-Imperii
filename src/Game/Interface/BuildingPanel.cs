@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Game.Knowledge;
 using Terra.Game.Money;
 using Terra.Play.Asks;
 using Terra.Play.Diplomacy;
@@ -70,6 +71,12 @@ internal sealed partial class SelectionPanel
                 var square = new SquarePart(_play, _studio, Wide, () => GetViewportRect().Size.Y - GetCombinedMinimumSize().Y - OverPanel);
                 _live.Add(square.Refresh);
                 parts.Add(square);
+            }
+            if (building.Role == Role.School)
+            {
+                var school = new SchoolPart(_play, _studio, Wide, () => GetViewportRect().Size.Y - GetCombinedMinimumSize().Y - OverPanel);
+                _live.Add(school.Refresh);
+                parts.Add(school);
             }
         }
         return Card(

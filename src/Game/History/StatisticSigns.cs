@@ -1,3 +1,4 @@
+using Godot;
 using Terra.Game.Interface;
 using Terra.Sim.Goods;
 using Terra.Sim.History;
@@ -19,6 +20,15 @@ internal static class StatisticSigns
         Statistic.StonesDug => Good.Stone,
         _ => Good.None,
     };
+
+    /// <summary>The picture in a line of words.</summary>
+    public static Control Picture(IconStudio studio, Statistic statistic, float size)
+    {
+        var picture = GoodOf(statistic) is var good and not Good.None ? TopBar.Picture(studio.Of(good), size)
+            : (Control)new Glyph(Of(statistic), size - 2, Style.SoftInk) { SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
+        picture.CustomMinimumSize = new(size, size);
+        return picture;
+    }
 
     public static Sign Of(Statistic statistic) => statistic switch
     {

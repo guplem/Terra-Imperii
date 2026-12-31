@@ -203,7 +203,7 @@ internal sealed class CityWatch(World world, int city, int place)
         _goods.Add(goods);
         _days.Add(new(
             (int)(world.Now / Calendar.TicksPerDay), Ownership.All<Needs>(world, city).Count, Mood.Average(world, city), Pantry.FoodDays(world, 0, city),
-            Pantry.FuelDays(world, city), KnowledgeRules.Of(world, city)?.Pieces.Items.Count(piece => piece.IsKnown) ?? 0,
+            Pantry.FuelDays(world, city), KnowledgeRules.Of(world, city)?.Pieces.Items.Count ?? 0,
             Pantry.Wood(world, city), Pantry.Count(world, city, Good.Stone),
             // A road is one site for each cell, and forty equal words hide the rest of the day.
             [.. _events.GroupBy(text => text).Select(group => group.Count() == 1 ? group.Key : $"{group.Key} x{group.Count()}")])

@@ -11,6 +11,7 @@
 // `bun run measure-rules --starts=20 [--years=5]` prints the first two hours of a good player, and how long a neighbor saves for one building.
 // `bun run measure-rules --patience=20 [--first=1] [--years=5] [--all]` prints how long the computer cities wait for a good of a building. Do it after a new good that buildings need.
 // `bun run measure-rules --growing=60 [--first=1] [--years=6] [--all]` prints how many minutes a city needs for each number of people, with a good player, a careless one and none. The numbers of `CityStage` come from it.
+// `bun run measure-rules --pace=20 [--first=1] [--years=6] [--people=egypt]` prints when each piece of knowledge comes. The numbers of the books come from it.
 using System.Globalization;
 using Terra.Measure;
 using Terra.Play.Sight;
@@ -61,6 +62,11 @@ if (Option("patience", 0) is var patience and > 0)
 if (Option("starts", 0) is var starts and > 0)
 {
     Starts.Print(starts, Option("years", 5));
+    return;
+}
+if (Option("pace", 0) is var towns and > 0)
+{
+    Pace.Print(towns, Option("first", 1), Option("years", 6), args.Contains("--people=egypt") ? Terra.Sim.Civilizations.Civilization.Egypt : Terra.Sim.Civilizations.Civilization.Rome);
     return;
 }
 if (Option("costs", 0) is var games and > 0)

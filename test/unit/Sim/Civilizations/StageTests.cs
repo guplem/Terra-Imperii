@@ -49,8 +49,6 @@ public sealed class StageTests
         }
     }
 
-    private static int Progress(SmallTown town, Piece piece) => KnowledgeRules.Of(town.World)!.Find(piece)?.Progress ?? 0;
-
     private static bool Says(SmallTown town, NoticeKind kind) => town.World.All<Notice>().Any(item => item.Component.Kind == kind);
 
     [Fact]
@@ -122,24 +120,23 @@ public sealed class StageTests
         // piece makes work better, so it has no stage.
         Assert.Equal([Piece.Bricks, Piece.Arch, Piece.Crane, Piece.Carpentry, Piece.WaterWheel, Piece.WellPulley, Piece.Weights, Piece.Accounts], Hidden());
         Assert.DoesNotContain(KnowledgeRules.Near(town.World, KnowledgeRules.Of(town.World)!), row => Hidden().Contains(row.Piece));
-        Discovery.Practice(town.World, mason, Sim.Citizens.Skill.Building, 100_000);
-        Assert.Equal(0, Progress(town, Piece.Bricks));
-        Assert.NotEqual(Refusal.None, KnowledgeRules.Choose(town.World, Us, Piece.Bricks));
+        Statistics.Add(town.World, Us, Statistic.ClayDug, Books.Row(Civilization.Rome, Piece.Bricks).Number - 1, mason);
+        Assert.Equal(Refusal.WrongPlace, KnowledgeRules.Choose(town.World, Us, Statistic.ClayDug)); // It leads only to a closed stage.
         StageRules.Open(town.World, Town);
         Assert.Equal([Piece.Arch, Piece.Crane], Hidden());
-        Assert.Equal(Refusal.None, KnowledgeRules.Choose(town.World, Us, Piece.Bricks));
+        Assert.Equal(Refusal.None, KnowledgeRules.Choose(town.World, Us, Statistic.ClayDug));
         StageRules.Open(town.World, City);
         Assert.Empty(Hidden());
     }
 
-    // An old save can have such a wish. The school then teaches something else.
+    // The school never practices what only a closed stage needs, because the page could not say why.
     [Fact]
-    public void The_school_never_teaches_a_hidden_piece()
+    public void The_school_practices_nothing_for_a_hidden_piece()
     {
         var town = Hamlet();
         KnowledgeRules.Teach(town.World, [Piece.Mortar]);
-        KnowledgeRules.Change(town.World, Us, known => known with { Study = Piece.Bricks });
-        Assert.NotEqual(Piece.Bricks, Schools.Subject(town.World, Us)!.Piece);
+        KnowledgeRules.Change(town.World, Us, known => known with { Study = Statistic.ClayDug });
+        Assert.NotEqual(Statistic.ClayDug, Schools.Subject(town.World, Us));
     }
 
     [Fact]
@@ -147,7 +144,7 @@ public sealed class StageTests
     {
         var town = Hamlet(8);
         KnowledgeRules.Teach(town.World, [Piece.Mortar]);
-        Discovery.Add(town.World, Us, Piece.Bricks, Learning.Full, Way.Trade, default);
+        Discovery.Learn(town.World, Us, Piece.Bricks, Way.Lesson, default);
         Assert.Equal((true, false), (KnowledgeRules.Knows(town.World, Piece.Bricks), Says(town, NoticeKind.Learned)));
         Assert.Equal(Refusal.LaterStage, KnowledgeRules.Check(town.World, BuildingType.BrickHouse, Us));
         town.Run(3 * Look);

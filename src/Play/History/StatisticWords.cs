@@ -1,14 +1,18 @@
+using Terra.Play.Knowledge;
 using Terra.Play.Words;
 using Terra.Sim.Core;
 using Terra.Sim.History;
+using Terra.Sim.Knowledge;
 
 namespace Terra.Play.History;
 
 /// <summary>One number of what the imperium did.</summary>
 /// <param name="InYear">The number of this year.</param>
 /// <param name="Total">The number since the counts began.</param>
+/// <param name="Next">Such as "128 of 160 for the frame saw". Nothing when it leads to no new piece now.</param>
+/// <param name="Piece">That piece, or none.</param>
 /// <param name="Help">What counts, for the tip.</param>
-public sealed record StatisticRow(Statistic Statistic, string Name, string InYear, string Total, string Help);
+public sealed record StatisticRow(Statistic Statistic, string Name, string InYear, string Total, string Next, Piece Piece, string Help);
 
 /// <summary>The page of the statistics.</summary>
 /// <param name="Rows">Only what happened one time or more. So no row says that nothing happened, or names what a later stage brings.</param>
@@ -23,16 +27,28 @@ public static class StatisticWords
     public static StatisticSheet Of(World world, Texts texts)
     {
         var all = Statistics.Of(world);
+        var known = KnowledgeRules.Of(world);
         StatisticRow[] rows =
         [
-            .. StatisticKinds.All.Where(statistic => all.Total[statistic] > 0).Select(statistic => new StatisticRow(
-                statistic, texts[$"statistic.{statistic}"], Number(texts, all.InYear(statistic, world.Now)), Number(texts, all.Total[statistic]), texts[$"statistic.{statistic}.help"])),
+            .. StatisticKinds.All.Where(statistic => all.Total[statistic] > 0).Select(Row),
         ];
         return new(
             rows, world.Now / Calendar.TicksPerYear > all.Since / Calendar.TicksPerYear, rows.Length == 0 ? texts["statistic.none"] : "",
             all.Since > 0 ? texts["statistic.since", CityWords.Date(texts, all.Since)] : "");
+
+        StatisticRow Row(Statistic statistic)
+        {
+            var next = known is null ? null : Practice.Next(world, known, statistic);
+            return new(
+                statistic, texts[$"statistic.{statistic}"], Number(texts, all.InYear(statistic, world.Now)), Number(texts, all.Total[statistic]), known is null ? "" : For(world, texts, known, next),
+                next?.Piece ?? Piece.None, texts[$"statistic.{statistic}.help"]);
+        }
     }
 
+    // Lessons can help, so this number can be larger than the one of the row. It is the same as on the page of the knowledge.
+    private static string For(World world, Texts texts, CityKnowledge known, BookRow? next) => next is null ? ""
+        : texts["statistic.next", PieceCount.Say(texts, Headway.Of(world, known, next)), KnowledgeWords.Inside(KnowledgeWords.Name(texts, next.Piece))];
+
     // Such as "1,130", because these numbers only grow.
-    private static string Number(Texts texts, int number) => number.ToString("#,0", new System.Globalization.NumberFormatInfo { NumberGroupSeparator = texts["thousands"] });
+    internal static string Number(Texts texts, int number) => number.ToString("#,0", new System.Globalization.NumberFormatInfo { NumberGroupSeparator = texts["thousands"] });
 }

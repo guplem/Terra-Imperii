@@ -149,7 +149,7 @@ public sealed class OrderSystem(Ways ways) : ISystem
         SellHere or ChooseCoins or ChoosePay or ChooseOwnPay or HoldFeast => Money.CoinOrders.Do(world, order, city),
         AskFor ask => AskRules.Ask(world, new(ask.Place), new(ask.Good, ask.Form, ask.Amount, 0)),
         StopAsking stop => AskRules.Stop(world, new(stop.Place), stop.Good, stop.IsBring),
-        Study study => KnowledgeRules.Choose(world, city, study.Piece),
+        Study study => KnowledgeRules.Choose(world, city, study.Statistic),
         _ => throw new NotSupportedException(order.ToString()),
     };
 

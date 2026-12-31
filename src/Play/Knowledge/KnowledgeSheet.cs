@@ -6,6 +6,7 @@ using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.History;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Orders;
 using Terra.Sim.Work;
@@ -25,18 +26,18 @@ public sealed record KnowledgeSheet(PageNow Now, bool NeedsSchool, IReadOnlyList
     public static KnowledgeSheet Of(World world, Texts texts, IEnumerable<Order>? waiting = null)
     {
         var cards = KnowledgeWords.Page(world, texts);
-        if (waiting?.OfType<Study>().LastOrDefault() is { } wish)
+        if (KnowledgeRules.Of(world) is { } known)
         {
-            cards = [.. cards.Select(card => card with { IsWish = card.Piece == wish.Piece })];
+            var study = SchoolSheet.Chosen(known, waiting);
+            cards = [.. cards.Select(card => card with { IsWish = KnowledgeWords.IsWished(world, known, study, card.Piece), IsPracticed = study is not null && study == card.Practice })];
         }
         var (now, isMissing) = TheSchool(world, texts);
         return new(now, isMissing, cards);
     }
 
-    /// <summary>The piece that the page shows first: the wish, or what the school teaches.</summary>
+    /// <summary>The piece that the page shows first: what the school brings next.</summary>
     public static Piece First(World world) =>
-        KnowledgeRules.Of(world) is { Study: not Piece.None and var wish } && !Sleepers.IsHidden(world, Ownership.FirstCity, wish) ? wish
-        : Schools.Subject(world, Ownership.FirstCity)?.Piece
+        (KnowledgeRules.Of(world) is { } known && Schools.Subject(world, Ownership.FirstCity) is { } practiced ? Practice.Next(world, known, practiced)?.Piece : null)
             ?? PieceKinds.All.First(kind => Culture.PeopleOf(world).Row(kind.Piece) is not null && !Sleepers.IsHidden(world, Ownership.FirstCity, kind.Piece)).Piece;
 
     private static (PageNow Now, bool IsMissing) TheSchool(World world, Texts texts)
@@ -65,12 +66,12 @@ public sealed record KnowledgeSheet(PageNow Now, bool NeedsSchool, IReadOnlyList
         // The player reads what would help, and not only what is missing.
         var lack = GoodKinds.All.FirstOrDefault(good => open.Id > 0 && !Schools.MayTake(world, open, good) && texts.Has($"knowledge.more.{good}"));
         var help = lack == Good.None ? "" : $" {texts[$"knowledge.more.{lack}"]}.";
-        var left = Learning.StepsLeft(KnowledgeRules.Of(world)!.Find(subject.Piece)?.Progress ?? 0, subject.Lessons);
+        var practice = texts[$"practice.{subject}"];
         var isWaiting = open.Id == 0 || lack != Good.None;
         return (
             new(
-                isWaiting ? brief.Words : texts["knowledge.teaches.now", KnowledgeWords.Name(texts, subject.Piece)], open.Id > 0 ? Level.Good : Level.Low,
-                $"{texts["knowledge.teaches", KnowledgeWords.Name(texts, subject.Piece), texts["knowledge.lessons", left]]} {state}.{help}", school),
+                isWaiting ? brief.Words : subject == Statistic.LessonsGiven ? practice : texts["knowledge.practices.now", practice], open.Id > 0 ? Level.Good : Level.Low,
+                $"{texts["knowledge.practices", practice]} {PieceCount.EachLesson(texts, subject)} {state}.{help}", school),
             false);
     }
 }

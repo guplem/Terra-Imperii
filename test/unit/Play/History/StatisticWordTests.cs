@@ -61,6 +61,19 @@ public sealed class StatisticWordTests
     }
 
     [Fact]
+    public void Each_number_says_how_far_the_next_piece_is()
+    {
+        var town = new SmallTown();
+        town.Run(1);
+        string Next(Statistic statistic) => Look(town).Rows.Single(row => row.Statistic == statistic).Next;
+        Statistics.Add(town.World, 0, Statistic.TreesCut, 5);
+        Statistics.Add(town.World, 0, Statistic.LoavesEaten, 5);
+        Assert.Equal(("5 of 48 for carpentry", ""), (Next(Statistic.TreesCut), Next(Statistic.LoavesEaten)));
+        Statistics.Add(town.World, 0, Statistic.TreesCut, 43);
+        Assert.Equal("48 of 64 for better axe heads", Next(Statistic.TreesCut));
+    }
+
+    [Fact]
     public void Each_number_has_a_name_and_says_what_it_counts()
     {
         var town = new SmallTown();

@@ -7,6 +7,7 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.History;
 using Terra.Sim.Knowledge;
 using NoticeKind = Terra.Sim.Notices.NoticeKind;
 using RuleNotice = Terra.Sim.Notices.Notice;
@@ -30,23 +31,17 @@ public enum Nearness : byte
 /// <param name="Realm">Its family.</param>
 /// <param name="Name">The name.</param>
 /// <param name="Nearness">Known, near or far.</param>
-/// <param name="Share">How much of it is done, from 0 to 1.</param>
 /// <param name="Gives">What it opens or makes better, with both numbers.</param>
-/// <param name="Ways">Each way to learn it, with its price.</param>
+/// <param name="Count">The one number that brings it. Null for a known piece.</param>
+/// <param name="Ways">What else helps: a neighbor.</param>
 /// <param name="Needs">The names of the pieces that come first and are missing.</param>
 /// <param name="Story">Who brought it, how and in which year, or null before that.</param>
-/// <param name="IsWish">The player chose it for the school.</param>
-/// <param name="IsTaught">The own school can teach it. A piece of others comes only with a trade.</param>
+/// <param name="Practice">What a school can practice for it: its own number, or the one of what comes first. Null when no practice helps.</param>
+/// <param name="IsWish">It is what the choice of the player for the school brings next.</param>
+/// <param name="IsPracticed">The player chose the practice that helps it.</param>
 public sealed record PieceCard(
-    Piece Piece, Realm Realm, string Name, Nearness Nearness, float Share, string Gives, IReadOnlyList<string> Ways, IReadOnlyList<string> Needs,
-    string? Story, bool IsWish, bool IsTaught)
-{
-    /// <summary>What the school still needs for it: the lessons and their goods. Zero when only another way brings it.</summary>
-    public (int Lessons, Amounts Goods) Price { get; init; }
-
-    /// <summary>The work that brings it now with no school, and how far it is. Null when no work brings it.</summary>
-    public string? AtWork { get; init; }
-}
+    Piece Piece, Realm Realm, string Name, Nearness Nearness, string Gives, PieceCount? Count, IReadOnlyList<string> Ways, IReadOnlyList<string> Needs,
+    string? Story, Statistic? Practice, bool IsWish, bool IsPracticed);
 
 /// <summary>Says what the city knows, what is near, and why.</summary>
 public static class KnowledgeWords
@@ -61,43 +56,49 @@ public static class KnowledgeWords
             .Select(kind => Card(world, texts, known, kind)),
     ];
 
-    /// <summary>The page has a tile for it.</summary>
+    /// <summary>The page has a tile for it. A piece of others comes only with a deal, so it is there only when the people know it.</summary>
     internal static bool IsShown(World world, CityKnowledge known, Piece piece) =>
-        (known.Find(piece) != null || Culture.PeopleOf(world).Row(piece) is not null) && !Sleepers.IsHidden(world, Ownership.FirstCity, piece);
+        (known.Knows(piece) || Culture.PeopleOf(world).Row(piece) is not null) && !Sleepers.IsHidden(world, Ownership.FirstCity, piece);
 
     public static string Name(Texts texts, Piece piece) => texts[$"piece.{piece}"];
 
     /// <summary>What comes before the piece, in one sentence, or null when nothing is missing.</summary>
-    public static string? First(Texts texts, PieceCard card) => card.Needs.Count == 0 ? null
-        : texts["knowledge.first", string.Join(texts["and"], card.Needs.Select((name, number) => number == 0 ? name : Inside(name)))];
+    public static string? First(Texts texts, PieceCard card) => First(texts, card.Needs);
+
+    private static string? First(Texts texts, IReadOnlyList<string> needs) => needs.Count == 0 ? null
+        : texts["knowledge.first", string.Join(texts["and"], needs.Select((name, number) => number == 0 ? name : Inside(name)))];
 
     /// <summary>What the city must learn before it can make this building, or null when it knows how. The page has the ways to learn it.</summary>
     public static string? Missing(World world, Texts texts, Design design) =>
         KnowledgeRules.Lacks(world, design) is { } kind ? texts["knowledge.missing", Inside(Name(texts, kind.Piece))] : null;
 
-    /// <summary>
-    /// The people learn it now by a work that they do each day, with how much is done, or null. It is the way that needs no order,
-    /// so the player must see it first.
-    /// </summary>
-    public static string? AtWork(World world, Texts texts, Piece piece) => PracticeOf(world, piece) is { } row
-        ? texts["knowledge.at-work", texts[$"skill.by.{row.Skill}"], (KnowledgeRules.Of(world)!.Find(piece)?.Progress ?? 0) * 100L / Learning.Full] : null;
+    /// <summary>The number that brings the piece and how far it is, such as "Trees cut: 16 of 40", or null when only a neighbor can teach it.</summary>
+    public static string? HowFar(World world, Texts texts, Piece piece) =>
+        KnowledgeRules.Of(world) is { } known && !known.Knows(piece) && Culture.PeopleOf(world).Row(piece) is { } row
+            ? texts["knowledge.count", texts[$"statistic.{row.Statistic}"], PieceCount.Say(texts, Headway.Of(world, known, row))] : null;
 
-    private static BookRow? PracticeOf(World world, Piece piece) =>
-        KnowledgeRules.Of(world) is { } known && Culture.PeopleOf(world).Row(piece) is { Practice: > 0 } row && KnowledgeRules.CanLearn(world, known, row) ? row : null;
+    /// <summary>What the player reads when a building waits for the piece: its number, or that a neighbor must teach it, why
+    /// the work stands still, and what comes first.</summary>
+    public static string HowToLearn(World world, Texts texts, Piece piece)
+    {
+        var known = KnowledgeRules.Of(world)!;
+        string[] first = [.. Books.Row(Culture.Of(world), piece).Needs.Where(need => !known.Knows(need)).Select(need => Name(texts, need))];
+        return string.Join('\n', new[] { HowFar(world, texts, piece) ?? texts["way.Deal.only"], Pause(world, texts, known, piece), First(texts, first) }.OfType<string>());
+    }
 
-    /// <summary>The works that bring the knowledge for the closed ones of these buildings, such as "by cutting wood", or null.</summary>
+    private static string? Pause(World world, Texts texts, CityKnowledge known, Piece piece) =>
+        Culture.PeopleOf(world).Row(piece) is { } row && !Headway.Of(world, known, row).IsReached ? WorkPause.Why(world, texts, row.Statistic) : null;
+
+    /// <summary>The works that open the closed ones of these buildings, such as "cut trees and mill grain", or null.</summary>
     internal static string? WorksFor(World world, Texts texts, IEnumerable<BuildingType> buildings)
     {
-        string[] works = [.. buildings.Select(type => KnowledgeRules.Lacks(world, type)).OfType<PieceKind>().Select(kind => PracticeOf(world, kind.Piece)).OfType<BookRow>()
-            .Select(row => texts[$"skill.by.{row.Skill}"]).Distinct()];
+        string[] works = [.. buildings.Select(type => KnowledgeRules.Lacks(world, type)).OfType<PieceKind>().Select(kind => Culture.PeopleOf(world).Row(kind.Piece)).OfType<BookRow>()
+            .Select(row => Inside(texts[$"practice.{row.Statistic}"])).Distinct()];
         return works.Length == 0 ? null : texts.List(works);
     }
 
     // A name in the middle of a sentence.
-    private static string Inside(string name) => char.ToLowerInvariant(name[0]) + name[1..];
-
-    /// <summary>The own school can teach it. A piece of others comes only with a trade.</summary>
-    private static bool IsTaught(World world, Piece piece) => Culture.PeopleOf(world).Row(piece) is not null;
+    public static string Inside(string name) => char.ToLowerInvariant(name[0]) + name[1..];
 
     /// <summary>What the piece gives. A gain counts from what the city has now.</summary>
     public static string Gives(World world, Texts texts, PieceKind kind)
@@ -146,82 +147,56 @@ public static class KnowledgeWords
     private static string Names(Texts texts, IReadOnlyList<Design> designs) => string.Join(texts["and"], designs.Select(design => BuildingWords.Name(texts, design)));
 
     /// <summary>Who brought a piece and how. The words outlive the person.</summary>
-    public static string Story(World world, Texts texts, Learning piece)
-    {
-        var who = piece.Finder is { } finder
-            ? CivilizationKinds.Of(Culture.Of(world)).Names.Of(texts, finder.Person, finder.Sex == Sex.Female, finder.Father)
-            : texts["knowledge.somebody"];
-        return texts[$"knowledge.by.{piece.By}", who];
-    }
+    public static string Story(World world, Texts texts, Learning piece) =>
+        piece.Finder is { } finder ? texts[$"knowledge.by.{piece.By}", CivilizationKinds.Of(Culture.Of(world)).Names.Of(texts, finder.Person, finder.Sex == Sex.Female, finder.Father)]
+        : piece.By == Way.Practice ? texts["knowledge.by.Practice.all"]
+        : texts[$"knowledge.by.{piece.By}", texts["knowledge.somebody"]];
 
     // Nobody saw the day of what the people always knew, and some old saves lost the day. Then there is no year.
     private static string InYear(World world, Texts texts, Learning piece) => piece.By == Way.Old || piece.At < 0 ? Story(world, texts, piece)
         : texts["story.year", (piece.At / Calendar.TicksPerYear) + 1, Story(world, texts, piece)];
 
-    /// <summary>The words of the news.</summary>
+    /// <summary>The words of the news. Several pieces that came at once are one piece of news.</summary>
     public static string Say(World world, Texts texts, RuleNotice notice)
     {
-        switch (notice.Kind)
+        Piece[] pieces = [.. (notice.Pieces?.Items ?? []).Where(piece => KnowledgeRules.Knows(world, piece))];
+        if (pieces.Length == 0)
         {
-            case NoticeKind.Learned when KnowledgeRules.Of(world)?.Find(notice.Piece) is { } last:
-                var kind = PieceKinds.Of(last.Piece);
-                var gives = Opens(world, kind) is { Count: > 0 } designs ? WithGain(world, texts, kind, texts["knowledge.now", Names(texts, designs)]) : Gives(world, texts, kind);
-                return texts[notice.Key, Name(texts, last.Piece), Story(world, texts, last), gives];
-            case NoticeKind.NewIdea when world.Has<Citizen>(new(notice.Place)):
-                return texts[notice.Key, Name(texts, notice.Piece), PersonWords.Name(world, texts, notice.Place)];
-            default:
-                return texts[$"short.{notice.Kind}", Name(texts, notice.Piece)];
+            return Short(texts, notice);
         }
+        if (pieces is [var one])
+        {
+            var kind = PieceKinds.Of(one);
+            var gives = Opens(world, kind) is { Count: > 0 } designs ? WithGain(world, texts, kind, texts["knowledge.now", Names(texts, designs)]) : Gives(world, texts, kind);
+            return texts[notice.Key, Name(texts, one), Story(world, texts, KnowledgeRules.Of(world)!.Find(one)!), gives];
+        }
+        Design[] opened = [.. pieces.SelectMany(piece => Opens(world, PieceKinds.Of(piece))).Distinct()];
+        var all = texts["notice.Learned.many", All(texts, pieces)];
+        return opened.Length == 0 ? all : $"{all}. {texts["knowledge.now", texts.List([.. opened.Select(design => BuildingWords.Name(texts, design))])]}";
     }
+
+    /// <summary>The row of the news. Three names do not fit in it.</summary>
+    internal static string Short(Texts texts, RuleNotice notice) => notice.Pieces?.Items is { Count: > 2 } many ? texts["short.Learned.many", many.Count]
+        : texts["short.Learned", All(texts, notice.Pieces?.Items ?? [])];
+
+    private static string All(Texts texts, IReadOnlyList<Piece> pieces) => texts.List([.. pieces.Select((piece, number) => number == 0 ? Name(texts, piece) : Inside(Name(texts, piece)))]);
 
     private static PieceCard Card(World world, Texts texts, CityKnowledge known, PieceKind kind)
     {
         var row = Books.Row(Culture.Of(world), kind.Piece);
-        var state = known.Find(kind.Piece);
-        var nearness = state is { IsKnown: true } ? Nearness.Known : KnowledgeRules.IsNear(known, row) ? Nearness.Near : Nearness.Far;
+        var story = known.Find(kind.Piece);
+        var nearness = story is not null ? Nearness.Known : KnowledgeRules.IsNear(known, row) ? Nearness.Near : Nearness.Far;
         return new(
-            kind.Piece, kind.Realm, Name(texts, kind.Piece), nearness, (state?.Progress ?? 0) / (float)Learning.Full,
-            Gives(world, texts, kind), nearness == Nearness.Known ? [] : Ways(world, texts, row, state?.Progress ?? 0, nearness == Nearness.Near),
+            kind.Piece, kind.Realm, Name(texts, kind.Piece), nearness, Gives(world, texts, kind), story is null ? PieceCount.Of(world, texts, known, row) : null,
+            story is null ? [texts["way.Deal"]] : [],
             [.. row.Needs.Where(need => !known.Knows(need)).Select(need => Name(texts, need))],
-            state is { IsKnown: true } ? InYear(world, texts, state) : null, known.Study == kind.Piece, IsTaught(world, kind.Piece))
-        {
-            Price = nearness == Nearness.Known ? default : Price(world, row, state?.Progress ?? 0),
-            AtWork = AtWork(world, texts, kind.Piece),
-        };
+            story is null ? null : InYear(world, texts, story), Practice.For(world, known, kind.Piece), false, false);
     }
+
+    /// <summary>The choice of the player for the school brings this piece next.</summary>
+    internal static bool IsWished(World world, CityKnowledge known, Statistic? study, Piece piece) => study is { } statistic && Practice.Next(world, known, statistic)?.Piece == piece;
 
     /// <summary>The stage that brings the school, or null when the city can build one.</summary>
     internal static string? SchoolStage(World world, Texts texts) => Culture.PeopleOf(world).First(Role.School) is var type && StageRules.IsOpen(world, type) ? null
         : StageWords.Name(world, texts, StageRules.Of(world, type));
-
-    // Only what is missing: other ways and an old knowledge already filled a part.
-    private static (int Lessons, Amounts Goods) Price(World world, BookRow row, int progress)
-    {
-        if (!IsTaught(world, row.Piece))
-        {
-            return default;
-        }
-        var lessons = Learning.StepsLeft(progress, row.Lessons);
-        var lesson = Culture.PeopleOf(world).Of(Culture.PeopleOf(world).First(Role.School)).Recipe!.In;
-        return (lessons, GoodKinds.All.Aggregate(Amounts.Empty, (all, good) => all.With(good, lesson[good] * lessons)));
-    }
-
-    private static string[] Ways(World world, Texts texts, BookRow row, int progress, bool isNear)
-    {
-        List<string> ways = [];
-        if (IsTaught(world, row.Piece))
-        {
-            var (lessons, price) = Price(world, row, progress);
-            ways.Add(texts["way.School", lessons, BuildingWords.Price(texts, price)]);
-            if (row.Practice > 0)
-            {
-                ways.Add(texts[isNear ? "way.Practice" : "way.Practice.later", texts[$"skill.{row.Skill}"]]);
-            }
-        }
-        if (row.TradeDays > 0)
-        {
-            ways.Add(texts["way.Trade", Learning.StepsLeft(progress, row.TradeLoads)]);
-        }
-        return [.. ways];
-    }
 }

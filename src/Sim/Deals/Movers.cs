@@ -91,7 +91,7 @@ internal static class Movers
             {
                 // The whole piece at once. The other side still knows it too. A person of another people has a name that this city cannot say later.
                 var teacher = Culture.Of(world, promise.Giver) == Culture.Of(world, promise.Taker) ? person : default;
-                Discovery.Add(world, promise.Taker, promise.Part.Piece, Learning.Full, Way.Lesson, teacher);
+                Discovery.Learn(world, promise.Taker, promise.Part.Piece, Way.Lesson, teacher);
             }
             DealRules.Keep(world, entity);
             return;
