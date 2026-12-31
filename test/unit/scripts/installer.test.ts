@@ -249,6 +249,70 @@ test.if(windows)(
   limit,
 );
 
+// An antivirus reads new files, and Windows moves no folder with an open file in it.
+async function installWithHeldFile(
+  holdMilliseconds: number,
+): Promise<{ from: FakeRelease; said: string; code: number }> {
+  const from = await released({ megabytes: 60, milliseconds: 100, smallFirst: true });
+  const versions = join(from.installed, "versions");
+  const child = Bun.spawn(installCommand(), { env: from.env, stdout: "pipe", stderr: "pipe" });
+  const fault = new Response(child.stderr).text();
+  let held: number | undefined;
+  const search = setInterval(() => {
+    const fresh = existsSync(versions)
+      ? readdirSync(versions).find((name) => name.endsWith(".tmp"))
+      : undefined;
+    if (held !== undefined || fresh === undefined) return;
+    try {
+      held = openSync(join(versions, fresh, "a.txt"), "r");
+    } catch {
+      // The installer still writes it. The next look tries again.
+    }
+  }, 1);
+  const letGo = (): void => {
+    clearInterval(search);
+    if (held !== undefined) closeSync(held);
+    held = undefined;
+  };
+  try {
+    let said = "";
+    let wasHeld = false;
+    const decoder = new TextDecoder();
+    for await (const bytes of child.stdout) {
+      said += decoder.decode(bytes, { stream: true });
+      if (wasHeld || !said.includes("Adding the game")) continue;
+      wasHeld = held !== undefined;
+      expect(wasHeld).toBe(true);
+      setTimeout(letGo, holdMilliseconds);
+    }
+    return { from, said: said + (await fault), code: await child.exited };
+  } finally {
+    letGo();
+  }
+}
+
+test.if(windows)(
+  "waits for a program that holds a new file for a moment",
+  async () => {
+    const { from, said, code } = await installWithHeldFile(2000);
+    expect(said).toContain("Terra Imperii 0.0.1 is ready.");
+    expect(code).toBe(0);
+    expect(readdirSync(join(from.installed, "versions"))).toEqual(["0.0.1"]);
+  },
+  limit,
+);
+
+test.if(windows)(
+  "says what to do when a program never lets go of a new file",
+  async () => {
+    const { from, said, code } = await installWithHeldFile(60_000);
+    expect(said.replaceAll(/\s+/g, " ")).toContain("Wait a minute, then run this command again.");
+    expect(code).toBe(1);
+    expect(existsSync(join(from.installed, "versions", "0.0.1"))).toBe(false);
+  },
+  limit,
+);
+
 test.if(windows)(
   "a player at the prompt reads plain words, and nothing stays in the session",
   async () => {
