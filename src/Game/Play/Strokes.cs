@@ -9,14 +9,9 @@ using Terra.Sim.Buildings;
 namespace Terra.Game.Play;
 
 /// <summary>Where a tool hits, and where a body stands for it. The animation says where the edge is at the hit.</summary>
-internal sealed class Strokes(LandView land, Crowd crowd)
+internal sealed class Strokes(LandView land, CityView city, Crowd crowd)
 {
     private const float UsualHeight = 1.7f;
-    private const int PlacesOnSide = 5;
-    private const float Outside = 0.6f;
-
-    // A door or a yard is a hole in the wall. Nobody hits the things behind it.
-    private const float Hole = 0.4f;
     private const float Farthest = 2.2f;
 
     // Two people who swing a pick beside each other.
@@ -25,9 +20,11 @@ internal sealed class Strokes(LandView land, Crowd crowd)
     // At the eyes, the rock would hide the head of the own pick, so only its point goes in.
     private const float PickInView = 0.16f;
 
-    // The places on the walls of a building where a tool can hit, with the front to the wall. A number is the same place
-    // for both views, and a place with nothing to hit is null.
-    private readonly Dictionary<(string Model, Move, bool), Transform3D?[]> _walls = [];
+    // The places in a rock where a pick can hit, with the front to it.
+    private readonly Dictionary<(string Model, Move, bool), Transform3D[]> _rocks = [];
+
+    // The places around a building where a hammer can hit. The first ones are not at the front.
+    private readonly Dictionary<(string Model, bool), (Transform3D[] Places, int Beside)> _walls = [];
 
     // The place that each builder has now, so that two of them never stand in each other.
     private readonly Dictionary<int, (int Site, int Place)> _builders = [];
@@ -59,14 +56,21 @@ internal sealed class Strokes(LandView land, Crowd crowd)
     public Transform3D At(BuildingView view, Move motion, int worker, int site, float height, bool isAtEyes)
     {
         var model = view.Model.Name;
-        if (!_walls.TryGetValue((model, motion, isAtEyes), out var walls))
+        if (motion == Move.Hammer)
         {
-            var high = crowd.Hit(motion, UsualHeight, isAtEyes).Edge.Y;
-            _walls[(model, motion, isAtEyes)] = walls = motion == Move.Hammer ? Walls(view.Model, high) : Rocks(view.Model, high);
+            if (!_walls.TryGetValue((model, isAtEyes), out var walls))
+            {
+                var edge = crowd.Hit(motion, UsualHeight, isAtEyes).Edge;
+                _walls[(model, isAtEyes)] = walls = BuilderPlaces.Of(view.Model.Solid, view.Model.Ground, edge.Y, new(-edge.X, 0, Stance.Bite - edge.Z));
+            }
+            return Before(walls.Places.Length > 0 ? walls.Places[PlaceOf(worker, site, view, walls)] : view.Model.Work(0).Orthonormalized(), motion, height, isAtEyes);
         }
 
-        var wall = walls[motion == Move.Hammer ? PlaceOf(worker, site, walls, !view.IsReady && !view.IsDown) : worker % walls.Length]!.Value;
-        return Before(wall, motion, height, isAtEyes);
+        if (!_rocks.TryGetValue((model, motion, isAtEyes), out var rocks))
+        {
+            _rocks[(model, motion, isAtEyes)] = rocks = Rocks(view.Model, crowd.Hit(motion, UsualHeight, isAtEyes).Edge.Y);
+        }
+        return Before(rocks[worker % rocks.Length], motion, height, isAtEyes);
     }
 
     // The place of a body whose tool hits this wall. The Z of the wall goes into it.
@@ -87,49 +91,37 @@ internal sealed class Strokes(LandView land, Crowd crowd)
         return feet + new Vector3(edge.X, edge.Y, edge.Z).Rotated(Vector3.Up, direction);
     }
 
-    private int PlaceOf(int person, int site, Transform3D?[] places, bool isSite)
+    // A builder keeps the place until the work ends.
+    private int PlaceOf(int person, int site, BuildingView view, (Transform3D[] Places, int Beside) walls)
     {
-        if (_builders.TryGetValue(person, out var own) && own.Site == site && own.Place < places.Length && places[own.Place] is not null)
+        if (_builders.TryGetValue(person, out var own) && own.Site == site && own.Place < walls.Places.Length)
         {
             return own.Place;
         }
 
-        // Steps of the golden ratio: the builders spread around the house. Then the next free place.
-        var first = (int)(person * 0.618034 % 1 * places.Length);
-        var open = Enumerable.Range(first, places.Length).Select(i => i % places.Length).Where(i => places[i] is not null).ToArray();
-
-        // The goods of a site lie at its front, and that side is the first one.
-        open = isSite && open.Any(i => i >= PlacesOnSide) ? [.. open.Where(i => i >= PlacesOnSide)] : open;
-        var place = open.FirstOrDefault(i => !_builders.Any(other => other.Key != person && other.Value == (site, i)), open[0]);
+        // Steps of the golden ratio: the builders spread around the house. Then the next free place, and the front last.
+        var first = (int)(person * 0.618034 % 1 * walls.Beside);
+        var order = Enumerable.Range(first, walls.Beside).Select(i => i % walls.Beside)
+            .Concat(Enumerable.Range(walls.Beside, walls.Places.Length - walls.Beside)).ToArray();
+        var open = order.Where(i => !_builders.Any(other => other.Key != person && other.Value == (site, i))).ToArray();
+        var place = open.Where(i => IsClear(view, walls.Places[i])).Concat(open).Append(0).First();
         _builders[person] = (site, place);
         return place;
     }
 
-    private static System.Numerics.Vector2 Plain(Vector2 v) => new(v.X, v.Y);
-
-    // The builders stand around the walls.
-    private static Transform3D?[] Walls(BuildingModel model, float high)
+    // No neighbor building, tree or water is there.
+    private bool IsClear(BuildingView view, Transform3D place)
     {
-        var (ground, places) = (model.Ground.Grow(Outside), new List<Transform3D?>());
-        foreach (var way in (Vector3[])[Vector3.Forward, Vector3.Left, Vector3.Back, Vector3.Right])
-        {
-            var side = new Vector3(-way.Z, 0, way.X);
-            var middle = new Vector3(ground.GetCenter().X, high, ground.GetCenter().Y) - (way * (way.X == 0 ? ground.Size.Y : ground.Size.X) / 2);
-            var wide = way.X == 0 ? ground.Size.X : ground.Size.Y;
-            var hits = Enumerable.Range(0, PlacesOnSide)
-                .Select(i => middle + (side * wide * (((i + 0.5f) / PlacesOnSide) - 0.5f)))
-                .Select(from => (From: from, Far: model.FarTo(from, way) ?? float.MaxValue)).ToArray();
-            var nearest = hits.Min(hit => hit.Far);
-            places.AddRange(hits.Select(hit => hit.Far < Farthest + Outside && hit.Far < nearest + Hole
-                ? Facing(way, (hit.From + (way * hit.Far)) with { Y = 0.03f })
-                : (Transform3D?)null));
-        }
-        return places.Any(place => place is not null) ? [.. places] : [Facing(Vector3.Forward, new(model.Ground.GetCenter().X, 0.03f, model.Ground.End.Y))];
+        var body = view.Transform * (place * new Vector3(0, 0, -0.5f));
+        var at = new Vector2(body.X, body.Z);
+        return !land.TreeNear(at, 0.4f) && land.DepthAt(at.X, at.Y) <= 0 && !city.Views.Values.Any(other => other != view && other.Holds(at));
     }
+
+    private static System.Numerics.Vector2 Plain(Vector2 v) => new(v.X, v.Y);
 
     // The model says where the workers of a quarry stand. The rock before them can be nearer or farther, and there is
     // room for more people beside them.
-    private static Transform3D?[] Rocks(BuildingModel model, float high)
+    private static Transform3D[] Rocks(BuildingModel model, float high)
     {
         var places = new List<Transform3D>();
         var marks = model.Places.All.Where(marker => marker.Key.StartsWith("Work", StringComparison.Ordinal)).OrderBy(marker => marker.Key)
@@ -146,8 +138,6 @@ internal sealed class Strokes(LandView land, Crowd crowd)
                 }
             }
         }
-        return places.Count > 0 ? [.. places.Select(place => (Transform3D?)place)] : [model.Work(0).Orthonormalized()];
+        return places.Count > 0 ? [.. places] : [model.Work(0).Orthonormalized()];
     }
-
-    private static Transform3D Facing(Vector3 way, Vector3 at) => new(new Basis(Vector3.Up, Mathf.Atan2(way.X, way.Z)), at);
 }

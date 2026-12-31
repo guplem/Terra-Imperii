@@ -12,6 +12,30 @@ namespace Terra.Game.Play;
 /// <summary>Where a person stands in a building.</summary>
 internal sealed class WorkSpots(GameClock clock)
 {
+    private readonly Dictionary<string, Transform3D[]> _stores = [];
+
+    // The place at a store that each person has now, so that two who come together do not stand in each other.
+    private readonly Dictionary<int, (int Building, int Place)> _atStore = [];
+
+    /// <summary>The number of the own place at this store. The person keeps it until it leaves.</summary>
+    public int StoreNumber(int person, int building)
+    {
+        if (_atStore.TryGetValue(person, out var own) && own.Building == building)
+        {
+            return own.Place;
+        }
+        var place = 0;
+        while (_atStore.Any(other => other.Key != person && other.Value == (building, place)))
+        {
+            place++;
+        }
+        _atStore[person] = (building, place);
+        return place;
+    }
+
+    /// <summary>This person is not at a store now, so another one can have the place.</summary>
+    public void Leave(int person) => _atStore.Remove(person);
+
     /// <summary>Each worker of a workshop has an own place.</summary>
     public Transform3D Of(BuildingView view, Entity person, Act act)
     {
@@ -45,7 +69,12 @@ internal sealed class WorkSpots(GameClock clock)
         }
         if (deed is Deed.Take or Deed.Put or Deed.Wait)
         {
-            return view.Model.Places["Store"];
+            var model = view.Model;
+            if (!_stores.TryGetValue(model.Name, out var places))
+            {
+                _stores[model.Name] = places = BuilderPlaces.AtStore(model.Solid, model.Places["Store"]);
+            }
+            return places[StoreNumber(person.Id, act.Target) % places.Length];
         }
         return view.Model.Work(NumberOf(person, new(act.Target)));
     }

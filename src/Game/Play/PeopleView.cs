@@ -45,7 +45,7 @@ internal sealed partial class PeopleView(GameClock clock, LandView land, CityVie
 
     // Another person can be faster, so a body never slides back to a place that it left.
     private readonly Dictionary<int, ShownBody> _bodies = [];
-    private readonly Strokes _strokes = new(land, crowd);
+    private readonly Strokes _strokes = new(land, city, crowd);
     private readonly WorkSpots _spots = new(clock);
     private readonly SiteWays _ways = new(city);
     private readonly DeckWays _deckWays = new(city);
@@ -127,6 +127,7 @@ internal sealed partial class PeopleView(GameClock clock, LandView land, CityVie
             {
                 _bodies.Remove(gone);
                 _ways.Forget(gone);
+                LeavePlaces(gone, Deed.Walk);
                 _deckWays.Forget(gone);
             }
         }
@@ -200,10 +201,7 @@ internal sealed partial class PeopleView(GameClock clock, LandView land, CityVie
             motion = _teams.ContainsKey(person.Id) ? motion == Move.Walk ? Move.Lead : Move.HoldRope : motion == Move.Walk ? Move.Pull : Move.HoldPoles;
         }
         var feast = led is null && home is null && motion is not (Move.Walk or Move.Sleep) ? Feast.From(now) : null;
-        if (motion != Move.Hammer)
-        {
-            _strokes.Leave(person.Id);
-        }
+        LeavePlaces(person.Id, doing?.Act.Deed);
 
         Vector2? face = pace > 0.05f ? now - before : null;
         var goal = Vector2.Zero;
@@ -285,7 +283,8 @@ internal sealed partial class PeopleView(GameClock clock, LandView land, CityVie
         {
             var from = body.At ?? (motion == Move.Hammer ? place + goal : _ways.Beside(person.Id, place));
             var far = (ShiftSpeed + pace) * step * speed;
-            var next = _ways.Next(person.Id, from, motion == Move.Hammer ? place + goal : place, motion == Move.Hammer ? face : null, far);
+            var rules = motion is Move.Put or Move.Take ? _ways.Aside(person.Id, place, _spots.StoreNumber(person.Id, doing!.Act.Target)) : place;
+            var next = _ways.Next(person.Id, from, motion == Move.Hammer ? place + goal : rules, motion == Move.Hammer ? face : null, far);
             var made = next - from;
 
             // Legs move only when the body does. A pause keeps the last picture.
