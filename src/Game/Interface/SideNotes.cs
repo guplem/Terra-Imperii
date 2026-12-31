@@ -170,6 +170,7 @@ internal sealed partial class SideNotes : Control
             {
                 HasMoved = _play.HasMoved,
                 HasWalked = _play.HasWalked,
+                CanPause = !_play.Clock.IsShared,
                 IsPaused = _play.Clock.IsPaused && !_play.IsMenuOpen && _play.PausedWords == "paused",
                 IsChestOpen = _play.IsChestOpen,
                 IsDealOpen = _play.IsDealsOpen,

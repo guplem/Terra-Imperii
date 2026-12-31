@@ -16,6 +16,9 @@ public sealed record LessonRow(string Name)
     /// <summary>The ready buildings that the lesson is about. A new one begins it, and an old one when the player selects it.</summary>
     public Func<World, Entity, bool>? Place { get; init; }
 
+    /// <summary>The ticks for which <see cref="Place"/> must stay true before it begins.</summary>
+    public long Steady { get; init; }
+
     /// <summary>Only a selected building begins it.</summary>
     public bool NeedsSelection { get; init; }
 

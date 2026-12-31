@@ -1,6 +1,7 @@
 using Terra.Play.Tutorial;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Combat;
 using Terra.Sim.Core;
@@ -225,7 +226,7 @@ public sealed class TutorTests
         Only("Pause", "Fight");
         _town.Site(BuildingType.Hut, 30, 30);
         Assert.Equal("Pause", Look());
-        _town.World.Set(_town.World.Create(), new Raid(2, 1, 0, RaidStage.March, 0));
+        _town.World.Set(_town.World.Create(), new Raid(9, Ownership.FirstCity, 0, RaidStage.March, 0));
         Assert.Null(Look());
         _town.World.Set(_person, new Duty(DutyKind.Defend, 0, new([new Cell(20, 20)]), 0, 0, 0));
         // They are still far away, so nobody can click one.

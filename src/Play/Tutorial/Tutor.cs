@@ -18,6 +18,7 @@ public sealed class Tutor(LessonMemory memory, double quiet = Tutor.QuietSeconds
     private const double Interval = 1;
 
     private readonly Dictionary<string, double> _knownAt = [];
+    private readonly Dictionary<(string Lesson, Entity Place), long> _since = [];
     private HashSet<Entity>? _old;
     private double _seconds;
     private double _lookedAt = double.MinValue;
@@ -60,6 +61,21 @@ public sealed class Tutor(LessonMemory memory, double quiet = Tutor.QuietSeconds
         _lookedAt = _seconds;
         var (hasNeed, hasEnemies, places) = (moment.HasNeed, moment.HasEnemies, new Lazy<IReadOnlyList<Entity>>(() => [.. moment.Places]));
         bool IsTime(LessonRow row) => row.IsInside == moment.IsLeading && (row.IsForNeed || !hasNeed) && (row.IsForFight || !hasEnemies);
+        foreach (var row in LessonRows.All.Where(row => row.Steady > 0 && !memory.Knows(row.Name)))
+        {
+            foreach (var place in places.Value)
+            {
+                if (!row.Place!(moment.World, place))
+                {
+                    _since.Remove((row.Name, place));
+                }
+                else
+                {
+                    _since.TryAdd((row.Name, place), moment.World.Now);
+                }
+            }
+        }
+        bool IsLong(LessonRow row, Entity place) => row.Steady == 0 || (_since.TryGetValue((row.Name, place), out var since) && moment.World.Now - since >= row.Steady);
         bool IsAbout(LessonRow row, Entity place) => moment.Selected.Contains(place.Id) && row.Place!(moment.World, place);
         if (Current is { } now && (!IsTime(now) || now.Stays?.Invoke(moment) == false
             || (now.Place is { } keeps && !places.Value.Any(place => (!now.NeedsSelection || moment.Selected.Contains(place.Id)) && keeps(moment.World, place)))))
@@ -71,7 +87,7 @@ public sealed class Tutor(LessonMemory memory, double quiet = Tutor.QuietSeconds
         {
             var isQuiet = _seconds - _endedAt < quiet;
             Current = LessonRows.All.Where(row => !memory.Knows(row.Name) && IsTime(row) && (row.Follows || !isQuiet || row.IsForFight) && IsAfter(row) && row.Begins(moment))
-                .Where(row => row.Place is not { } fits || places.Value.Any(place => (moment.Selected.Contains(place.Id) || (!row.NeedsSelection && !_old.Contains(place))) && fits(moment.World, place)))
+                .Where(row => row.Place is not { } fits || places.Value.Any(place => (moment.Selected.Contains(place.Id) || (!row.NeedsSelection && !_old.Contains(place))) && fits(moment.World, place) && IsLong(row, place)))
                 .OrderByDescending(row => row.Place is not null && places.Value.Any(place => IsAbout(row, place))).FirstOrDefault();
             if (Current is { } next)
             {

@@ -21,6 +21,9 @@ public sealed record LessonMoment(World World, World Whole, IReadOnlyList<int> S
     /// <summary>The player stopped the time.</summary>
     public bool IsPaused { get; init; }
 
+    /// <summary>In a shared city, nobody can stop the time.</summary>
+    public bool CanPause { get; init; } = true;
+
     public bool IsChestOpen { get; init; }
 
     /// <summary>The window of a deal is open.</summary>
@@ -35,17 +38,18 @@ public sealed record LessonMoment(World World, World Whole, IReadOnlyList<int> S
     /// <summary>No page and no menu lies where the lesson stands.</summary>
     public bool HasRoom { get; init; } = true;
 
-    /// <summary>A test says it here. In the game, nobody does, and the world says it.</summary>
-    internal bool? Enemies { get; init; }
+    /// <summary>Somebody of ours sees an open enemy, so a click can reach this enemy. A test can say it.</summary>
+    internal bool SeesEnemy
+    {
+        get => field || (Foes.AreThere(World) && World.All<Citizen>().Any(item => Foes.IsFoe(World, item.Entity.Id)));
+        init;
+    }
 
     /// <summary>Soldiers of another city come, or somebody of ours sees an open enemy.</summary>
-    internal bool HasEnemies => Enemies ?? AreEnemiesNear(World);
+    internal bool HasEnemies => World.All<Raid>().Any(item => item.Component is { Victim: Ownership.FirstCity, Stage: RaidStage.March }) || SeesEnemy;
 
     /// <summary>The health of somebody falls from hunger or cold.</summary>
     public bool HasNeed => World.Ours<Needs>().Any(item => item.Component.Food == 0 || item.Component.Warmth == 0);
-
-    private static bool AreEnemiesNear(World world) => world.All<Raid>().Any(item => item.Component is { Victim: Ownership.FirstCity, Stage: RaidStage.March })
-        || (Foes.AreThere(world) && world.All<Citizen>().Any(item => Foes.IsFoe(world, item.Entity.Id)));
 
     /// <summary>The ready buildings of the city.</summary>
     internal IEnumerable<Entity> Places => World.Ours<Building>().Select(item => item.Entity).Where(entity => Storage.IsReady(World, entity));

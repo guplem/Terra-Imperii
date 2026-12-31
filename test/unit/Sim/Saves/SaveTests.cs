@@ -226,9 +226,9 @@ public sealed partial class SaveTests
     public void A_header_with_a_field_that_is_gone_still_opens()
     {
         var file = SaveFile.Pack(Header with { Format = 1, City = 7 }, [], []);
-        var length = BitConverter.ToInt32(file, 4);
-        var old = Encoding.UTF8.GetBytes("{\"Hints\":\"1111-\"," + Encoding.UTF8.GetString(file, 8, length)[1..]);
-        var (header, _) = SaveFile.ReadHeader(new MemoryStream([.. file[..4], .. BitConverter.GetBytes(old.Length), .. old, .. file[(8 + length)..]]));
+        var length = BitConverter.ToInt32(file, 8);
+        var old = Encoding.UTF8.GetBytes("{\"Hints\":\"1111-\"," + Encoding.UTF8.GetString(file, 12, length)[1..]);
+        var (header, _) = SaveFile.ReadHeader(new MemoryStream([.. file[..8], .. BitConverter.GetBytes(old.Length), .. old, .. file[(12 + length)..]]));
         Assert.Equal(7, header.City);
     }
 

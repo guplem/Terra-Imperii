@@ -30,6 +30,9 @@ public static class LessonRows
     /// <summary>The wild food is near one of our stores, in millimetres.</summary>
     private const long Near = 60_000;
 
+    /// <summary>Somebody comes to a new workplace by itself within seconds. After a minute, it is a lack.</summary>
+    internal const long LongEmpty = 60 * World.TicksPerSecond;
+
     private static readonly string[] Foods = [.. Enum.GetValues<WildType>().Where(type => Needs.FoodIn(WildKinds.Of(type).Good) > 0).Select(type => $"{type}")];
 
     public static IReadOnlyList<LessonRow> All { get; } =
@@ -59,7 +62,7 @@ public static class LessonRows
             Order = (_, order) => order is PlaceBuilding or PlaceFarm or PlaceRoad or PlaceCanal or PlaceBridge,
             Follows = true,
         },
-        new("Pause") { Begins = now => now.World.Ours<Site>().Count > 0, Done = now => now.IsPaused },
+        new("Pause") { Begins = now => now.CanPause && now.World.Ours<Site>().Count > 0, Done = now => now.IsPaused },
         new("Work")
         {
             Place = (world, place) => HireSystem.Workers(world, place).Any(worker => !world.Get<Job>(worker).IsFixed),
@@ -76,6 +79,7 @@ public static class LessonRows
         {
             Place = (world, place) => world.Get<Building>(place) is var building && ImportanceWords.LacksPeople(world, place)
                 && building.Role is not (Role.Store or Role.Square) && Importances.Of(world, Ownership.FirstCity, building.Type) != Importance.High,
+            Steady = LongEmpty,
             Order = (_, order) => order is ChooseImportance,
         },
         new("Shelf")
@@ -104,8 +108,8 @@ public static class LessonRows
         },
         new("Fight")
         {
-            Begins = now => now.HasEnemies && HasSoldier(now),
-            Stays = now => now.HasEnemies && HasSoldier(now),
+            Begins = now => now.SeesEnemy && HasSoldier(now),
+            Stays = now => now.SeesEnemy && HasSoldier(now),
             Order = (_, order) => order is StartDuty { Kind: DutyKind.Attack },
             IsForNeed = true,
             IsForFight = true,
@@ -118,7 +122,8 @@ public static class LessonRows
         new("Chest") { Begins = now => CoinRules.Pays(now.World), Done = now => now.IsChestOpen },
         new("Deal")
         {
-            Begins = now => NeighborNews.Known(now.Whole).Count > 0,
+            Begins = now => SquareRows.CanDeal(now.Whole),
+            Stays = now => SquareRows.CanDeal(now.Whole),
             Place = (world, place) => world.Get<Building>(place).Role == Role.Square,
             Done = now => now.IsDealOpen,
         },

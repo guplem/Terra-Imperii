@@ -70,6 +70,9 @@ public static class DealGuess
         : Squares.Open(world, us) >= Squares.MostOrders ? texts["deal.not.ListFull", Squares.MostOrders]
         : null;
 
+    /// <summary>The same question as <see cref="NoOrder"/>, with no words.</summary>
+    internal static bool CanOrder(World world, int city, int us = Ownership.FirstCity) => Sights.Knows(world, us, city) && Squares.Has(world, us) && Squares.Open(world, us) < Squares.MostOrders;
+
     // The first good of which we offer more than we can still promise.
     private static (Good Good, int Stored, int Promised)? Lacks(World world, DealDraft draft)
     {
