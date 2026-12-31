@@ -141,7 +141,7 @@ public sealed class LifeTests
     public void The_bars_of_a_long_time_lose_no_event()
     {
         var (town, _) = Hamlet(6, 4, (Good.Bread, 80), (Good.Grain, 80), (Good.Wood, 60));
-        town.Run((5 * Day) + 333);
+        town.Run(Calendar.TicksPerYear + Calendar.TicksPerSeason + 333);
         var log = GoodsLog.Of(town.World);
         var bread = Look(town, LifePage.Food, LifeTime.All).Charts.Single(chart => chart.Name == "Bread");
         Assert.Equal(log.Used[Good.Bread], bread.Bars.Single(bars => !bars.IsUp).Steps.Sum(step => step.Value));
@@ -246,7 +246,7 @@ public sealed class LifeTests
         var said = new HashSet<string>();
         for (var i = 0; i < 80; i++)
         {
-            town.Run(Calendar.TicksPerDay / 20);
+            town.Run(Calendar.TicksPerYear / 80);
             if (i is > 35 and < 70 && i % 5 == 0)
             {
                 // The hunger is over, and the winter comes with no wood.
