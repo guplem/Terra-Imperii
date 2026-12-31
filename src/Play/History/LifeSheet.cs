@@ -6,13 +6,16 @@ using Terra.Sim.History;
 
 namespace Terra.Play.History;
 
-/// <summary>The four pages about the life of the city.</summary>
+/// <summary>The five pages about the life of the city.</summary>
 public enum LifePage
 {
     People,
     Food,
     Work,
     Mood,
+
+    /// <summary>What the imperium did since its first day. It has numbers and no chart.</summary>
+    Statistics,
 }
 
 /// <summary>How much of the past the charts show.</summary>
@@ -102,4 +105,7 @@ public sealed record LifeSheet(
 {
     /// <summary>The worst problem of the page, or nothing.</summary>
     public PageNow Now { get; init; } = new("");
+
+    /// <summary>Only on the page of the statistics, and then the rest is empty.</summary>
+    public StatisticSheet? Statistics { get; init; }
 }

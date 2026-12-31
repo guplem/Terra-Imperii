@@ -77,19 +77,28 @@ internal sealed partial class LifePanel : PageFrame
         _looked = Time.GetTicksMsec();
         var sheet = LifeWords.Of(_play.World, Texts, _play.LifePage, _play.LifeTime);
         _sheet = sheet;
+        if (sheet.Statistics is { } statistics)
+        {
+            Show(sheet, $"{_play.LifePage}{_play.LifeTime}|{statistics.HasYears}{statistics.Beginning}{string.Join(',', statistics.Rows.Select(row => row.Statistic))}", () => Build(statistics));
+            return;
+        }
         var chart = ChartOf(sheet);
         var shape = $"{_play.LifePage}{_play.LifeTime}|{HasRest}{chart.Name}|{string.Join(',', Shown(sheet).Select(row => $"{row.Brief}{row.Work}"))}|{sheet.Rows.Count}|{sheet.Problems.Count}|{sheet.Charts.Count}|{sheet.Growth?.Families.Count}{sheet.Growth?.Births.Count}|{string.Join(',', Goods(sheet).Select(item => $"{item.Name}{Number(item, Goods(sheet).Length)}"))}";
+        Show(sheet, shape, () => Build(sheet, chart));
+    }
 
+    private void Show(LifeSheet sheet, string shape, Action build)
+    {
         // A new page takes the button away below a finger that is still down, and the click gets lost.
         if (shape != _shape && (_shape.Length == 0 || !Input.IsMouseButtonPressed(MouseButton.Left)))
         {
             _shape = shape;
-            Build(sheet, chart);
+            build();
         }
         _live.ForEach(change => change(sheet));
     }
 
-    // The food has some charts, and one of them is on the page. The other pages have one.
+    // The food has some charts, and one of them is on the page. The other pages with charts have one.
     private Chart ChartOf(LifeSheet sheet) => sheet.Charts.FirstOrDefault(chart => chart.Name == _food) ?? sheet.Charts[0];
 
     // A good that nobody has and nobody uses says nothing.
@@ -153,8 +162,11 @@ internal sealed partial class LifePanel : PageFrame
     {
         var pages = Enum.GetValues<LifePage>();
         var times = Enum.GetValues<LifeTime>();
-        return Style.Row(
-            0, new Steps([.. pages.Select(page => new Step(Texts[$"life.page.{page}"], () => _play.OpenLife(page), $"Life{page}"))], Array.IndexOf(pages, _play.LifePage)),
+        var steps = new Steps([.. pages.Select(page => new Step(Texts[$"life.page.{page}"], () => _play.OpenLife(page), $"Life{page}"))], Array.IndexOf(pages, _play.LifePage));
+
+        // The statistics have their own columns for the time.
+        return _play.LifePage == LifePage.Statistics ? Style.Row(0, steps) : Style.Row(
+            0, steps,
             Style.Quiet(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill }),
             new Steps([.. times.Select(time => new Step(Texts[$"life.time.{time}"], () => _play.LifeTime = time, $"Time{time}"))], Array.IndexOf(times, _play.LifeTime)));
     }
