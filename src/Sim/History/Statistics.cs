@@ -36,12 +36,9 @@ public sealed record Statistics(long Since, long Year, Counts Total, Counts Befo
     /// <summary>A deed gave or used up these goods. The table says which statistics count them.</summary>
     internal static void Add(World world, int city, Deed deed, Good good, int amount)
     {
-        for (var i = 0; i < StatisticKinds.All.Count; i++)
+        foreach (var statistic in StatisticKinds.Of(deed, good))
         {
-            if (StatisticKinds.Of(StatisticKinds.All[i]).Counts(deed, good))
-            {
-                Add(world, city, StatisticKinds.All[i], amount);
-            }
+            Add(world, city, statistic, amount);
         }
     }
 

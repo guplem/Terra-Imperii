@@ -24,7 +24,7 @@ public sealed class StatisticWordTests
         var city = town.City(20, 60);
         Statistics.Add(town.World, city, Statistic.TreesCut, 5);
         Assert.Empty(Look(town).Rows);
-        Assert.StartsWith("Nothing is finished yet", Look(town).Empty);
+        Assert.StartsWith("There is nothing to count yet", Look(town).Empty);
 
         Statistics.Add(town.World, 0, Statistic.LoavesEaten, 2);
         Statistics.Add(town.World, 0, Statistic.TreesCut);

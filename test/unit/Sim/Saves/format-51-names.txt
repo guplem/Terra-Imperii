@@ -911,13 +911,13 @@ enum Terra.Sim.History.Statistic
   LoavesBaked
   LoavesEaten
   PeopleArrived
-  PlantsGathered
   SacksHarvested
   SacksMilled
   StonesDug
   StonesLaid
   TreesCut
   WaterDrawn
+  WildFoodGathered
 record Terra.Sim.History.Statistics
   Before Thing Terra.Sim.History.Counts
   Since Number

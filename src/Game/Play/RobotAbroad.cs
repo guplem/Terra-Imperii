@@ -74,6 +74,8 @@ internal sealed partial class Robot
         : parts[0] == "flock" ? parts[1] == "home" ? Sim.Herding.Flocks.IsHome(play.World, play.World.All<Sim.Herding.Flock>()[0].Entity) : play.World.All<Sim.Actions.Doing>().Any(item => item.Component.Act.Deed == Sim.Actions.Deed.Herd)
         // `counted:TreesCut:3`: the imperium did it so many times, and the open page of the statistics shows the true number.
         : parts[0] == "counted" ? IsCounted(Enum.Parse<Sim.History.Statistic>(parts[1]), number)
+        // `zoom:30`: how far the camera is, in whole meters.
+        : parts[0] == "zoom" ? Mathf.RoundToInt(play.Camera.View.Zoom) == number
         : parts[0] != "life" ? null : number == 0 ? !play.IsLifeOpen : play.IsLifeOpen && $"{play.LifePage}" == parts[1];
 
     private bool IsCounted(Sim.History.Statistic statistic, int least) =>

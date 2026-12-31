@@ -13,8 +13,8 @@ public enum Statistic : byte
     TreesCut,
     SacksHarvested,
 
-    /// <summary>Only food, so neither straw nor reeds.</summary>
-    PlantsGathered,
+    /// <summary>In bowls. Only food, so neither straw nor reeds.</summary>
+    WildFoodGathered,
     SacksMilled,
     LoavesBaked,
 
@@ -37,45 +37,29 @@ public enum Statistic : byte
     DealsKept,
 }
 
-/// <summary>One row of the table of statistics.</summary>
-/// <remarks>It is a class and not a record, because each record is a part of the saves.</remarks>
-/// <param name="deeds">The deeds that bring the goods. With none, the rule where the thing happens counts it with <see cref="Statistics.Add"/>.</param>
-/// <param name="goods">The goods that count.</param>
-public sealed class StatisticKind(IReadOnlyList<Deed> deeds, IReadOnlyList<Good> goods)
-{
-    /// <summary>These goods, when they come from this deed.</summary>
-    public bool Counts(Deed deed, Good good) => deeds.Contains(deed) && goods.Contains(good);
-}
-
+/// <summary>The statistics that count goods by themselves. For all others, the rule where the thing happens calls <see cref="Statistics.Add"/>.</summary>
 public static class StatisticKinds
 {
     private static readonly Good[] Stones = [Good.Stone, Good.Block];
 
-    private static readonly StatisticKind Event = new([], []);
-
-    // In the order of the names.
-    private static readonly StatisticKind[] Kinds =
+    // Which goods count, and the deeds that bring them.
+    private static readonly (Statistic Statistic, Deed[] Deeds, IReadOnlyList<Good> Goods)[] Kinds =
     [
-        Event, // TreesCut
-        new([Deed.Harvest], [.. GoodKinds.All.Where(good => GoodKinds.Of(good).Crop is not null)]),
-        new([Deed.Gather], GoodKinds.Foods),
-        new([Deed.Grind], [Good.Flour]),
-        new([Deed.Bake], [Good.Bread]),
-        new([Deed.DrawWater], [Good.Water]),
-        new([Deed.Dig], [Good.Clay]),
-        new([Deed.Dig, Deed.Gather], Stones),
-        Event, // StonesLaid
-        Event, // BuildingsFinished
-        Event, // LessonsGiven
-        Event, // ChildrenBorn
-        Event, // PeopleArrived
-        new([Deed.Eat], [Good.Bread]),
-        Event, // DealsKept
+        (Statistic.SacksHarvested, [Deed.Harvest], [.. GoodKinds.All.Where(good => GoodKinds.Of(good).Crop is not null)]),
+        (Statistic.WildFoodGathered, [Deed.Gather], GoodKinds.Foods),
+        (Statistic.SacksMilled, [Deed.Grind], [Good.Flour]),
+        (Statistic.LoavesBaked, [Deed.Bake], [Good.Bread]),
+        (Statistic.WaterDrawn, [Deed.DrawWater], [Good.Water]),
+        (Statistic.ClayDug, [Deed.Dig], [Good.Clay]),
+        (Statistic.StonesDug, [Deed.Dig, Deed.Gather], Stones),
+        (Statistic.LoavesEaten, [Deed.Eat], [Good.Bread]),
     ];
 
     public static IReadOnlyList<Statistic> All { get; } = Enum.GetValues<Statistic>();
 
-    public static StatisticKind Of(Statistic statistic) => Kinds[(int)statistic];
+    /// <summary>The statistics that count this good, when it comes from this deed.</summary>
+    internal static IEnumerable<Statistic> Of(Deed deed, Good good) =>
+        Kinds.Where(kind => kind.Deeds.Contains(deed) && kind.Goods.Contains(good)).Select(kind => kind.Statistic);
 
     /// <summary>The units of these goods that count as stones in a wall.</summary>
     internal static int StonesIn(Amounts goods) => Stones.Sum(stone => goods[stone]);

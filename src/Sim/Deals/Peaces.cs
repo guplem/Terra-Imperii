@@ -89,6 +89,12 @@ public static class Peaces
         {
             OldWrongs.Close(world, old);
             world.Destroy(old);
+
+            // The rest of the deal is done, and the longer peace goes on with this part. A peace alone gave nothing yet.
+            if (!deal!.Gives.Items.Concat(deal.Gets.Items).All(part => part.Kind == DealKind.Peace))
+            {
+                DealRules.CountKept(world, deal);
+            }
         }
     }
 

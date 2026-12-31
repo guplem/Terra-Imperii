@@ -37,7 +37,7 @@ A new part needs its test project in the list of `scripts/lib/check-plan.ts`. Wi
 
 `Statistics` counts what each city finished since its first tick, also the computer cities. It stands at the entity of the city, and at the land for the first one. `GoodsLog` is no such count: its `Made` also has what comes back from a site or an old building. To add a statistic:
 
-1. `Sim/History/Statistic.cs`: its name, at the place where the page shows it, and its row at the same place. A row with a deed and its goods counts by itself. For all others, call `Statistics.Add` where the thing is finished.
+1. `Sim/History/Statistic.cs`: its name, at the place where the page shows it. When people make, dig, gather or eat the thing, a row in `StatisticKinds` with the deed and the goods counts it. For all others, call `Statistics.Add` where the thing is finished.
 2. `Play/Words/en.json` and `es.json`: `statistic.<name>` and `statistic.<name>.help`, which says what counts.
 3. `Game/History/StatisticSigns.cs`: its picture.
 

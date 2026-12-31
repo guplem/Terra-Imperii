@@ -9,6 +9,12 @@ expect life:Statistics
 expect part:TimeDay:0
 expect part:StatisticNone
 expect part:StatisticTreesCut:0
+# The wheel over a page never moves the world.
+view person 30 0 45
+expect zoom:30
+move part:StatisticNone
+wheel -2
+expect zoom:30
 key L
 expect life:0
 wheel -4

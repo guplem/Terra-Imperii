@@ -10,9 +10,8 @@ internal static class StatisticSigns
     /// <summary>The good on the picture, or None when it has a sign.</summary>
     public static Good GoodOf(Statistic statistic) => statistic switch
     {
-        Statistic.TreesCut => Good.Wood,
         Statistic.SacksHarvested => Good.Grain,
-        Statistic.PlantsGathered => Good.Berries,
+        Statistic.WildFoodGathered => Good.Berries,
         Statistic.SacksMilled => Good.Flour,
         Statistic.LoavesBaked => Good.Bread,
         Statistic.WaterDrawn => Good.Water,
@@ -23,6 +22,8 @@ internal static class StatisticSigns
 
     public static Sign Of(Statistic statistic) => statistic switch
     {
+        // The logs are the wood in the stores, and one tree gives many of them.
+        Statistic.TreesCut => Sign.Woods,
         Statistic.StonesLaid => Sign.Home,
         Statistic.BuildingsFinished => Sign.Build,
         Statistic.LessonsGiven => Sign.Knowledge,

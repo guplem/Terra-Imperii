@@ -95,7 +95,12 @@ internal sealed partial class LifePanel : PageFrame
             _shape = shape;
             build();
         }
-        _live.ForEach(change => change(sheet));
+
+        // The parts of the old page do not fit the sheet of the new one, such as the charts to the statistics. The next look builds it.
+        if (shape == _shape)
+        {
+            _live.ForEach(change => change(sheet));
+        }
     }
 
     // The food has some charts, and one of them is on the page. The other pages with charts have one.
@@ -110,7 +115,7 @@ internal sealed partial class LifePanel : PageFrame
         Style.Clear(this);
         _live.Clear();
         var now = Line(sheet.Now);
-        var page = Style.Column(7, Head(new Glyph(Sign.Chart, 28, Style.TerracottaDark), _play.Imperium, now, _play.ToggleLife, Texts.KeyOf(KeyActions.Life)), new PartLine(), Pages());
+        var page = Style.Column(7, Head(new Glyph(Sign.Chart, 28, Style.TerracottaDark), _play.Imperium, null, _play.ToggleLife, Texts.KeyOf(KeyActions.Life)), new PartLine(), Pages(), now);
         TipLayer.For(now, () => new(now.AccessibilityName));
         var linked = "";
         _live.Add(sheet =>

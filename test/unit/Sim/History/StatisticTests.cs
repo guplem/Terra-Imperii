@@ -99,7 +99,7 @@ public sealed class StatisticTests
         var log = CityLog.Of(world);
         Assert.Equal(
             (trees, sacks, plants, milled, baked, drawn),
-            (Count(town, Statistic.TreesCut), Count(town, Statistic.SacksHarvested), Count(town, Statistic.PlantsGathered), Count(town, Statistic.SacksMilled), Count(town, Statistic.LoavesBaked), Count(town, Statistic.WaterDrawn)));
+            (Count(town, Statistic.TreesCut), Count(town, Statistic.SacksHarvested), Count(town, Statistic.WildFoodGathered), Count(town, Statistic.SacksMilled), Count(town, Statistic.LoavesBaked), Count(town, Statistic.WaterDrawn)));
         Assert.Equal(
             (stones, walls, ready, eaten[Good.Bread], log.Born, log.Arrived),
             (Count(town, Statistic.StonesDug), Count(town, Statistic.StonesLaid), Count(town, Statistic.BuildingsFinished), Count(town, Statistic.LoavesEaten), Count(town, Statistic.ChildrenBorn), Count(town, Statistic.PeopleArrived)));
