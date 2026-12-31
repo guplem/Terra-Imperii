@@ -228,6 +228,110 @@ public sealed class AchievementTests
         Assert.Equal(new Progress(1, 5), Of(town.World, Achievement.GoodLife));
     }
 
+    // The third autumn counts as well as the first one, so a hard year never closes the branch.
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    public void The_wood_for_the_winter_counts_in_each_autumn_and_never_the_logs_that_a_site_still_takes(int year)
+    {
+        var (town, store) = Hamlet(2, 1, (Good.Bread, 80), (Good.Wood, 30));
+        var autumn = ((year - 1) * Calendar.TicksPerYear) + ((long)Season.Autumn * Calendar.TicksPerYear / 4);
+        town.WaitUntil(autumn - 1);
+        var need = Pantry.MissingWinterLogs(town.World) + Pantry.SafeLogs(town.World);
+
+        // All of it is there, but the winter is not near enough to say so.
+        Assert.Equal(new Progress(30, need, false), Of(town.World, Achievement.WinterWood));
+        Assert.False(Of(town.World, Achievement.WinterWood).IsDone);
+        town.WaitUntil(autumn);
+        Assert.Equal(Season.Autumn, Clock.SeasonOf(town.World.Now));
+        Assert.True(Of(town.World, Achievement.WinterWood).IsDone);
+
+        var sites = Enumerable.Range(0, 6).Select(i => town.Site(BuildingType.Hut, 4 + (i * 6), 4)).ToArray();
+        town.World.Set(store, new Stock(Amounts.Of((Good.Wood, 30))));
+        Assert.False(Of(town.World, Achievement.WinterWood).IsDone);
+        Look(town.World);
+        Assert.False(Earned.Has(town.World, Achievement.WinterWood));
+
+        // The number is the one of the notice.
+        var (has, needs, _) = Of(town.World, Achievement.WinterWood);
+        Assert.Equal(Pantry.MissingWinterLogs(town.World), needs - has);
+        foreach (var site in sites)
+        {
+            town.World.Destroy(site);
+        }
+        Look(town.World);
+        Assert.True(Earned.Has(town.World, Achievement.WinterWood));
+        town.World.Set(store, Stock.Empty);
+        Look(town.World);
+        Assert.True(Earned.Has(town.World, Achievement.WinterWood));
+    }
+
+    // In winter the homes need less each hour, so on its last evening each city would have enough.
+    [Fact]
+    public void The_wood_that_is_left_in_winter_brings_nothing()
+    {
+        var (town, store) = Hamlet(2, 1, (Good.Bread, 80));
+        town.WaitUntil(((long)Season.Winter + 1) * Calendar.TicksPerYear / 4 - 10);
+        town.World.Set(store, new Stock(Amounts.Of((Good.Wood, 5))));
+        Assert.True(Pantry.MissingWinterLogs(town.World) <= 0);
+        var wood = Of(town.World, Achievement.WinterWood);
+        Assert.False(wood.IsDone);
+        Assert.InRange(wood.Has, 1, wood.Needs - 1);
+    }
+
+    [Fact]
+    public void A_city_with_no_home_has_no_winter_to_prepare_for()
+    {
+        var (town, _) = Hamlet(0, 1, (Good.Wood, 40));
+        town.WaitUntil((long)Season.Autumn * Calendar.TicksPerYear / 4);
+        var wood = Of(town.World, Achievement.WinterWood);
+        Assert.False(wood.IsDone);
+        Assert.True(wood.Needs > 0);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(3)]
+    public void The_first_school_needs_a_teacher_and_can_come_in_each_year(int year)
+    {
+        var world = Empty();
+        Person(world);
+        while (world.Now < year * Calendar.TicksPerYear)
+        {
+            world.Tick();
+        }
+        var school = Building(world, BuildingType.School);
+        Look(world);
+        Assert.False(Earned.Has(world, Achievement.FirstSchool));
+        var teacher = Person(world);
+        world.Set(teacher, new Job(school.Id, false));
+        world.Set(school, new Site(0));
+        Look(world);
+        Assert.False(Earned.Has(world, Achievement.FirstSchool));
+        world.Remove<Site>(school);
+        Look(world);
+        Assert.True(Earned.Has(world, Achievement.FirstSchool));
+        world.Destroy(school);
+        Look(world);
+        Assert.True(Earned.Has(world, Achievement.FirstSchool));
+    }
+
+    // A game from before an achievement keeps its win, and the branch with no win waits for the new one too.
+    [Fact]
+    public void An_old_win_stays_and_a_branch_with_no_win_needs_the_new_achievements()
+    {
+        var world = Empty();
+        Person(world);
+        foreach (var kind in AchievementKinds.All.Where(kind => kind.Achievement is not (Achievement.WinterWood or Achievement.FirstSchool)))
+        {
+            world.Set(world.Create(), new Earned(kind.Achievement, 5));
+        }
+        var old = new Won(Branch.Welfare, 5);
+        world.Set(world.Create(), old);
+        Look(world);
+        Assert.Equal([old, new Won(Branch.Families, world.All<Won>()[1].Component.At)], world.All<Won>().Select(item => item.Component));
+    }
+
     // The file has format 1, which the game wrote before there were achievements.
     [Fact]
     public void An_old_city_gets_all_that_it_deserves_at_one_look()
