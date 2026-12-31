@@ -3,6 +3,7 @@ using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.Goods;
 using Terra.Sim.History;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Notices;
@@ -130,6 +131,37 @@ public sealed class CountedKnowledgeTests
         Discovery.Settle(town.World, Us);
         var news = Assert.Single(town.World.All<Notice>(), item => item.Component.Kind == NoticeKind.Learned).Component;
         Assert.Equal([Piece.Carpentry, Piece.Weights], news.Pieces!.Items);
+    }
+
+    [Fact]
+    public void One_lesson_or_one_building_that_brings_two_pieces_is_one_piece_of_news()
+    {
+        var (town, teacher) = New();
+        Statistics.Add(town.World, Us, Statistic.TreesCut, Beams.Number - 1, teacher);
+        Statistics.Add(town.World, Us, Statistic.LessonsGiven, Books.Row(Civilization.Rome, Piece.Writing).Number - 1, teacher);
+        Schools.EndLesson(town.World, School(town), teacher);
+        Assert.Equal([Piece.Carpentry, Piece.Writing], Learned(town).Pieces!.Items.Order());
+
+        (town, var builder) = New(SmallTown.LastStage);
+        KnowledgeRules.Teach(town.World, [Piece.Wedges, Piece.WellPulley]);
+        Statistics.Add(town.World, Us, Statistic.StonesLaid, Books.Row(Civilization.Rome, Piece.Crane).Number - 1, builder);
+        Statistics.Add(town.World, Us, Statistic.BuildingsFinished, Books.Row(Civilization.Rome, Piece.Mortar).Number - 1, builder);
+        var site = town.Site(BuildingType.Temple, 20, 20);
+        town.World.Set(site, new Stock(town.World.Get<Building>(site).Kind.Cost));
+        Construction.Build(town.World, site, int.MaxValue / 2, builder);
+        Assert.Equal([Piece.Mortar, Piece.Arch, Piece.Crane], Learned(town).Pieces!.Items);
+    }
+
+    private static Notice Learned(SmallTown town) => Assert.Single(town.World.All<Notice>(), item => item.Component.Kind == NoticeKind.Learned).Component;
+
+    // An old game can have a part of the second piece from before. Then that one is nearer than the first one.
+    [Fact]
+    public void The_next_piece_is_the_one_with_the_least_left()
+    {
+        var (town, _) = New();
+        Assert.Equal(Piece.Carpentry, Practice.Next(town.World, Known(town), Statistic.TreesCut)!.Piece);
+        KnowledgeRules.Change(town.World, Us, known => known with { Begun = new([new(Piece.AxeHeads, 900)]) });
+        Assert.Equal(Piece.AxeHeads, Practice.Next(town.World, Known(town), Statistic.TreesCut)!.Piece);
     }
 
     // The place where people do the work must not need the piece that the work brings.

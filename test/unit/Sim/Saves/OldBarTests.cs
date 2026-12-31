@@ -27,6 +27,24 @@ public sealed class OldBarTests
         Assert.Null(known.Study);
     }
 
+    // The games of format 51 and 52 had the bar and the statistics. The same tree must not count two times.
+    [Theory]
+    [InlineData(100, 60, 100, 0)]
+    [InlineData(40, 60, 40, 56)]
+    [InlineData(0, 60, 0, 96)]
+    public void Work_that_the_statistics_counted_already_is_not_also_from_before(int trees, int percent, int work, int before)
+    {
+        var town = new SmallTown();
+        town.Settler(30, 30);
+        town.Run(1);
+        Statistics.Add(town.World, 0, Statistic.TreesCut, trees);
+        KnowledgeRules.Change(town.World, 0, now => now with { Pieces = new([new(Piece.FrameSaw, Way.Practice, 7, null)]) });
+        var opened = Step(OldBars.Undo(SavedWorld.Of(SaveFile.Payload(town.World)), _ => OldBars.Full * percent / 100));
+        var known = KnowledgeRules.Of(opened)!;
+        Assert.Equal(new(160, work, 0, before), Headway.Of(opened, known, Books.Row(Sim.Civilizations.Civilization.Rome, Piece.FrameSaw)));
+        Assert.False(known.Knows(Piece.FrameSaw));
+    }
+
     // The old words speak of an idea and of carriers. Both ways are gone, so the story takes the nearest one.
     [Theory]
     [InlineData("Idea", Way.Practice, true)]

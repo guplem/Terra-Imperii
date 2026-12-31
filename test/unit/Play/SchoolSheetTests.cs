@@ -56,6 +56,16 @@ public sealed class SchoolSheetTests
         Assert.Equal(Statistic.StonesDug, Sheet(new Study(null)).Rows.Single(row => row.IsNow).Statistic);
     }
 
+    // The right button only gives a choice back. The gold line of the school itself is no choice of the player.
+    [Fact]
+    public void Only_the_own_choice_of_the_player_can_be_given_back()
+    {
+        var gold = Sheet().Rows.Single(row => row.IsNow);
+        Assert.False(gold.CanGiveBack);
+        Assert.True(Sheet(new Study(gold.Statistic)).Rows.Single(row => row.IsNow).CanGiveBack);
+        Assert.Single(Sheet(new Study(gold.Statistic)).Rows, row => row.CanGiveBack);
+    }
+
     // Each lesson is one lesson, so a choice of it would only waste the practice.
     [Fact]
     public void The_lessons_stand_in_the_list_and_nobody_chooses_them()

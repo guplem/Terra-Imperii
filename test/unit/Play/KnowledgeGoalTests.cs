@@ -56,6 +56,20 @@ public sealed class KnowledgeGoalTests
         Assert.Equal((-1, true), (goals.Current, goals.IsOver));
     }
 
+    // The market of Egypt pays in grain, so its goal has words of its own. The number and the help of the school are the same.
+    [Theory]
+    [InlineData("en", "the school helps with")]
+    [InlineData("es", "la escuela ayuda ahora con")]
+    public void The_goal_of_the_market_has_its_number_in_Egypt_too(string language, string help)
+    {
+        var texts = Texts.Load(language);
+        foreach (var key in (string[])["goal.Coins.learn@Egypt", "goal.Coins.study@Egypt"])
+        {
+            Assert.Contains("SACKS", texts[key, "PIECE", "SACKS"], StringComparison.Ordinal);
+        }
+        Assert.Contains(help, texts["goal.Coins.study@Egypt", "PIECE", "SACKS"], StringComparison.Ordinal);
+    }
+
     // In the first spring nobody speaks of the winter yet, and a school would take the wood.
     [Fact]
     public void The_goal_of_the_school_waits_for_the_wood_of_the_first_winter()

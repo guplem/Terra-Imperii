@@ -51,7 +51,8 @@ public sealed class KnowledgeWordTests
         Assert.Equal(("Loaves baked", "50 of 110", "Each batch gives 9 loaves, not 8"), (near.Count!.Name, near.Count.Number, near.Gives));
         Assert.Equal(["Wedges for stone"], far.Needs);
         Assert.Equal("It opens: Temple and Stone bridge", far.Gives);
-        Assert.Equal(["18 lessons take 18 logs and 18 loaves.", "A neighbor who knows it can teach it in a deal."], far.Ways);
+        Assert.Equal(["A neighbor who knows it can teach it in a deal."], far.Ways);
+        Assert.Equal("Or in a school: 18 lessons, with 18 logs and 18 loaves.", far.Count!.Lesson);
         Assert.Equal(21, KnowledgeWords.Page(_town.World, English).Count);
         Assert.Empty(KnowledgeWords.Page(new SmallTown().World, English));
     }
@@ -65,7 +66,7 @@ public sealed class KnowledgeWordTests
         var alone = Card(Piece.AxeHeads).Count!;
         Assert.Equal(("Trees cut", "10 of 64"), (alone.Name, alone.Number));
         Assert.Empty(alone.Parts);
-        Assert.Equal("Each lesson counts as 8 trees. 7 lessons are enough.", alone.Lesson);
+        Assert.Equal("Or in a school: 7 lessons, with 7 logs and 7 loaves.", alone.Lesson);
         Assert.Equal("Nobody cuts trees now", alone.Idle);
         Practiced(Statistic.TreesCut, 16);
         KnowledgeRules.Change(_town.World, 0, known => known with { Begun = new([new(Piece.AxeHeads, 100)]) });
