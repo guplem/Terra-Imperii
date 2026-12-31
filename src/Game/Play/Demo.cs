@@ -363,14 +363,14 @@ internal static partial class Demo
         }
     }
 
-    // The buildings that a neighbor of this size would have.
+    // The buildings that a neighbor of this size would have. With a square of ours, it has one too, so it can send an offer with goods.
     private static void AddTown(SimWorld world, int city)
     {
         var rules = world.Copy(GameRules.Systems());
         var (start, middle) = (Cell.Of(world.All<SimLand>()[0].Component.Start), Cell.Of(Ownership.Middle(world, city)));
-        for (var i = 0; i < 16; i++)
+        for (var i = 0; i < (Arguments.Value("also") == nameof(BuildingType.Square) ? 17 : 16); i++)
         {
-            var type = (i % 8) switch { 1 => BuildingType.Farm, 3 => BuildingType.Mill, 5 => BuildingType.Bakery, 7 => Culture.PeopleOf(rules, city).First(Role.Water), _ => BuildingType.Hut };
+            var type = (i % 8) switch { _ when i == 16 => BuildingType.Square, 1 => BuildingType.Farm, 3 => BuildingType.Mill, 5 => BuildingType.Bakery, 7 => Culture.PeopleOf(rules, city).First(Role.Water), _ => BuildingType.Hut };
             if (Near(rules, type, middle.C - start.C + (i % 5 * 10) - 22, middle.R - start.R + (i / 5 * 11) - 16, i % 4, lean: LeanOf(i)) is { } draft)
             {
                 OrderSystem.Give(rules, draft.Order, 0, city);

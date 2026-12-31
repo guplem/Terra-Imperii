@@ -166,7 +166,7 @@ public sealed class NoticeThingTests
     [Theory]
     [InlineData(NoticeKind.DoorsClosed, 7)]
     [InlineData(NoticeKind.SoldiersCome, 7)]
-    [InlineData(NoticeKind.KnowledgeFades, 0)]
+    [InlineData(NoticeKind.Learned, 0)]
     public void With_no_store_a_click_still_finds_the_place_where_visitors_go(NoticeKind kind, int city)
     {
         var town = new SmallTown();

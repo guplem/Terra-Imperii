@@ -19,6 +19,10 @@ public sealed class OldQuarryTests
     private static World Open(World old)
     {
         var saved = SavedWorld.Of(SaveFile.Payload(old));
+
+        // People held the knowledge until format 52.
+        saved.AddField(typeof(Learning).FullName!, "Holders", _ => null);
+        saved.AddField(typeof(Learning).FullName!, "LostAt", _ => -1L);
         foreach (var step in SaveSteps.All.Skip(48 - 1))
         {
             step(saved);

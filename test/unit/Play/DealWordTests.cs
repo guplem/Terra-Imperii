@@ -113,6 +113,12 @@ public sealed class DealWordTests
         var lessons = DealBoard.Of(town.World, English, new(town.City), false).Where(card => card.Part.Kind == DealKind.Knowledge).ToArray();
         Assert.NotEmpty(lessons);
         Assert.All(lessons, card => Assert.True(card.Name == "Lesson" && card.Line.Length > 0 && known.Knows(card.Part.Piece)));
+
+        // Who gives a lesson loses nothing, and the player must know it before the deal.
+        Assert.All(lessons, card => Assert.EndsWith("After this lesson, your people know it for ever.", card.Text, StringComparison.Ordinal));
+        KnowledgeRules.Teach(town.World, [Piece.Mortar]);
+        KnowledgeRules.Change(town.World, town.City, all => all with { Pieces = Learnings.None });
+        Assert.EndsWith("You still know it too.", DealBoard.Of(town.World, English, new(town.City), true).First(card => card.Part.Piece == Piece.Mortar).Text, StringComparison.Ordinal);
     }
 
     [Fact]

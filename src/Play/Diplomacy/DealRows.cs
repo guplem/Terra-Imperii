@@ -47,6 +47,9 @@ public sealed record TheirOffer(int Person, string Words, IReadOnlyList<DealCard
 {
     /// <summary>Our people must walk for it, and the city has no square and builds none. The player can begin one from here.</summary>
     public bool NeedsSquare { get; init; }
+
+    /// <summary>That we still know what we teach, or nothing.</summary>
+    public string Keeps { get; init; } = "";
 }
 
 /// <summary>What goes on between us and one neighbor: their offer and the agreed deals. <see cref="SquareRows"/> has our orders.</summary>
@@ -99,6 +102,7 @@ public static class DealRows
             DealWords.Cards(world, texts, deal.Gives, city), DealWords.Cards(world, texts, deal.Gets, us), have, MessengerWords.Risk(world, texts, journey).Trim(), yes.Obstacle, yes, no)
         {
             NeedsSquare = Squares.IsMissing(world, us, deal) && SquareRows.CanBuild(world),
+            Keeps = DealWords.Keeps(texts, deal.Gets),
         };
     }
 

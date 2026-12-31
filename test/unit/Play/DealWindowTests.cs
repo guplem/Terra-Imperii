@@ -83,6 +83,28 @@ public sealed class DealWindowTests
         Assert.NotNull(DealRows.Theirs(town.World, English, town.City)!.Obstacle);
     }
 
+    // A player who fears to lose the knowledge never teaches it, so the words stand in the window and not only in a tip.
+    [Fact]
+    public void The_window_says_that_we_still_know_what_we_teach()
+    {
+        var town = new DealTown();
+        KnowledgeRules.Teach(town.World, [Piece.Mortar]);
+        KnowledgeRules.Change(town.World, town.City, all => all with { Pieces = Learnings.None });
+        var lesson = DealPart.Teach(Piece.Mortar);
+        Assert.Equal("We still know what we teach.", DealWords.Keeps(English, Draft(town, [lesson, Wood]).Gives));
+        Assert.Equal("", DealWords.Keeps(English, Draft(town, [Wood]).Gives));
+
+        string Asked(DealPart part)
+        {
+            var deal = town.World.Create();
+            town.World.Set(deal, Offer(town.City, 0, [Wood], [part]));
+            town.World.Set(Ownership.All<Citizen>(town.World, town.City)[0].Entity, new Journey(0, Purpose.Propose, deal.Id, Stage.Wait, 0, Load.None, Load.None));
+            return DealRows.Theirs(town.World, English, town.City)!.Keeps;
+        }
+        Assert.Equal("We still know what we teach.", Asked(lesson));
+        Assert.Equal("", Asked(DealPart.Goods(Good.Stone, 1)));
+    }
+
     [Fact]
     public void The_window_says_what_we_can_still_give_and_what_others_wait_for()
     {

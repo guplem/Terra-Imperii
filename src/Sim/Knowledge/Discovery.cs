@@ -12,9 +12,6 @@ namespace Terra.Sim.Knowledge;
 /// <summary>The ways to learn. Each one adds to the same bar of a piece, and the last one gives the story.</summary>
 internal static class Discovery
 {
-    /// <summary>The first people who know a piece from work or trade.</summary>
-    private const int FirstHolders = 3;
-
     /// <summary>What an idea adds.</summary>
     private const int Idea = Learning.Full / 4;
 
@@ -34,7 +31,7 @@ internal static class Discovery
         }
         foreach (var row in KnowledgeRules.Near(world, known).Where(row => row.Skill == skill && row.Practice > 0).ToArray())
         {
-            Add(world, city, row.Piece, (int)Math.Min(Learning.Full, (long)Learning.Full * ticks / row.Practice), Way.Practice, person, () => Best(world, city, skill));
+            Add(world, city, row.Piece, (int)Math.Min(Learning.Full, (long)Learning.Full * ticks / row.Practice), Way.Practice, person);
         }
     }
 
@@ -54,15 +51,13 @@ internal static class Discovery
         {
             return;
         }
-        // The young ones listen to the strangers, and they live longest.
-        var listeners = Youngest(world, city);
-        Add(world, city, next.Piece, Share(next.TradeLoads), Way.Trade, new(listeners is [var first, ..] ? first : 0), () => listeners);
+        Add(world, city, next.Piece, Share(next.TradeLoads), Way.Trade, Listener(world, city));
     }
 
     /// <summary>Now and then, a skilled person sees how the work goes better.</summary>
     public static void Think(World world, CityKnowledge known)
     {
-        var skilled = Ownership.All<Needs>(world, known.City).Where(item => IsHere(world, known.City, item.Entity.Id))
+        var skilled = Ownership.All<Needs>(world, known.City).Where(item => world.TryGet<Citizen>(item.Entity, out var citizen) && IsHere(world, item.Entity, citizen))
             .Select(item => (item.Entity, Skills: world.Get<Skills>(item.Entity))).ToArray();
         var ideas = KnowledgeRules.Near(world, known).Where(row => row.Skill != Skill.None)
             .Select(row => (Row: row, Best: skilled.OrderByDescending(item => item.Skills.Practice(row.Skill)).FirstOrDefault()))
@@ -73,7 +68,7 @@ internal static class Discovery
             return;
         }
         var (idea, (person, _)) = ideas[world.Random.Next(ideas.Length)];
-        Add(world, known.City, idea.Piece, Idea, Way.Idea, person, () => Best(world, known.City, idea.Skill));
+        Add(world, known.City, idea.Piece, Idea, Way.Idea, person);
 
         // The page of the knowledge shows each step. Only an idea of somebody whom the player remembers is news.
         if (!KnowledgeRules.Knows(world, idea.Piece, known.City) && world.Has<Remembered>(person))
@@ -85,11 +80,11 @@ internal static class Discovery
     /// <summary>The part of a bar for one of so many steps. It is never too short at the end.</summary>
     public static int Share(int steps) => (Learning.Full + steps - 1) / steps;
 
-    /// <summary>Fills the bar. Only a full one asks for the holders, because that question looks at everybody.</summary>
-    public static void Add(World world, int city, Piece piece, int parts, Way by, Entity finder, Func<IReadOnlyList<int>> holders) =>
+    /// <summary>Fills the bar. Who did the last step is the finder.</summary>
+    public static void Add(World world, int city, Piece piece, int parts, Way by, Entity finder) =>
         KnowledgeRules.Change(world, city, known =>
         {
-            var before = known.Find(piece) ?? new(piece, 0, by, -1, null, Holders.None);
+            var before = known.Find(piece) ?? new(piece, 0, by, -1, null);
             var next = before with { Progress = Math.Min(Learning.Full, before.Progress + parts), By = by };
             if (!next.IsKnown)
             {
@@ -102,24 +97,13 @@ internal static class Discovery
                 News.Report(world, NoticeKind.Learned, Severity.Info, at, who?.Person ?? 0, city: city, piece: piece);
             }
             var study = known.Study == piece ? Piece.None : known.Study;
-            return known.With(next with { At = world.Now, Finder = who, Holders = new(holders().Append(who?.Person ?? 0).Where(id => id != 0).Distinct().Order()), LostAt = -1 }) with { Study = study };
+            return known.With(next with { At = world.Now, Finder = who }) with { Study = study };
         });
 
-    /// <summary>The adults who will live longest.</summary>
-    public static IReadOnlyList<int> Youngest(World world, int city) =>
-        [.. Adults(world, city).OrderByDescending(item => item.Citizen.Born).ThenBy(item => item.Id).Take(FirstHolders).Select(item => item.Id)];
+    /// <summary>Who listens to a stranger: the youngest adult, or nobody.</summary>
+    private static Entity Listener(World world, int city) => Ownership.All<Citizen>(world, city).Where(item => IsHere(world, item.Entity, item.Component))
+        .OrderByDescending(item => item.Component.Born).ThenBy(item => item.Entity.Id).FirstOrDefault().Entity;
 
-    /// <summary>The person still lives in the city.</summary>
-    public static bool Lives(World world, int city, int person) =>
-        world.Has<Citizen>(new(person)) && !world.Has<Leaving>(new(person)) && Ownership.Of(world, new(person)) == city;
-
-    /// <summary>The adult still lives in the city.</summary>
-    public static bool IsHere(World world, int city, int person) =>
-        Lives(world, city, person) && Body.IsAdult(world.Get<Citizen>(new(person)), world.Now);
-
-    public static IEnumerable<(int Id, Citizen Citizen)> Adults(World world, int city) =>
-        Ownership.All<Citizen>(world, city).Where(item => IsHere(world, city, item.Entity.Id)).Select(item => (item.Entity.Id, item.Component));
-
-    private static IReadOnlyList<int> Best(World world, int city, Skill skill) =>
-        [.. Adults(world, city).OrderByDescending(item => world.Get<Skills>(new(item.Id)).Practice(skill)).ThenBy(item => item.Id).Take(FirstHolders).Select(item => item.Id)];
+    // An adult who stays in the city.
+    private static bool IsHere(World world, Entity person, Citizen citizen) => !world.Has<Leaving>(person) && Body.IsAdult(citizen, world.Now);
 }

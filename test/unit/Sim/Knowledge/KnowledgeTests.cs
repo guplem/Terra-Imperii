@@ -22,9 +22,8 @@ public sealed class KnowledgeTests
 {
     private static SmallTown New() => new();
 
-    // The city knows these, and nobody held them before.
     private static void Teach(SmallTown town, params Piece[] pieces) => KnowledgeRules.Change(town.World, 0, known => pieces.Aggregate(known, (all, piece) =>
-        all.With(new(piece, Learning.Full, Way.School, town.World.Now, null, Holders.None))));
+        all.With(new(piece, Learning.Full, Way.School, town.World.Now, null))));
 
     private static int Progress(SmallTown town, Piece piece) => KnowledgeRules.Of(town.World)?.Find(piece)?.Progress ?? 0;
 
@@ -79,7 +78,6 @@ public sealed class KnowledgeTests
         town.Until(() => KnowledgeRules.Knows(town.World, Piece.Bricks), 5 * Day);
         var piece = KnowledgeRules.Of(town.World)!.Find(Piece.Bricks)!;
         Assert.Equal((Way.School, HireSystem.Workers(town.World, school)[0].Id), (piece.By, piece.Finder!.Person));
-        Assert.Contains(piece.Finder.Person, piece.Holders.People);
         Assert.Equal(Piece.None, KnowledgeRules.Of(town.World)!.Study);
         Assert.True(Has(town, NoticeKind.Learned));
         Assert.Equal(Refusal.None, Place(town, BuildingType.BrickHouse));
@@ -157,6 +155,17 @@ public sealed class KnowledgeTests
         var found = KnowledgeRules.Of(town.World)!.Find(piece)!;
         Assert.Equal((Way.Practice, mason.Id), (found.By, found.Finder!.Person));
         Assert.Equal(Refusal.None, Place(town, opens));
+    }
+
+    [Fact]
+    public void Who_does_the_last_step_is_the_finder_also_as_a_beginner()
+    {
+        var town = New();
+        town.World.Set(town.Settler(30, 30), Skills.None.After(Skill.Baking, 5_000));
+        var beginner = town.Settler(34, 32);
+        town.Run(1);
+        Discovery.Practice(town.World, beginner, Skill.Baking, Books.Row(Civilization.Rome, Piece.DomeOven).Practice);
+        Assert.Equal(beginner.Id, KnowledgeRules.Of(town.World)!.Find(Piece.DomeOven)!.Finder!.Person);
     }
 
     [Fact]
@@ -253,64 +262,6 @@ public sealed class KnowledgeTests
         Assert.Equal([Piece.Mortar, Piece.Bricks, Piece.Weights], known.Pieces.Items.Select(item => item.Piece));
         Assert.Equal(Refusal.NotKnown, Placement.Check(world, new(BuildingType.Temple, 44, 44, 0), Ownership.FirstCity));
         Assert.Equal(Refusal.None, Placement.Check(world, new(BuildingType.BrickHouse, 44, 44, 0), Ownership.FirstCity));
-    }
-
-    [Fact]
-    public void A_city_warns_a_long_time_before_it_forgets_and_half_of_the_way_stays()
-    {
-        var town = New();
-        var (old, other) = (town.Settler(30, 30), town.Settler(31, 30));
-        town.Run(1);
-        KnowledgeRules.Change(town.World, 0, known => known.With(new(Piece.Weights, Learning.Full, Way.Trade, 0, null, new([old.Id, other.Id]))));
-        Assert.Empty(Memory.AtRisk(town.World));
-        town.World.Destroy(other);
-        town.Run(100);
-        Assert.Equal(old.Id, town.World.All<Notice>().Single(item => item.Component.Kind == NoticeKind.KnowledgeFades).Component.Place);
-        town.World.Destroy(old);
-        town.Building(BuildingType.Store, 30, 24, 0, (Good.Bread, 80), (Good.Grain, 80));
-        town.Building(BuildingType.Well, 36, 24);
-        town.Settler(32, 30);
-        town.Run(Memory.Lasts - 1_000);
-        Assert.True(KnowledgeRules.Knows(town.World, Piece.Weights));
-        Assert.True(Has(town, NoticeKind.KnowledgeFades));
-        town.Run(2_500);
-        Assert.Equal(Learning.Full / 2, Progress(town, Piece.Weights));
-        Assert.True(Has(town, NoticeKind.Forgotten));
-        Assert.Equal(Refusal.NotKnown, Place(town, BuildingType.Market));
-    }
-
-    [Theory]
-    [InlineData(BuildingType.School)]
-    [InlineData(BuildingType.Market)]
-    public void A_school_or_the_building_itself_keeps_what_nobody_knows(BuildingType keeper)
-    {
-        var town = New();
-        town.Settler(30, 30);
-        town.Run(1);
-        Teach(town, Piece.Weights);
-        Assert.Single(Memory.AtRisk(town.World));
-        Memory.Keep(town.World, 0);
-        Assert.True(KnowledgeRules.Of(town.World)!.Find(Piece.Weights)!.LostAt >= 0);
-        town.Building(keeper, 20, 20);
-        Assert.Empty(Memory.AtRisk(town.World));
-        Memory.Keep(town.World, 0);
-        Assert.Equal(-1, KnowledgeRules.Of(town.World)!.Find(Piece.Weights)!.LostAt);
-    }
-
-    [Fact]
-    public void Grown_children_learn_from_their_parents_and_workers_from_their_trade()
-    {
-        var town = New();
-        var parents = town.Couple(30, 30, 40);
-        var (grown, small, worker, stranger) = (town.Child(32, 30, 17, parents), town.Child(33, 30, 6, parents), town.Settler(34, 30), town.Settler(35, 30));
-        town.World.Set(worker, Skills.None.After(Skill.Baking, 9_000));
-        town.Run(1);
-        KnowledgeRules.Change(town.World, 0, known => known.With(new(Piece.DomeOven, Learning.Full, Way.Idea, 0, null, new([parents.Woman.Id]))));
-        Memory.PassOn(town.World, 0);
-        var holders = KnowledgeRules.Of(town.World)!.Find(Piece.DomeOven)!.Holders.People;
-        Assert.Equal([parents.Woman.Id, grown.Id, worker.Id], holders);
-        Assert.DoesNotContain(small.Id, holders);
-        Assert.DoesNotContain(stranger.Id, holders);
     }
 
     [Fact]

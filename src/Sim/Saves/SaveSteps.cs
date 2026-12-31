@@ -366,6 +366,8 @@ internal static class SaveSteps
         PaidBricks.Lay,
         // 51: each city counts what it did. An older game begins with its opening.
         LateStatistics.Begin,
+        // 52: knowledge is permanent, and no person holds it.
+        LastingKnowledge.Keep,
     ];
 
     // Not each old save has the kind.

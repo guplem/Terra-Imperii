@@ -275,7 +275,7 @@ public sealed class BuildMenuTests
     {
         var world = Of();
         var villa = new Design(BuildingType.BrickHouse, Civilization.Egypt);
-        KnowledgeRules.Change(world, 0, known => known.With(new(Piece.WalledGarden, Learning.Full, Way.Trade, 0, null, Holders.None)));
+        KnowledgeRules.Change(world, 0, known => known.With(new(Piece.WalledGarden, Learning.Full, Way.Trade, 0, null)));
         Assert.Equal(["Q:Hut W:Shelter E:DugWell R:Yard", "Q:TimberHouse W:Store E:Well R:Yard S:Granary A:BrickHouse Z:EgyptBrickHouse"], [Page(world, MenuType.Essentials, Village), Page(world, MenuType.Essentials, Town)]);
         Assert.Equal(CardSign.Bed, MenuSigns.Of(world, villa).Sign);
     }

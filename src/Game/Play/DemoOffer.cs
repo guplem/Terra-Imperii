@@ -3,6 +3,7 @@ using Terra.Play.Cities;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
@@ -42,6 +43,13 @@ internal static partial class Demo
         }
         var (person, journey) = rules.All<Journey>().First(item => item.Component is { Host: Ownership.FirstCity, Stage: Stage.Wait });
         var isNeed = Enum.TryParse<Topic>(piece, out var topic);
+        if (!isNeed)
+        {
+            // Nobody can teach what the city is not ready for, and such a deal ends as soon as the messenger is home.
+            var taught = Enum.Parse<Piece>(piece);
+            KnowledgeRules.Teach(rules, [taught], Ownership.Of(rules, person));
+            KnowledgeRules.Teach(rules, Books.Row(Culture.Of(rules, journey.Host), taught).Needs);
+        }
         var gives = isNeed ? DealPart.Goods(Good.Wood, 2) : DealPart.Teach(Enum.Parse<Piece>(piece));
         var deal = rules.Create();
         rules.Set(deal, new Deal(Ownership.Of(rules, person), journey.Host, new([gives]), new([DealPart.Goods(Good.Stone, isNeed ? Needed : Asked)]), DealState.Offered, rules.Now));
