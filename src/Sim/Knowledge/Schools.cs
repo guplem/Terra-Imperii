@@ -4,6 +4,7 @@ using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.History;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
 using Terra.Sim.Notices;
@@ -135,6 +136,7 @@ public static class Schools
     internal static void EndLesson(World world, Entity school, Entity teacher)
     {
         var city = Ownership.Of(world, school);
+        Statistics.Add(world, city, Statistic.LessonsGiven);
         if (Subject(world, city) is { } row)
         {
             Discovery.Add(world, city, row.Piece, Discovery.Share(row.Lessons), Way.School, teacher, () => [teacher.Id, .. Pupils(world, school).Select(pupil => pupil.Id)]);

@@ -5,6 +5,7 @@ using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Families;
+using Terra.Sim.History;
 using Terra.Sim.Homes;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Living;
@@ -96,6 +97,7 @@ internal static class Movers
         Ownership.Give(world, person, promise.Taker);
         CityLog.Change(world, promise.Giver, log => log with { Left = log.Left + 1 });
         CityLog.Change(world, promise.Taker, log => log with { Arrived = log.Arrived + 1 });
+        Statistics.Add(world, promise.Taker, Statistic.PeopleArrived);
         News.Report(world, NoticeKind.FamilyCame, Severity.Info, world.Get<Position>(person), person.Id, city: promise.Taker);
         if (world.All<Journey>().All(item => item.Component.Subject != entity.Id))
         {

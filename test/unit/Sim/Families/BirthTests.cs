@@ -3,6 +3,7 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Families;
 using Terra.Sim.Goods;
+using Terra.Sim.History;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
 using Terra.Sim.Moods;
@@ -41,7 +42,7 @@ public sealed class BirthTests
                 town.World.Tick();
             }
         }
-        Assert.Equal(births, CityLog.Of(town.World).Born);
+        Assert.Equal((births, births), (CityLog.Of(town.World).Born, Statistics.Of(town.World).Total[Statistic.ChildrenBorn]));
         Assert.Equal(2 + children + births, town.People());
         if (births > 0)
         {

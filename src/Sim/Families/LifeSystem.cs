@@ -1,6 +1,7 @@
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.History;
 using Terra.Sim.Homes;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Lives;
@@ -93,6 +94,7 @@ public sealed class LifeSystem : ISystem
         var household = world.Get<Household>(new(home.Home));
         world.Set(new(home.Home), household with { People = household.People + 1 });
         CityLog.Change(world, city, log => log with { Born = log.Born + 1 });
+        Statistics.Add(world, city, Statistic.ChildrenBorn);
         if (CityLog.Of(world, city).Born == 1)
         {
             News.Report(world, NoticeKind.Birth, Severity.Info, world.Get<Position>(mother), child.Id, city: city);

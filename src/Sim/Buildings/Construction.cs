@@ -126,10 +126,25 @@ public static class Construction
             world.Set(site, Storage.NewRack(world, Ownership.Of(world, site), drill));
         }
         CityHistory.Built(world, Ownership.Of(world, site), world.Get<Building>(site));
+        Count(world, site, held);
 
         // Else the builders of a mill would all be millers.
         Crews.Finish(world, site);
         Farming.FarmChange.Open(world, site);
+    }
+
+    // A road, a canal and a bridge grow cell by cell, so nobody counts them.
+    private static void Count(World world, Entity ready, Amounts held)
+    {
+        var (building, city) = (world.Get<Building>(ready), Ownership.Of(world, ready));
+        if (building.Kind.Open)
+        {
+            return;
+        }
+        // The site of an old save can have more than the building costs now, or other goods.
+        var laid = GoodKinds.All.Aggregate(Amounts.Empty, (all, good) => all.With(good, Math.Min(held[good], building.Kind.Cost[good])));
+        Statistics.Add(world, city, Statistic.StonesLaid, StatisticKinds.StonesIn(laid));
+        Statistics.Add(world, city, Statistic.BuildingsFinished);
     }
 
     // The goods lie where the builders put them. The site of an old save can have more than the building costs now.

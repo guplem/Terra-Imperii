@@ -60,6 +60,7 @@ public static class Fells
             world.Set(pile, new Laid(falling.AlongX, falling.AlongZ));
         }
         GoodsLog.Make(world, falling.City, Good.Wood, logs);
+        Statistics.Add(world, falling.City, Statistic.TreesCut);
         var cell = Cell.Of(world.Get<Position>(entity));
         if (IsUsed(world, cell) || world.All<Building>().Any(item => Transport.Yard.Clears(item.Component, cell)))
         {

@@ -35,6 +35,14 @@ A new part needs its test project in the list of `scripts/lib/check-plan.ts`. Wi
 
 `Sim/History` keeps the past of the first city, as two components of the land. `GoodsLog` counts each good that appears or goes away, at the place where it happens. `HistorySystem` takes a `Sample` in each quarter of a day. All its counts are totals since the start, so a chart takes the difference of two samples. `Play/History` makes the charts and the sentences, and `Game/History` draws them. A new value of the charts is a new field of `Sample`: it needs a step in `Sim/Saves/SaveSteps.cs`.
 
+`Statistics` counts what each city finished since its first tick, also the computer cities. It stands at the entity of the city, and at the land for the first one. `GoodsLog` is no such count: its `Made` also has what comes back from a site or an old building. To add a statistic:
+
+1. `Sim/History/Statistic.cs`: its name, at the place where the page shows it. When people make, dig, gather or eat the thing, a row in `StatisticKinds` with the deed and the goods counts it. For all others, call `Statistics.Add` where the thing is finished.
+2. `Play/Words/en.json` and `es.json`: `statistic.<name>` and `statistic.<name>.help`, which says what counts.
+3. `Game/History/StatisticSigns.cs`: its picture.
+
+The saves keep the names, so a new one needs no step.
+
 ## The notices
 
 `Sim/Notices` finds the problems of the first city, and `News.Report` tells what happened at the place where it happens. Each `Notice` keeps the number of its person or place, the neighbor and the piece of knowledge. `NoticeThings.Of` says what is true at the moment of the click, because somebody can die or go away: first the thing, then the second one, then the school or the store. `NoticeRules` says which notices join. `Play/Words/RuleNotices` makes the words, `WayOut` finds what helps against a lack of wood or food, for the words and for the button. `Remarks` adds what a building waits for, and `NoticeList` gives the order and the rows in sight. A new kind needs its thing, a `notice.` and a `short.` text in both languages, and a look at `RuleNotices.LengthOf`. `NoticeListTests` goes through all kinds.

@@ -131,6 +131,7 @@ public sealed class ActionSystem(Ways ways) : ISystem
                 world.Set(target, plot.Clear());
                 world.Set(person, world.Get<Hands>(person).With(crop, 1));
                 GoodsLog.Make(world, Ownership.Of(world, person), crop, 1);
+                Statistics.Add(world, Ownership.Of(world, person), act.Deed, crop, 1);
                 break;
             case Deed.Gather:
                 WildRules.Take(world, person, target);
@@ -214,6 +215,7 @@ public sealed class ActionSystem(Ways ways) : ISystem
         world.Set(target, new Stock(world.Get<Stock>(target).Held.Minus(recipe.In).With(recipe.Out, made)));
         GoodsLog.Use(world, Ownership.Of(world, target), recipe.In);
         GoodsLog.Make(world, Ownership.Of(world, target), recipe.Out, made);
+        Statistics.Add(world, Ownership.Of(world, target), act.Deed, recipe.Out, made);
         AskRules.Made(world, target, recipe.Out, made);
         Money.Till.Make(world, target, made);
         if (act.Deed == Deed.Teach)

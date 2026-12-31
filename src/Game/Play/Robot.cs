@@ -129,7 +129,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             case "move":
                 await Move(Place(words[1]));
                 break;
-            case "click" or "double" or "right" or "shift-click":
+            case "click" or "double" or "fast-double" or "right" or "shift-click":
                 await Click(words[0], Place(words[1]));
                 break;
             case "drag" or "shift-drag":
