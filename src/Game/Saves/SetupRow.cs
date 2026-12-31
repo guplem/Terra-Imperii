@@ -23,6 +23,7 @@ internal sealed partial class SetupRow : HBoxContainer
     private readonly Label _only = null!;
     private readonly Func<string>? _name;
     private bool _isRead;
+    private StoneButton? _over;
 
     public SetupRow()
     {
@@ -58,9 +59,7 @@ internal sealed partial class SetupRow : HBoxContainer
                     Turn(step);
                 }
             };
-            _option.MouseEntered += () => _isRead = false;
-            _option.FocusEntered += () => _isRead = false;
-            ChoiceStrip.Explain(_option, () =>
+            Tip Words()
             {
                 // The words can say what a click on the map does, so they count from the moment that the player sees them. They
                 // stay open for many pictures and count only once, because the player can set another neighbor in the meantime.
@@ -70,7 +69,8 @@ internal sealed partial class SetupRow : HBoxContainer
                 }
                 _isRead = true;
                 return new(setup.NameOf(choice, texts), setup.HelpOf(choice, texts));
-            });
+            }
+            Explain(_option, Words);
             var inside = Style.Quiet(new MarginContainer());
             inside.AddThemeConstantOverride("margin_left", 8);
             inside.AddThemeConstantOverride("margin_right", 8);
@@ -79,7 +79,7 @@ internal sealed partial class SetupRow : HBoxContainer
             middle.AddChild(_option);
             middle.AddChild(inside);
             _only.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-            options = Style.Row(2, Arrow("before", Sign.Left, -1), middle, Arrow("next", Sign.Right, 1));
+            options = Style.Row(2, Arrow("before", Sign.Left, -1, Words), middle, Arrow("next", Sign.Right, 1, Words));
         }
         AddChild(ChoiceStrip.Line(_whose, options, width));
     }
@@ -106,20 +106,29 @@ internal sealed partial class SetupRow : HBoxContainer
             step.IsActive = option == _setup[_choice.Key];
         }
         _only.Text = _setup.NameOf(_choice, _texts);
-        if (_isRead && _option is not null && _setup.IsPassed(_choice))
+        if (_isRead && _over is not null && _setup.IsPassed(_choice))
         {
             // The words say that a click moves this neighbor, and that is over.
-            TipLayer.Show(null, _option);
+            TipLayer.Show(null, _over);
         }
         _whose.Text = _name?.Invoke() ?? _texts[$"setup.{_choice.Topic}"];
     }
 
-    private StoneButton Arrow(string name, Sign sign, int step)
+    // Who turns the arrow reads what the next option means, with no way back to the words.
+    private void Explain(StoneButton part, Func<Tip> words)
+    {
+        part.MouseEntered += () => (_isRead, _over) = (false, part);
+        part.FocusEntered += () => (_isRead, _over) = (false, part);
+        ChoiceStrip.Explain(part, words);
+    }
+
+    private StoneButton Arrow(string name, Sign sign, int step, Func<Tip> words)
     {
         var button = SignButton.Of($"menu.setup.{_choice.Key}.{name}", new(sign, 12, Style.TerracottaDark), () => Turn(step), ArrowSide, ButtonKind.Plain);
 
         // The arrows of the keyboard do the same on the words between them.
         button.FocusMode = FocusModeEnum.None;
+        Explain(button, words);
         return button;
     }
 

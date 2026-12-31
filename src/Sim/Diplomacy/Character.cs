@@ -38,6 +38,9 @@ public sealed record Character(int Heat, int Greed, int Care)
     /// <summary>The player knows one trait after the first answer, and the others after these numbers of talks.</summary>
     private static readonly int[] TalksToKnow = [1, 3, 6];
 
+    // From 0 to 100.
+    private const int ClearFrom = 40;
+
     // The number of a trait that the player chose, on the side of zero.
     private const int Clear = 10;
 
@@ -62,8 +65,11 @@ public sealed record Character(int Heat, int Greed, int Care)
             .Take(TalksToKnow.Count(count => talks >= count))];
     }
 
-    /// <summary>The key of the line about a trait, such as <c>character.Hot</c>.</summary>
-    public static string Key(Trait trait) => $"character.{trait}";
+    /// <summary>The key of the line about a trait, such as <c>character.Hot</c>. A weak one is only a little so: <c>character.Hot.little</c>.</summary>
+    public static string Key(Trait trait, bool isClear) => $"character.{trait}{(isClear ? "" : ".little")}";
+
+    /// <summary>What we see of the city shows this trait. The words of the player and the money of the city ask the same question.</summary>
+    public bool IsClear(Trait trait) => Strength(trait) >= ClearFrom;
 
     /// <param name="seed">The number of the land.</param>
     /// <param name="at">The place of the city in the list of the neighbors. Each one has another character.</param>

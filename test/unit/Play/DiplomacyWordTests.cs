@@ -147,6 +147,17 @@ public sealed class DiplomacyWordTests
         var (town, city, ours, _) = Neighbors.Two(Full, Fed);
         town.Answer(Purpose.Greet, Choice.Welcome);
         Assert.Single(RelationWords.Character(town.World, English, city));
+
+        // The words about the yard, the prices and the pay are only for a city that shows them.
+        string Says(int greed)
+        {
+            town.World.Set(new Entity(city), Character.Usual with { Greed = greed });
+            return RelationWords.Character(town.World, English, city)[0];
+        }
+        Assert.Contains("high prices", Says(70), StringComparison.Ordinal);
+        Assert.Contains("a little greedy", Says(69), StringComparison.Ordinal);
+        Assert.Contains("a little proud", Says(31), StringComparison.Ordinal);
+        Assert.Contains("pay their own workers well", Says(30), StringComparison.Ordinal);
         var person = town.World.All<Journey>().Select(item => item.Entity.Id).DefaultIfEmpty(town.World.Create().Id).First();
         var trees = town.World.Create();
         town.World.Set(trees, new Grievance(city, 0, GrievanceCause.Trees, Zone.West, 0, SmallTown.At(70, 60), 20, Talks.None, 0));

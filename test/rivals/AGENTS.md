@@ -33,6 +33,7 @@ A rival must be interesting to live beside, not only strong. It uses the orders 
 6. **Look at one game in pictures.** Run `bun run rivals watch <land> mayor-5-hard --save=captures/<file>.terra`. It prints a `capture` command for each place. On a cloud machine, begin it with `xvfb-run -s "-screen 0 1920x1080x24"`. A message that the scene is too heavy does not matter here: the picture is there. Open both. Does it look like a city that people planned?
 7. **Decide.**
    - **Keep it** only when both step 4 and step 5 say "better by more than chance", and the table and the pictures are not worse.
+   - **One exception:** the change makes the town better for the eyes of the player, such as houses in the place of huts. Then equal points are enough, when the table of the towns shows the gain and no row of it is worse.
    - **Else take the row and its code out.** Write in your notes what you tried and what came out.
 8. **Go to step 1,** with the new version as the one to beat. Stop after two ideas in a row that bring nothing.
 

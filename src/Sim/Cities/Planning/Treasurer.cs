@@ -21,9 +21,6 @@ namespace Terra.Sim.Cities.Planning;
 /// <param name="buildings">The buildings of the city.</param>
 internal sealed class Treasurer(World world, int city, Mayor mayor, int every, Character character, IReadOnlyList<(Entity Entity, Building Building)> buildings)
 {
-    /// <summary>From this strength on, a trait shows in the money. From 0 to 100.</summary>
-    private const int Clear = 40;
-
     /// <summary>The pay of a proud city, in percent of the usual one.</summary>
     private const int ProudPay = 120;
 
@@ -36,6 +33,7 @@ internal sealed class Treasurer(World world, int city, Mayor mayor, int every, C
     /// <summary>A greedy city wants so much of the stone and of the wood in its yard, in percent of the room.</summary>
     private const int FullYard = 70;
 
+    // Logs and stones lie in the open, so everybody who comes by sees the heaps. Bricks and tiles cost work, and houses need them more.
     private static readonly Good[] Heaps = [Good.Wood, Good.Stone];
 
     private static readonly Budget Dear = new(Food: 2, Comfort: 2, Tax: 2);
@@ -47,7 +45,7 @@ internal sealed class Treasurer(World world, int city, Mayor mayor, int every, C
         {
             return;
         }
-        if (IsClear(Trait.Greedy))
+        if (character.IsClear(Trait.Greedy))
         {
             FillTheYard();
         }
@@ -64,13 +62,11 @@ internal sealed class Treasurer(World world, int city, Mayor mayor, int every, C
         Pay(pay);
     }
 
-    private bool IsClear(Trait trait) => character.Strength(trait) >= Clear;
-
     // What the city likes comes first, and then each step brings more coins to the chest.
     private (Budget Budget, int Pay) Choice()
     {
-        var likes = IsClear(Trait.Greedy) && Mood.Average(world, city) >= LowMood ? Dear : Budget.Normal;
-        var pay = IsClear(Trait.Proud) ? ProudPay : PayPart.Usual;
+        var likes = character.IsClear(Trait.Greedy) && Mood.Average(world, city) >= LowMood ? Dear : Budget.Normal;
+        var pay = character.IsClear(Trait.Proud) ? ProudPay : PayPart.Usual;
         (Budget Budget, int Pay)[] steps =
         [
             (likes, pay),
