@@ -224,7 +224,7 @@ export const showcase: readonly Item[] = [
       "key Tab",
       "key W",
       "view ground:256,152 100 20 46",
-      "move ground:256,152",
+      "move ground:256,166",
       "wait 3",
     ],
     width: 1400,
