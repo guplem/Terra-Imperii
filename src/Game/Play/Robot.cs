@@ -266,7 +266,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
         {
             return onRow;
         }
-        if (text.Split('.')[0] is "menu" or "together" or "saves" or "keys" or "language" or "letters" or "sounds" or "quality" or "screen" or "limit" or "setup" or "trip" or "credits")
+        if (text.Split('.')[0] is "menu" or "together" or "saves" or "keys" or "language" or "letters" or "sounds" or "quality" or "screen" or "limit" or "setup" or "trip" or "credits" or "tutorial")
         {
             return MenuButton(text);
         }

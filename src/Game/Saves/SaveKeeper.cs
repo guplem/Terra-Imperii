@@ -45,9 +45,7 @@ internal sealed partial class SaveKeeper(PlayState play, Start start, Rewards re
 
     public override void _Ready()
     {
-        play.Hints.State = start.Header.Hints;
-        play.HasGoals = !start.Header.Hints.EndsWith('-');
-        play.Wishes = new(start.Header.Wish);
+        play.ReadWishes(start.Header.Wish);
         play.Pins = new(start.Header.Pins);
         play.NoticeRows = new(start.Header.Notices);
         play.Menu.Saved = start.Header.MenuStage;
@@ -157,7 +155,7 @@ internal sealed partial class SaveKeeper(PlayState play, Start start, Rewards re
 
     // After an error the city may be broken, so it must not replace a good save. A paused city can have new orders,
     // and the player can see a win there.
-    private bool IsSafe => !_isByItself || play.Problem is not null || (_saver.IsSafe(play.Clock.Whole) && Saved == (rewards.Wins, play.Wishes.State, play.Pins.State, play.Menu.Saved, play.NoticeRows.Marks));
+    private bool IsSafe => !_isByItself || play.Problem is not null || (_saver.IsSafe(play.Clock.Whole) && Saved == (rewards.Wins, play.WishMark, play.Pins.State, play.Menu.Saved, play.NoticeRows.Marks));
 
     private void SaveByItself()
     {
@@ -198,9 +196,8 @@ internal sealed partial class SaveKeeper(PlayState play, Start start, Rewards re
         Played = (long)_played,
         People = play.World.Ours<Citizen>().Count,
         View = play.Camera.View.ToString(),
-        Hints = play.Hints.State + (play.HasGoals ? "" : "-"),
         Wins = rewards.Wins,
-        Wish = play.Wishes.State,
+        Wish = play.WishMark,
         Pins = play.Pins.State,
         Notices = play.NoticeRows.Marks,
         MenuStage = play.Menu.Saved,

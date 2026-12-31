@@ -2,7 +2,7 @@
 # The homes miss logs for the winter, and the player sent everybody to the store. The first button raises the priority of the
 # woodcutters. Then the next one shows their place, and a click on a free place there sends somebody.
 wait 1
-# This closes the goals, because the goal of the wood says the same in summer.
+# This puts the lessons away.
 read-notices None 0.1
 expect importance:ChoppingPlace:Normal
 until notice:LittleFuel 30

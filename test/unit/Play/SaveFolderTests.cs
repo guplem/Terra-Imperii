@@ -266,15 +266,4 @@ public sealed class SaveFolderTests : IDisposable
     [InlineData(754, "12 min")]
     [InlineData(7_500, "2 h 5 min")]
     public void The_playing_time_is_short(long seconds, string words) => Assert.Equal(words, SaveWords.Played(seconds));
-
-    [Fact]
-    public void The_hints_of_a_loaded_game_do_not_begin_again()
-    {
-        var hints = new Hints();
-        hints.CameraMoved();
-        var loaded = new Hints { State = hints.State };
-        Assert.Equal(1, loaded.Current);
-        loaded.State = "";
-        Assert.Equal(1, loaded.Current);
-    }
 }

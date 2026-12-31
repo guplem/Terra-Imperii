@@ -7,7 +7,7 @@ hold S 0.4
 hold A 0.4
 key H
 wait 1.5
-expect hint:1
+expect lesson:Choose
 key B
 key Tab
 key Tab
@@ -87,4 +87,3 @@ key Esc
 expect selected:0
 speed 20
 until ready:ChoppingPlace 60
-until hint:-1 120

@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Text;
 using System.Text.RegularExpressions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
@@ -221,13 +222,23 @@ public sealed partial class SaveTests
         Assert.Equal(kept, CleanName.Of(written, SaveHeader.LongestName));
     }
 
+    [Fact]
+    public void A_header_with_a_field_that_is_gone_still_opens()
+    {
+        var file = SaveFile.Pack(Header with { Format = 1, City = 7 }, [], []);
+        var length = BitConverter.ToInt32(file, 8);
+        var old = Encoding.UTF8.GetBytes("{\"Hints\":\"1111-\"," + Encoding.UTF8.GetString(file, 12, length)[1..]);
+        var (header, _) = SaveFile.ReadHeader(new MemoryStream([.. file[..8], .. BitConverter.GetBytes(old.Length), .. old, .. file[(12 + length)..]]));
+        Assert.Equal(7, header.City);
+    }
+
     // The computer clock and the numbers of a header come from outside. None of them may stop the start menu.
     [Theory]
     [InlineData(long.MaxValue, -5)]
     [InlineData(long.MinValue, int.MaxValue)]
     public void A_strange_header_still_gives_numbers_that_the_menu_can_show(long number, int small)
     {
-        var strange = Header with { SavedAt = number, Played = number, Number = number, People = small, Speed = small, Version = null!, View = null!, Hints = null! };
+        var strange = Header with { SavedAt = number, Played = number, Number = number, People = small, Speed = small, Version = null!, View = null! };
         var (header, _) = SaveFile.ReadHeader(new MemoryStream(SaveFile.Pack(strange with { Format = 1 }, [], [])));
         Assert.InRange(header.SavedAt, 0, SaveHeader.Latest);
         Assert.InRange(DateTimeOffset.FromUnixTimeSeconds(header.SavedAt).Year, 1970, 6000);
@@ -235,7 +246,7 @@ public sealed partial class SaveTests
         Assert.InRange(header.Number, 0, SaveHeader.Latest);
         Assert.InRange(header.People, 0, int.MaxValue);
         Assert.InRange(header.Speed, 0, 4);
-        Assert.Equal(("", "", ""), (header.Version, header.View, header.Hints));
+        Assert.Equal(("", ""), (header.Version, header.View));
         Assert.Throws<SaveException>(() => SaveFile.ReadHeader(new MemoryStream(SaveFile.Pack(strange, [], []))));
         Assert.Throws<SaveException>(() => SaveFile.ReadHeader(new MemoryStream(SaveFile.Pack(null!, [], []))));
     }

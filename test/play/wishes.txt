@@ -1,6 +1,6 @@
-# options: --scene=town --play-for=500 --size=1280x720 --quality=low --time=11
-# After the goals, the plate offers wishes. The player follows one, looks at its place, and closes and opens the plate.
-click part:HintSkip
+# options: --scene=town --play-for=1850 --size=1280x720 --quality=low --time=11
+# After the first half hour, the plate offers wishes. The player follows one, looks at its place, and closes and opens the plate.
+lessons known
 until wishes:2 60
 expect wish:0
 click part:Wish0
@@ -8,7 +8,8 @@ expect wish:1
 click part:WishShow
 wait 1.5
 expect mode:Placing
-expect stage:1
+# The menu shows the stage of this building. The first wish of this town is one of the village.
+expect stage:0
 key Esc
 click part:WishOthers
 expect wish:0

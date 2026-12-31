@@ -241,7 +241,7 @@ public sealed class KnowledgeWordTests
     public void No_text_about_knowledge_speaks_of_forgetting(string language, string words)
     {
         var texts = Texts.Load(language);
-        string[] topics = ["knowledge.", "way.", "piece.", "gain.", "state.school", "brief.school", "brief.knowledge", "about.School", "goal.School", "notice.Learned", "practice.", "lesson.", "counted.", "idle.", "deal.help.Knowledge"];
+        string[] topics = ["knowledge.", "way.", "piece.", "gain.", "state.school", "brief.school", "brief.knowledge", "about.School", "tutorial.School", "notice.Learned", "practice.", "lesson.", "counted.", "idle.", "deal.help.Knowledge"];
         var about = texts.Keys.Where(key => topics.Any(topic => key.StartsWith(topic, StringComparison.Ordinal))).ToArray();
         Assert.True(about.Length > 80, $"{about.Length}");
         Assert.All(about, key => Assert.DoesNotMatch($"(?i){words}", texts[key]));

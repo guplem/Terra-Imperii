@@ -387,7 +387,7 @@ Three rules keep the systems few:
 - **Same work, other way:** the same type, and its entry changes the shared row. This people grinds and cooks in the market: `{ BuildingType.Market, shared => shared with { Jobs = 1, Recipes = [...] } }`.
 - **New work:** a new type with a new `Role`, or a new good. The others do not have it, and their files do not change.
 
-`PeopleKind.FoodChain` finds the roles from the field to the meal in the recipes. The mayor, the goals, the notices and the achievements ask it, and never for a mill or a bakery. `PeopleTests` says what each people needs: a building for each of these roles: home, store, wood, stone, farm, water and road. `test/unit/Sim/Civilizations/MaizePeople.cs` is a whole example.
+`PeopleKind.FoodChain` finds the roles from the field to the meal in the recipes. The mayor, the notices and the achievements ask it, and never for a mill or a bakery. `PeopleTests` says what each people needs: a building for each of these roles: home, store, wood, stone, farm, water and road. `test/unit/Sim/Civilizations/MaizePeople.cs` is a whole example.
 
 What the parts do:
 
@@ -405,7 +405,7 @@ What the parts do:
 **Each building has a role, a stage and its materials.** They are columns of its row:
 
 - **`Role`** says what it is for the city, such as `Home`, `Store` or `Farm`. The rules, the texts and the planner of the computer cities ask for the role: `building.Role`, `people.All(role)` and `people.First(role)`. So a role can have many buildings, and a second farm is only a row. `RoleTests` refuses a rule that names one building.
-- **`Stage`** is the step of its material, from 1 to 5. In Rome: straw and mud, timber and clay, brick, cut stone and iron, the rich city. It opens nothing. It only puts the simplest building of a role first. The first village and the goals use the simplest one, and a computer city takes the best one that it can pay.
+- **`Stage`** is the step of its material, from 1 to 5. In Rome: straw and mud, timber and clay, brick, cut stone and iron, the rich city. It opens nothing. It only puts the simplest building of a role first. The first village uses the simplest one, and a computer city takes the best one that it can pay.
 - **The stage of the city** is another thing, and no column: village, town and city in the table `PeopleKind.Stages` of each people (`Sim/Civilizations/CityStage`). `StageRules.Of` says with which one a building comes in a city on its land. `StageRules.IsOpen` says if the city reached it. `StageSystem` counts the people and writes `StageReached` at the entity of the city, and a stage never closes. A world with no such component has all stages open, as most small worlds of the tests. `KnowledgeRules.Check` asks for the stage before the knowledge and answers `LaterStage`, so each order, plan, goal and wish has the rule. `Sleepers` says which pieces of knowledge are hidden until then. `StageFeast` is the evening of the step. Its fire closes one cell in `CostMap`, and `StageFires` in `Game/Moments` draws it.
 - **`Cost`** has the materials. The people must make each good of it, or `PeopleTests` fails.
 - A home has `Home` with its beds and its comfort. A temple and a market have `Reach`, in metres. A farm has `MostPlots`. A store has `ShelfLimit`, and `BuildersShelfLimit` for the goods of the builders.
@@ -454,9 +454,17 @@ A piece that is not in the book of a people comes to it only from a deal. Then i
 
 **A learned building** is a `Design`: a type and the people whose building it is. Ask `BuildingWords.Name` for its name and `Culture.Plan` for the building. The city keeps its own building of the same type, and the learned one has a cell in the last row of its type. An order has the people in `Builders`. The own people and null mean the same: the own way.
 
+## Add a lesson
+
+`Play/Tutorial` teaches one action at a time. `LessonRows` is the table, `Tutor` chooses the lesson of this moment, and `LessonMemory` keeps what the player knows on the computer and not in the save.
+
+1. `Play/Tutorial/LessonRows.cs`: a row with its moment (`Begins`, or `Place` for a building) and what ends it (`Order`, or `Done` for the screen). The plate has no case of its own for a lesson. A new kind of moment is a new field of `LessonMoment`.
+2. `Play/Words/en.json` and `es.json`: `tutorial.<name>.title` and `tutorial.<name>`. Do what the words say in the game, because a lesson must be true.
+3. `TutorTests`: it begins, it ends, and it does not come when the player did it before. `test/play/lessons.txt` does it with real clicks.
+
 ## Add a wish of the people
 
-`Play/Wishes` finds what comes after the goals. A goal that the city must learn first waits, so the wishes also come then. A wish changes nothing in the world, so it is not a rule, and the save keeps only its key in the header.
+`Play/Wishes` finds what the people wish for. `WishList.IsTime` says when they may ask. A wish changes nothing in the world, so it is not a rule, and the save keeps only its key in the header.
 
 1. `Play/Wishes/PeopleWishes.cs`: a row in `Kinds` (the role, the reason of the mood that it gives, and how many homes must ask), its line in `Has` and in `Helps`. The search asks `Placement.Check`, so a people never wishes for a building that it does not know.
 2. `Play/Words/en.json` and `es.json`: `wish.<building>`, `.words` and `.thanks`. `PeopleWishTests` names a missing one.

@@ -2,6 +2,7 @@ using Terra.Sim.Civilizations;
 using System.Text.RegularExpressions;
 using Terra.Play.Build;
 using Terra.Play.Selections;
+using Terra.Play.Tutorial;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
@@ -78,7 +79,7 @@ public sealed partial class WordTests
             .Concat(Enum.GetValues<Talks>().Select(talks => $"talks.{talks}"))
             .Concat(Enum.GetValues<Zone>().Select(zone => $"zone.{zone}"))
             .Concat(CityWords.Seasons.Select(season => $"season.{season}"))
-            .Concat(Hints.Steps.Select(step => $"hint.{step}"));
+            .Concat(LessonRows.All.SelectMany(row => (row.Forms.Count == 0 ? [""] : row.Forms.Select(form => $".{form}")).Prepend(".title").Select(end => $"tutorial.{row.Name}{end}")));
         Assert.Equal([], keys.Where(key => !English.Has(key)));
     }
 

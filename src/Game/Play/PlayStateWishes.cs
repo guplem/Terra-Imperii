@@ -5,11 +5,28 @@ using Terra.Sim.Core;
 
 namespace Terra.Game.Play;
 
-/// <summary>What the player does with the wishes that come after the goals.</summary>
+/// <summary>What the player does with the wishes that come after the first half hour.</summary>
 internal sealed partial class PlayState
 {
     /// <summary>The wishes of this city. A save gives the one that the player followed.</summary>
     public WishList Wishes { get; set; } = new();
+
+    /// <summary>The plate of the wishes is open. A closed one leaves a small button.</summary>
+    public bool HasWishes { get; private set; } = true;
+
+    /// <summary>The wish for the save. A mark before it says that the plate is closed.</summary>
+    public string WishMark => (HasWishes ? "" : ClosedMark) + Wishes.State;
+
+    private const string ClosedMark = "-";
+
+    public void ShowWishes(bool areThere) => HasWishes = areThere;
+
+    /// <summary>Takes what <see cref="WishMark"/> wrote.</summary>
+    public void ReadWishes(string mark)
+    {
+        HasWishes = !mark.StartsWith(ClosedMark, StringComparison.Ordinal);
+        Wishes = new(HasWishes ? mark : mark[ClosedMark.Length..]);
+    }
 
     /// <summary>A good place for the building at the pointer, or null. The player can choose another one.</summary>
     public Building? Suggested { get; private set; }

@@ -345,19 +345,15 @@ public sealed class GrowthWordTests
         var town = new SmallTown();
         // The well of Egypt is only of stone, so the sentences speak of one good.
         Culture.Settle(town.World, Civilization.Egypt);
-        var step = Enumerable.Range(0, Goals.Steps(town.World).Count).Single(i => Goals.Steps(town.World)[i].Name == "Well");
         var store = town.Building(BuildingType.Store, 28, 28, 0, (Good.Stone, 60));
         var site = Site(40);
         var need = BuildingKinds.Of(BuildingType.Well, Civilization.Egypt).Cost[Good.Stone];
         Assert.Equal($"You have all of it: {need} stones. The people of the site will bring it", BuildingWords.State(town.World, English, site.Id));
-        Assert.Equal($"Well: you have the {need} stones. Only the walk to the site is missing", Goals.Words(town.World, English, step));
         var carrier = town.Person(30, 34);
         town.World.Set(carrier, new Errand(ErrandKind.Haul, site.Id, store.Id, Good.Stone, 2));
         Assert.Equal("On the way: 2 stones. The rest lies ready", BuildingWords.State(town.World, English, site.Id));
-        Assert.Equal("Well: 2 stones on the way. The rest lies ready", Goals.Words(town.World, English, step));
         town.World.Set(town.Person(31, 34), new Errand(ErrandKind.Haul, site.Id, store.Id, Good.Stone, need));
         Assert.Equal($"On the way: {need} stones", BuildingWords.State(town.World, English, site.Id));
-        Assert.Equal($"Well: {need} stones on the way", Goals.Words(town.World, English, step));
 
         // The last two stones are in the hands of the carrier, and two sites cannot have the same ones.
         town.World.Set(store, new Stock(Amounts.Of((Good.Stone, need - 2))));

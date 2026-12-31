@@ -4,7 +4,7 @@ using Terra.Sim.Core;
 namespace Terra.Play.Wishes;
 
 /// <summary>
-/// The wishes that the plate offers after the goals, and the one that the player follows. An offer stays until it is done
+/// The wishes that the plate offers, and the one that the player follows. An offer stays until it is done
 /// or not true any more, so the plate never changes under the mouse without a reason.
 /// </summary>
 /// <param name="kept">The state of the wish that the player followed in the save, or an empty text.</param>
@@ -14,6 +14,9 @@ public sealed class WishList(string kept = "", Func<World, Task<IReadOnlyList<Pe
     public const int Most = 2;
     private const int Interval = World.TicksPerSecond;
     private const int SearchInterval = 20 * World.TicksPerSecond;
+
+    /// <summary>The first half hour belongs to the lessons.</summary>
+    private const int FirstTime = 30 * 60 * World.TicksPerSecond;
 
     private readonly Func<World, Task<IReadOnlyList<PeopleWish>>> _look = search ?? LookBeside;
     private readonly List<PeopleWish> _people = [];
@@ -27,6 +30,12 @@ public sealed class WishList(string kept = "", Func<World, Task<IReadOnlyList<Pe
     private BuildingType[] _blocked = [];
     private long _lookedAt = long.MinValue / 2;
     private long _searchedAt = long.MinValue / 2;
+
+    /// <summary>
+    /// The people wish for nothing in the first half hour, and for nothing in the second half of the first autumn: each log is for
+    /// the winter then.
+    /// </summary>
+    public static bool IsTime(World world) => world.Now >= FirstTime && world.Now is not (>= 5 * Calendar.TicksPerDay / 2 and < 3 * Calendar.TicksPerDay);
 
     /// <summary>Up to two wishes. What the people would buy comes first.</summary>
     public IReadOnlyList<Wish> Offers => [.. All.Take(Most)];

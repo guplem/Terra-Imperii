@@ -8,7 +8,7 @@ using Terra.Sim.Homes;
 namespace Terra.Game.Interface;
 
 /// <summary>
-/// What comes after the goals: up to two wishes, the one that the player follows, or the thanks of the people. It makes
+/// Up to two wishes, the one that the player follows, or the thanks of the people. It makes
 /// its parts again only for another wish, so a bar that grows does not blink.
 /// </summary>
 internal sealed partial class WishPlate : MarblePlate
@@ -54,7 +54,7 @@ internal sealed partial class WishPlate : MarblePlate
         return _play.Wishes.IsReady && HasWords;
     }
 
-    /// <summary>Looks at the world again. It is the time of the wishes when the hints and the goals are over.</summary>
+    /// <summary>Looks at the world again. It is the time of the wishes when no lesson is there.</summary>
     /// <param name="isTime">The plate has something to say.</param>
     /// <param name="hasRoom">No page takes the left side of the screen.</param>
     public void Refresh(bool isTime, bool hasRoom)
@@ -173,7 +173,7 @@ internal sealed partial class WishPlate : MarblePlate
     {
         var name = Style.Text(Texts[title], Style.Name, Style.TerracottaDark, true);
         name.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        var close = new SlotButton(24, "", () => _play.HasGoals = false, sign: Sign.Close) { IsBare = true, Name = "WishClose", Tip = () => new(Texts["wish.close"]) };
+        var close = new SlotButton(24, "", () => _play.ShowWishes(false), sign: Sign.Close) { IsBare = true, Name = "WishClose", Tip = () => new(Texts["wish.close"]) };
         return Style.Row(8, new Glyph(Sign.Wish, 18, Style.Terracotta) { SizeFlagsVertical = SizeFlags.ShrinkCenter }, TipLayer.For(name, () => new(Texts["wish.title"], Texts["wish.title.help"])), close);
     }
 

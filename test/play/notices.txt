@@ -1,6 +1,6 @@
 # The marks of the rows. A removed row is pale until the pointer goes, and a second click does nothing.
 # options: --scene=town --play-for=500 --size=1280x720 --quality=low --time=11
-click part:HintSkip
+lessons known
 wait 2
 until notice:FamilyCame:2 20
 # The pause keeps the rows.

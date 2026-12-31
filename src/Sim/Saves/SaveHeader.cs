@@ -41,15 +41,13 @@ public sealed record SaveHeader
     /// <summary>The civilization of the player, such as "Rome", or empty.</summary>
     public string Civilization { get; init; } = "";
 
-    /// <summary>Where the camera was, and the hints that are done. The rules do not know them.</summary>
+    /// <summary>Where the camera was. The rules do not know it.</summary>
     public string View { get; init; } = "";
-
-    public string Hints { get; init; } = "";
 
     /// <summary>The branches with a win that the player saw. A win that waits shows itself after the load.</summary>
     public string Wins { get; init; } = "";
 
-    /// <summary>The wish that the player follows, or an empty text. <c>Play/Wishes</c> knows its form.</summary>
+    /// <summary>The wish that the player follows, or an empty text. A "-" before it says that the plate of the wishes is closed.</summary>
     public string Wish { get; init; } = "";
 
     /// <summary>The goods that the player keeps in the top bar, such as "Bread,Wool".</summary>
@@ -88,7 +86,6 @@ public sealed record SaveHeader
         Land = Land ?? "",
         Civilization = Civilization ?? "",
         View = View ?? "",
-        Hints = Hints ?? "",
         Wins = Wins ?? "",
         Wish = Wish ?? "",
         Pins = Pins ?? "",

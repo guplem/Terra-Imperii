@@ -40,9 +40,8 @@ export const neighbors: readonly Item[] = [
       "speed 40",
       "until coming:30 200",
       "speed 1",
-      "click part:HintSkip",
+      "lessons known",
       "wait 1",
-      "click part:WishClose",
       "move 800,740",
       "picture off",
       "until messenger:Greet 120",
@@ -74,7 +73,6 @@ export const neighbors: readonly Item[] = [
     ],
     steps: [
       ...quiet,
-      "click part:GoalClose",
       "speed 40",
       "until messenger:Greet 90",
       "speed 1",
@@ -165,7 +163,6 @@ export const neighbors: readonly Item[] = [
     steps: [
       "until players:2 240",
       ...quiet,
-      "click part:WishClose",
       // The names of the players show the address of this computer when the mouse lies on them.
       // The middle of the view is a street, so no ring lies around a house.
       "move 640,360",

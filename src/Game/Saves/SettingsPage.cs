@@ -31,7 +31,8 @@ internal abstract partial class MenuLayer
             Topic("menu.picture", ShowPicture),
             Topic("menu.sounds", ShowSound),
             Topic("menu.keys", () => ShowKeys()),
-            Topic("menu.letters", ShowLetters));
+            Topic("menu.letters", ShowLetters),
+            Topic("tutorial.list", () => ShowLessons()));
         topics.CustomMinimumSize = new(TopicsWidth, 0);
         var high = Mathf.Min(PageRoom.Y - TitleHeight - FooterHeight, HighestSettings);
         var choices = new ScrollPart(Style.Column(Style.Apart, parts)) { CustomMinimumSize = new(SettingsWidth, high) };

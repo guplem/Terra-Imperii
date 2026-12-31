@@ -83,7 +83,7 @@ internal static class Together
     }
 
     /// <summary>The city of the host, for a new scene. A bad one throws a <see cref="SaveException"/>.</summary>
-    /// <param name="seen">What this player had before a repair: the camera, the hints and the wins.</param>
+    /// <param name="seen">What this player had before a repair: the camera and the wins.</param>
     public static Start Open(Guest guest, byte[] city, SaveHeader? seen = null)
     {
         var world = SaveFile.Read(city, []);
