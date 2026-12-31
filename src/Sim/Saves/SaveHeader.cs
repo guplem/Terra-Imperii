@@ -47,7 +47,7 @@ public sealed record SaveHeader
     /// <summary>The branches with a win that the player saw. A win that waits shows itself after the load.</summary>
     public string Wins { get; init; } = "";
 
-    /// <summary>The wish that the player follows, or an empty text. A "-" before it says that the plate of the wishes is closed.</summary>
+    /// <summary>When each wish of the people was told, and the whole wish until its thanks. An older save has only the wish that the player followed.</summary>
     public string Wish { get; init; } = "";
 
     /// <summary>The goods that the player keeps in the top bar, such as "Bread,Wool".</summary>

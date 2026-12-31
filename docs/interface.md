@@ -20,7 +20,7 @@ Each part has one meaning, one place, one color rule and one sign. Use these par
 10. **Tip and "more".** _The details._ A tip has a fixed order: name and key, one sentence, counts, reasons. A building of the menu has a card, see below. It never covers the panel of the selection. The arrow at the top right of a panel opens the rest.
 11. **Number** (`NumberSlider`). _Exactly so much._ It is for a number that the player chooses freely, such as a pay: the name at the left, then a slider, and at the right a field to write the number. It goes from 0 up to a highest number, which the tip says. The change counts when the player lets go or leaves the field. Never use steps for such a number, and never use this part for a choice between a few things.
 
-**A notice, a wish and a row of a list are not new parts.** A notice is a tile with a now line. A wish is a tile with a meter.
+**A notice, a wish and a row of a list are not new parts.** A notice is a tile with a now line. A wish is a notice about the person who asks.
 
 **The next step** stands above the commands when the selected thing has a notice with a way out. It is one button with a picture and two or three words, such as "Build a hut" or "See the deal". So a click on a notice always does the same, and the player finds the way out in the panel. `NextSteps` in `src/Play/Words` chooses it. A step can also select what helps, such as a site or ripe plants, or raise the priority of a work. Its tip and the notice say the same.
 
@@ -134,7 +134,7 @@ Each deal with a neighbor has the same window (`DealPage.cs`): a new offer of ou
 ## The words
 
 - **A sentence may be only** a first lesson, the sentence of a tip, a question of a messenger, the story of a life, the purpose on the card of a building, or the result at the pointer.
-- **A word must stay for** the name of a thing, the now line, the verb of a command, and the name of a wish. A beginner cannot guess these from a sign.
+- **A word must stay for** the name of a thing, the now line and the verb of a command. A beginner cannot guess these from a sign.
 - **A sign with a number says** goods, limits, time, people, beds, distance, price and change.
 - **Only a tip says** the kin, the weight, the skill, why somebody does a step, and the parts of a work.
 - **Leave out what says nothing,** such as "Nothing", "No reasons yet" or "the same as yesterday". Leave out what a sign beside it already says.

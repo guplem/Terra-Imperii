@@ -22,7 +22,7 @@ using Notice = Terra.Play.Words.Notice;
 
 namespace Terra.Game.Interface;
 
-/// <summary>The lesson of this moment or the wishes on the left, and the notices on the right.</summary>
+/// <summary>The lesson of this moment on the left, and the notices on the right.</summary>
 internal sealed partial class SideNotes : Control
 {
     private const float LessonWidth = 270;
@@ -43,9 +43,6 @@ internal sealed partial class SideNotes : Control
     private readonly PlayState _play;
     private readonly IconStudio _studio;
     private readonly MarblePlate _lesson = new(12);
-    private readonly WishPlate _wishes;
-    private readonly SlotButton _open;
-    private readonly Fade _openFade;
     private readonly NoticeStack _notices;
     private readonly WordStrip _said = new(17, true);
     private string _shownLesson = "";
@@ -59,20 +56,9 @@ internal sealed partial class SideNotes : Control
         _play = play;
         _notices = new(play.Texts, play.Help, PictureOf, notice => play.NoticeRows.Dismiss(notice), notice => play.NoticeRows.TogglePin(notice));
         _studio = studio;
-        _wishes = new(play, studio);
-        _open = new(30, "", () => play.ShowWishes(true), sign: Sign.Wish)
-        {
-            Name = "WishOpen",
-            IsAlone = true,
-            Visible = false,
-            Tip = () => new(Texts["wish.open"], Texts["wish.open.help"]),
-        };
-        _openFade = new(_open);
         Style.Quiet(this);
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(_lesson);
-        AddChild(_wishes);
-        AddChild(_open);
         AddChild(_notices);
         _lesson.Visible = false;
         AddChild(_said);
@@ -106,15 +92,10 @@ internal sealed partial class SideNotes : Control
         ShowLesson(seconds);
         ShowNotices(pageEnd, played);
         _notices.IsOpen = _play.Mode != Mode.Leading;
-        _lesson.Position = _wishes.Position = _open.Position = new(Side, Top);
-        // The pages of the neighbor and of the city take the left side.
-        var hasRoom = _play.Mode != Mode.Leading && !_play.IsPageOpen;
-        _lesson.IsOpen = !_play.IsPageOpen && _play.Tutor.Current is not null;
-        var isWishTime = _play.Tutor.Current is null && WishList.IsTime(_play.World);
-        _wishes.Refresh(isWishTime && _play.HasWishes, hasRoom);
+        _lesson.Position = new(Side, Top);
 
-        // A closed plate leaves a small button, so the choice is not for ever. With no wish, a click would show nothing.
-        _openFade.IsOpen = hasRoom && !_play.HasWishes && isWishTime && _wishes.HasNews();
+        // The pages of the neighbor and of the city take the left side.
+        _lesson.IsOpen = !_play.IsPageOpen && _play.Tutor.Current is not null;
         if (!_play.Clock.IsPaused)
         {
             _hasPauseLesson = _isPauseLesson = false;
@@ -206,7 +187,12 @@ internal sealed partial class SideNotes : Control
 
     private void ShowNotices(float pageEnd, double played)
     {
-        var all = _play.NoticeRows.Update(_play.World, Texts, played);
+        if (_play.Wishes.Update(_play.World, canThank: !_play.IsMenuOpen, _play.NoticeRows.IsPinned) is { } granted && Arguments.HasPanels)
+        {
+            // A film with no panels shows only the world, so nothing could explain the feast.
+            _play.Grant(granted);
+        }
+        var all = _play.NoticeRows.Update(_play.World, Texts, played, _play.Wishes.Notices(_play.World, Texts));
         _play.Notices = _play.NoticeRows.All;
         _notices.Show(all, new(Size.X - Side - Around - pageEnd, Size.Y - Top - CornerHigh));
         var (left, pointing) = (Size.X - _notices.Size.X - Side, _play.Pointing);
@@ -225,7 +211,7 @@ internal sealed partial class SideNotes : Control
         {
             return TopBar.Picture(_studio.Of(new Design(Culture.PeopleOf(world).First(Role.Home))), PictureSize);
         }
-        if (notice.Key is "notice.Birth" or StoryNews.Key && world.TryGet<Citizen>(thing, out var citizen))
+        if (notice.Key is "notice.Birth" or StoryNews.Key or WishList.Key && world.TryGet<Citizen>(thing, out var citizen))
         {
             return Style.Quiet(new Tile(_studio.Of(notice.Target, Looks.Of(world, notice.Target, citizen.Sex == Sex.Male, Body.Age(citizen, world.Now), Looks.IsWarm(world, notice.Target))), side: FaceSize));
         }
@@ -242,6 +228,7 @@ internal sealed partial class SideNotes : Control
         { Severity: not Severity.Info } => Sign.None,
         { Piece: not Piece.None } => Sign.Knowledge,
         { Key: "notice.Wedding" } => Sign.Remember,
+        { Key: WishList.ThanksKey } => Sign.Wish,
         { Key: "notice.NewStage" } => Sign.Build,
         { Key: "notice.traveller" } => Sign.Person,
         _ => Sign.None,
@@ -250,7 +237,7 @@ internal sealed partial class SideNotes : Control
     // In the middle when no plate is there. Else beside the page, or below the notices when a page leaves no room there.
     private void PlaceWords()
     {
-        var left = Mathf.Max(_pageEnd, _lesson.IsOpen || _wishes.IsOpen ? Side + (_wishes.IsOpen ? _wishes : _lesson).Size.X : 0) + Around;
+        var left = Mathf.Max(_pageEnd, _lesson.IsOpen ? Side + _lesson.Size.X : 0) + Around;
         var end = Size.X - Around;
         _said.FitIn(end - left);
         var beside = WordPlace.Beside(Size.X, _said.Size.X, left, _notices.IsOpen && _notices.Size.Y > 0 ? _notices.Position.X - Around : end);

@@ -11,6 +11,7 @@ using Terra.Sim.Knowledge;
 using Terra.Sim.Moods;
 using Terra.Sim.Terrain;
 using Terra.Sim.Tests;
+using Terra.Sim.Tests.Living;
 using Xunit;
 
 namespace Terra.Play.Tests.Wishes;
@@ -27,22 +28,17 @@ public sealed class PeopleWishTests
         Assert.Equal(Refusal.None, Placement.Check(town.World, wish.Place, Ownership.FirstCity));
         Assert.DoesNotContain(MoodCause.WaterNear, Mood.Of(town.World, new(wish.Asker)).Reasons.Items.Select(reason => reason.Cause));
         Assert.Contains(PersonWords.Name(town.World, English, wish.Asker), WishWords.Words(town.World, English, wish), StringComparison.Ordinal);
-        Assert.Equal(("Water near home", "0/2"), (WishWords.Title(English, wish), wish.Way(town.World).Text));
+        Assert.EndsWith("want water near home", WishWords.Line(town.World, English, wish), StringComparison.Ordinal);
 
         // The rules agree: with the well at this place, each of these homes has water near.
         var site = town.Site(wish.Build, wish.Place.Column, wish.Place.Row);
         town.World.Set(site, wish.Place);
         wish = wish.Judge(town.World).Look(town.World);
         Assert.True(wish.IsPossible(town.World));
-        Assert.Contains("the site waits for", WishWords.Words(town.World, English, wish), StringComparison.Ordinal);
-        Assert.Equal(0, wish.Share(town.World));
-        town.World.Set(site, new Stock(wish.Place.Kind.Cost));
-        Assert.Equal(0.45f, wish.Share(town.World), 2);
         town.World.Remove<Site>(site);
         Describe(town);
         Assert.All(wish.Homes, home => Assert.True(town.World.Get<Household>(new(home)).WaterMetres <= MoodSystem.NearWater));
         Assert.True(wish.IsDone(town.World));
-        Assert.Equal(1, wish.Share(town.World));
         Assert.DoesNotContain(PeopleWishes.Find(town.World), item => item.Build == BuildingType.DugWell);
     }
 
@@ -316,18 +312,19 @@ public sealed class PeopleWishTests
         {
             foreach (var wish in PeopleWishes.Find(town.World))
             {
-                foreach (var words in (string[])[WishWords.Title(texts, wish), WishWords.Words(town.World, texts, wish), WishWords.Thanks(town.World, texts, wish)])
+                foreach (var words in (string[])[WishWords.Line(town.World, texts, wish), texts[$"step.{wish.Build}"], WishWords.Words(town.World, texts, wish), WishWords.Thanks(town.World, texts, wish)])
                 {
-                    Assert.DoesNotMatch(@"wish\.|\{|\[", words);
+                    Assert.DoesNotMatch(@"wish\.|step\.|\{|\[", words);
                 }
             }
         }
     }
 
     // Huts in a row, each with one adult, and no water near. The city knows how to build everything.
-    internal static SmallTown Quarter(int huts, Func<int, int, Ground>? ground = null, bool isSkilled = true)
+    internal static SmallTown Quarter(int huts, Func<int, int, Ground>? ground = null, bool isSkilled = true, long from = 0)
     {
         var town = new SmallTown(ground: ground);
+        town.WaitUntil(from);
         for (var i = 0; i < huts; i++)
         {
             var hut = town.Building(BuildingType.Hut, 10 + (i * 5), 12);

@@ -1,25 +1,25 @@
 # options: --scene=town --play-for=1850 --size=1280x720 --quality=low --time=11
-# After the first half hour, the plate offers wishes. The player follows one, looks at its place, and closes and opens the plate.
+# After the first half hour, somebody asks for a building. The player clicks the row, and the panel gives the building at a good place.
 lessons known
-until wishes:2 60
-expect wish:0
-click part:Wish0
-expect wish:1
-click part:WishShow
+until notice:Wish:1 90
+expect mode:Normal
+shot wish-row.png
+click notice:Wish
+wait 1.5
+expect selected:1
+expect part:NextStep
+shot wish-asked.png
+click part:NextStep
 wait 1.5
 expect mode:Placing
-# The menu shows the stage of this building. The first wish of this town is one of the village.
-expect stage:0
+expect suggests:1
+shot wish-place.png
 key Esc
-click part:WishOthers
-expect wish:0
-click part:WishClose
-expect part:Wish0:0
-click part:WishOpen
-expect part:Wish0
-
-# Below the mouse, the list stands still.
-until part:Notice0 60
-move part:Notice0
+# A pin keeps the row, and the cross removes it.
+click pin:Wish
 wait 1
-expect part:Notice0
+expect notice:Wish:1
+click close:Wish
+move 300,500
+wait 1
+expect notice:Wish:0

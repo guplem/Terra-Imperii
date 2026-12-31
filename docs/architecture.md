@@ -467,10 +467,10 @@ A piece that is not in the book of a people comes to it only from a deal. Then i
 
 ## Add a wish of the people
 
-`Play/Wishes` finds what the people wish for. `WishList.IsTime` says when they may ask. A wish changes nothing in the world, so it is not a rule, and the save keeps only its key in the header.
+`Play/Wishes` finds what the people wish for. A wish changes nothing in the world, so it is not a rule. `WishList` looks for the wishes beside the picture. `WishTelling` says when one is told, makes its row for `NoticeList`, and writes what the save keeps in the header: when each wish was told, and the whole wish until its thanks.
 
 1. `Play/Wishes/PeopleWishes.cs`: a row in `Kinds` (the role, the reason of the mood that it gives, and how many homes must ask), its line in `Has` and in `Helps`. The search asks `Placement.Check`, so a people never wishes for a building that it does not know.
-2. `Play/Words/en.json` and `es.json`: `wish.<building>`, `.words` and `.thanks`. `PeopleWishTests` names a missing one.
+2. `Play/Words/en.json` and `es.json`: `wish.<building>` for the row, `.words` for its tip, `.thanks`, and `step.<building>` for the button. `PeopleWishTests` names a missing one.
 
 ## Add a wish of a computer city
 
