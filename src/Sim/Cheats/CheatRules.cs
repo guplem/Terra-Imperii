@@ -24,7 +24,7 @@ public static class CheatRules
     public const int Coins = 1_000;
 
     /// <summary>The days of food of one <see cref="CheatKind.Food"/>: one season.</summary>
-    public const int FoodDays = 1;
+    public const int FoodDays = Calendar.TicksPerYear / 4 / Calendar.TicksPerDay;
 
     /// <summary>This game has cheats.</summary>
     public static bool IsOn(World world) => GameChoices.Of(world) is { Cheats: true };
