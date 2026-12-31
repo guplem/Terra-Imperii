@@ -40,8 +40,8 @@ $install = {
         for ($try = 1; ; $try++) {
             try { & $action; return }
             catch {
-                $fault = $_.Exception.GetBaseException()
-                if ($fault -isnot [IO.IOException] -and $fault -isnot [UnauthorizedAccessException]) { throw }
+                # Access denied, or used by another program. Any other fault, such as a full disk, keeps its own words.
+                if ($_.Exception.GetBaseException().HResult -notin 0x80070005, 0x80070020, 0x80070021) { throw }
                 if ($try -ge 20) { throw $advice }
             }
             [Threading.Thread]::Sleep(500)
@@ -858,9 +858,11 @@ finally {
     }
     $worker.Dispose()
     # Here and not in the work, because a stopped program does not always end its own cleaning.
-    if ($state.Old -and [IO.Directory]::Exists($state.Old) -and -not [IO.Directory]::Exists($state.Target)) {
-        try { [IO.Directory]::Move($state.Old, $state.Target) } catch { }
+    for ($try = 1; $try -le 20 -and $state.Old -and [IO.Directory]::Exists($state.Old) -and -not [IO.Directory]::Exists($state.Target); $try++) {
+        try { [IO.Directory]::Move($state.Old, $state.Target) } catch { [Threading.Thread]::Sleep(500) }
     }
+    # An old game that did not come back is the only one of the player, so it stays.
+    if ($state.Old -and -not [IO.Directory]::Exists($state.Target)) { $state.Old = $null }
     foreach ($rest in $state.Work, $state.Fresh, $state.Old) {
         if ($rest -and [IO.Directory]::Exists($rest)) { try { [IO.Directory]::Delete($rest, $true) } catch { } }
     }
