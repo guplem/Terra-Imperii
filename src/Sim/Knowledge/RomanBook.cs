@@ -4,7 +4,7 @@ namespace Terra.Sim.Knowledge;
 
 /// <summary>
 /// How a Roman city learns. The first houses, the farm, the well, the mill and the bakery need nothing. The numbers
-/// give something new about every 13 minutes, and the longest wait is about 35, because the harvest comes once in a year: <c>bun run measure-rules --pace=20</c> shows it.
+/// give something new about every 13 minutes, and the longest wait is about half an hour, because the harvest comes once in a year: <c>bun run measure-rules --pace=20</c> shows it.
 /// </summary>
 internal static class RomanBook
 {

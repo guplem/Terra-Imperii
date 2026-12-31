@@ -123,10 +123,11 @@ Each deal with a neighbor has the same window (`DealPage.cs`): a new offer of ou
 
 "What do they practice?" is the question of the panel (`SchoolPart`, from `SchoolSheet`). It is a longer choice, so it is a list and no steps (#599).
 
-- **One line for each work:** its picture, its name, its number, the bar, and "Leads to:" with the next piece. The chosen line is gold. A click on it, also with the right button, gives the choice back.
+- **One line for each work:** its picture, its name, its number, the bar, and "Leads to:" with the next piece. The line of now is gold. A click on the own choice, also with the right button, gives it back. The right button does nothing on the line that the school chose. The tip says what came from work and what from the school. The list shows only whole lines.
 - **At the end of the title** stands who chose: the pin with "You chose", or "The school chooses".
 - **The last line says one lesson:** its goods, and what it counts for now.
 - **The order never changes,** so no line moves below the mouse. A work that leads to nothing more goes away.
+- **On the page of the knowledge,** "Practice" stays gray at its place when no practice helps the piece. So "Build" never moves.
 - **"Give lessons" takes no click,** because each lesson counts as one. It stands there so that the player sees what the lessons bring.
 
 ## The words
