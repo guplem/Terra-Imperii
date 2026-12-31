@@ -3,12 +3,13 @@ using Terra.Play.Panels;
 using Terra.Play.Wishes;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
-using Terra.Sim.Civilizations;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Money;
+using Terra.Sim.Tests.Living;
 using Terra.Sim.Tests.Money;
 using Xunit;
 
@@ -18,6 +19,8 @@ namespace Terra.Play.Tests.Money;
 public sealed class ComfortScreenTests
 {
     private static readonly Texts English = Texts.Load("en");
+
+    private const int HalfHour = 30 * 60 * World.TicksPerSecond;
 
     [Theory]
     [InlineData("en", "warm clothes", "No store near home")]
@@ -96,6 +99,27 @@ public sealed class ComfortScreenTests
             Assert.DoesNotContain("wish.", texts[$"wish.comfort.{good}", "Livia"] + texts[$"wish.good.{good}"], StringComparison.Ordinal);
             Assert.All(Culture.PeopleOf(town.World).Makers(good), maker => Assert.DoesNotContain("step.", texts[$"step.{maker}"], StringComparison.Ordinal));
         });
+    }
+
+    // A wish for pots waits when the first half hour ends, and nobody looked for the others yet.
+    [Fact]
+    public void A_wish_for_goods_does_not_stop_the_first_search()
+    {
+        var town = Selling();
+        town.Town.Building(BuildingType.Store, 80, 80, 0, (Good.Wood, 900));
+        Save(town, 300);
+        Learned(town);
+        Assert.True(town.World.Now < HalfHour);
+        var list = new WishList("", _ => Task.FromResult<IReadOnlyList<PeopleWish>>([]));
+        list.Update(town.World);
+        town.Town.WaitUntil(HalfHour);
+        Save(town, 300);
+        for (var i = 0; i < 3; i++)
+        {
+            list.Update(town.World);
+            town.Town.Run(10);
+        }
+        Assert.Equal("wish:comfort:Pot", Assert.Single(list.Notices(town.World, English)).Id);
     }
 
     private static ComfortWish Learned(CoinTown town)

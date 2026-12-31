@@ -2,9 +2,13 @@ using Terra.Play.Wishes;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
+using Terra.Sim.Citizens;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
+using Terra.Sim.Lives;
+using Terra.Sim.Living;
 using Terra.Sim.Moods;
 using Terra.Sim.Notices;
 using Terra.Sim.Tests;
@@ -58,6 +62,48 @@ public sealed class WishListTests
         Assert.InRange(told.Count, 4, 6);
         Assert.All(told.Zip(told.Skip(1)), pair => Assert.True(pair.Second.At - pair.First.At >= 10 * Minute));
         Assert.All(told.GroupBy(row => row.Id), same => Assert.All(same.Zip(same.Skip(1)), pair => Assert.True(pair.Second.At - pair.First.At >= 30 * Minute)));
+    }
+
+    // An old save has a wish with no time, and a pinned row holds its wish.
+    [Theory]
+    [InlineData("old")]
+    [InlineData("pinned")]
+    public void A_wish_that_waits_never_stops_the_next_ones(string first)
+    {
+        var town = Autumn();
+        var shrine = PeopleWishes.Find(town.World).First(wish => wish.Build == BuildingType.Shrine);
+        var (searches, minutes) = (0, first == "pinned" ? 45 : 11);
+        var list = new WishList(first == "old" ? shrine.State : "", world =>
+        {
+            searches++;
+            return Task.FromResult<IReadOnlyList<PeopleWish>>(first == "pinned" && searches == 1 ? [shrine] : PeopleWishes.Find(world));
+        });
+        HashSet<string> told = [];
+        for (var i = 0; i < minutes * 6; i++)
+        {
+            Calm(town);
+            list.Update(town.World, isPinned: id => first == "pinned" && id == "wish:people:Temple");
+            told.UnionWith(Rows(town, list).Select(row => row.Id));
+        }
+        Assert.True(told.Count >= 2, string.Join(' ', told));
+    }
+
+    [Fact]
+    public void When_the_asker_of_a_pinned_wish_dies_the_words_and_the_click_are_about_the_same_person()
+    {
+        var town = Autumn();
+        var (list, rows) = (List(), new NoticeList());
+        Look(town, list);
+        var asker = Row().Target;
+        rows.TogglePin(Row());
+        town.World.Destroy(new(asker));
+        town.World.Set(town.World.Create(), new Grave(new(asker, Sex.Female, 0), 0, town.World.Now, DeathCause.OldAge, 0, 0, Civilization.Rome, false, 1));
+        var row = Row();
+        Assert.True(row.IsPinned);
+        Assert.NotEqual(asker, row.Target);
+        Assert.StartsWith(PersonWords.Name(town.World, English, row.Target), row.Line, StringComparison.Ordinal);
+
+        Notice Row() => rows.Update(town.World, English, 0, Rows(town, list)).Single(notice => notice.Key == WishList.Key);
     }
 
     // The list of the rows forgets a removed row that is not there. The wish must still wait.
