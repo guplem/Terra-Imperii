@@ -35,13 +35,16 @@ public sealed record LessonMoment(World World, World Whole, IReadOnlyList<int> S
     /// <summary>No page and no menu lies where the lesson stands.</summary>
     public bool HasRoom { get; init; } = true;
 
-    public bool HasEnemies { get; init; }
+    /// <summary>A test says it here. In the game, nobody does, and the world says it.</summary>
+    internal bool? Enemies { get; init; }
+
+    /// <summary>Soldiers of another city come, or somebody of ours sees an open enemy.</summary>
+    internal bool HasEnemies => Enemies ?? AreEnemiesNear(World);
 
     /// <summary>The health of somebody falls from hunger or cold.</summary>
     public bool HasNeed => World.Ours<Needs>().Any(item => item.Component.Food == 0 || item.Component.Warmth == 0);
 
-    /// <summary>Soldiers of another city come, or somebody of ours sees an open enemy.</summary>
-    public static bool AreEnemiesNear(World world) => world.All<Raid>().Any(item => item.Component is { Victim: Ownership.FirstCity, Stage: RaidStage.March })
+    private static bool AreEnemiesNear(World world) => world.All<Raid>().Any(item => item.Component is { Victim: Ownership.FirstCity, Stage: RaidStage.March })
         || (Foes.AreThere(world) && world.All<Citizen>().Any(item => Foes.IsFoe(world, item.Entity.Id)));
 
     /// <summary>The ready buildings of the city.</summary>

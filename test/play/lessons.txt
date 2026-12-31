@@ -1,31 +1,101 @@
-# options: --also=ToolBench --citizens=12 --lesson-quiet=1 --quality=low
-# The robot does what each lesson says, and with nothing else the lesson ends.
+# options: --lesson-quiet=1 --size=1280x720 --quality=low
+# The robot does exactly what each lesson says, and the lesson ends. So no lesson is false.
 wait 2
 expect lesson:Camera
-shot lesson-camera.png
 hold W 0.4
 until lesson:Choose 5
 click person:0
 until lesson:Food 5
-wait 1
-shot lesson-food.png
-# With somebody selected, right click some wild plants.
 key Space
 look wild:Greens
 right wild:Greens
 expect answer:order.gather.Greens
 until lesson:Build 5
 key Space
-# Open Build, choose a building and click where it fits.
 key Esc
 key H
 wait 1
 key B
+key Tab
+key Tab
 key Q
-click place:Hut:16,-18
-until site:Hut 3
-key Esc
-key Esc
-# The time stood still already, so the lesson about the pause does not come.
-wait 4
+click place:ChoppingPlace:-14,10
+until site:ChoppingPlace 3
+wait 3
+# The time stood still before, so the lesson about it does not come.
 expect lesson:0
+
+# The panel of the store.
+click Store
+until lesson:Shelf 5
+click part:GoodWood
+wait 0.3
+drag part:MostWood part:LeastWood
+until lesson:0 5
+key Esc
+
+# The first workplace of the player. Somebody goes there alone.
+speed 8
+until ready:ChoppingPlace 200
+speed 1
+until lesson:Work 60
+key Space
+look person:0
+click person:0
+look ChoppingPlace
+right ChoppingPlace
+key Space
+until lesson:Release 10
+click part:Pin
+until lesson:0 5
+key Esc
+
+# A place for spears. Its builders make the first ones.
+click button:B
+click part:TypeMilitary
+click button:Q
+look place:TrainingClearing:12,18
+click place:TrainingClearing:12,18
+until site:TrainingClearing 3
+speed 10
+until lesson:Soldier 280
+speed 1
+click free-hands
+click button:Z
+until lesson:March 60
+army
+right ground:10,30
+expect answer:order.advance
+until lesson:Civilian 10
+click button:G
+until lesson:0 5
+expect soldiers:0
+key Esc
+
+# Inside a person.
+click person:0
+key T
+until lesson:Lead 5
+hold W 0.5
+until lesson:0 5
+key Esc
+wait 1
+
+# The next game on this computer teaches none of it again.
+restart
+wait 3
+click person:0
+click Store
+wait 3
+expect lesson:0
+key Esc
+key Esc
+expect menu:1
+click menu.options
+click tutorial.list
+wait 0.5
+click tutorial.again
+wait 0.5
+key Esc
+key Esc
+until lesson:Camera 5

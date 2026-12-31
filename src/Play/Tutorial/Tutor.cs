@@ -41,6 +41,10 @@ public sealed class Tutor(LessonMemory memory, double quiet = Tutor.QuietSeconds
     {
         _seconds += seconds;
         _old ??= [.. moment.Places];
+        if (Current is null && memory.KnowsAll)
+        {
+            return;
+        }
         foreach (var row in LessonRows.All.Where(row => row.Done?.Invoke(moment) == true))
         {
             Learn(row);
@@ -49,13 +53,13 @@ public sealed class Tutor(LessonMemory memory, double quiet = Tutor.QuietSeconds
         {
             End();
         }
-        if (_seconds - _lookedAt < Interval && Current is not null)
+        if (_seconds - _lookedAt < Interval)
         {
             return;
         }
         _lookedAt = _seconds;
-        var (hasNeed, places) = (moment.HasNeed, new Lazy<IReadOnlyList<Entity>>(() => [.. moment.Places]));
-        bool IsTime(LessonRow row) => row.IsInside == moment.IsLeading && (row.IsForNeed || !hasNeed) && (row.IsForFight || !moment.HasEnemies);
+        var (hasNeed, hasEnemies, places) = (moment.HasNeed, moment.HasEnemies, new Lazy<IReadOnlyList<Entity>>(() => [.. moment.Places]));
+        bool IsTime(LessonRow row) => row.IsInside == moment.IsLeading && (row.IsForNeed || !hasNeed) && (row.IsForFight || !hasEnemies);
         bool IsAbout(LessonRow row, Entity place) => moment.Selected.Contains(place.Id) && row.Place!(moment.World, place);
         if (Current is { } now && (!IsTime(now) || now.Stays?.Invoke(moment) == false
             || (now.Place is { } keeps && !places.Value.Any(place => (!now.NeedsSelection || moment.Selected.Contains(place.Id)) && keeps(moment.World, place)))))
@@ -112,5 +116,6 @@ public sealed class Tutor(LessonMemory memory, double quiet = Tutor.QuietSeconds
         }
     }
 
-    private void End() => (Current, _endedAt, _form) = (null, _seconds, null);
+    // The next look is a whole one, so the first lessons follow at once.
+    private void End() => (Current, _endedAt, _lookedAt, _form) = (null, _seconds, double.MinValue, null);
 }

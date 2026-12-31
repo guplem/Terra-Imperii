@@ -79,7 +79,7 @@ public sealed class TutorTests
     [Fact]
     public void A_new_game_begins_with_the_camera_then_a_person_then_the_first_goods()
     {
-        Assert.Equal("Camera", Look(0));
+        Assert.Equal("Camera", Look(1));
         _now = _now with { HasMoved = true };
         Assert.Equal("Choose", Look(0));
         Select(_store);
@@ -212,13 +212,13 @@ public sealed class TutorTests
         Only("Pause", "Fight");
         _town.Site(BuildingType.Hut, 30, 30);
         Assert.Equal("Pause", Look());
-        _now = _now with { HasEnemies = true };
+        _now = _now with { Enemies = true };
         Assert.Null(Look());
         _town.World.Set(_person, new Duty(DutyKind.Defend, 0, new([new Cell(20, 20)]), 0, 0, 0));
         Assert.Equal("Fight", Look());
         _tutor.Gave(_town.World, [new StartDuty(_person.Id, DutyKind.Attack, 7, new([]))]);
         Assert.Null(Look());
-        _now = _now with { HasEnemies = false };
+        _now = _now with { Enemies = false };
         Assert.Equal("Pause", Look());
     }
 

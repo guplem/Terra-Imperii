@@ -175,7 +175,6 @@ internal sealed partial class SideNotes : Control
                 IsDealOpen = _play.IsDealsOpen,
                 IsLeading = isLeading,
                 HasRoom = !_play.IsPageOpen && !_play.IsMenuOpen,
-                HasEnemies = LessonMoment.AreEnemiesNear(_play.World),
             },
             seconds);
         _play.HasMoved = _play.HasWalked = false;
