@@ -1,4 +1,5 @@
 using Terra.Sim.Achievements;
+using Terra.Sim.Cheats;
 using Terra.Sim.Core;
 
 namespace Terra.Play.Achievements;
@@ -35,6 +36,18 @@ public sealed class Rewards(World start, string wins)
 
     /// <summary>The branches with a win that the player did not see yet. An old city can have more than one, and one page says them all.</summary>
     public IReadOnlyList<Branch> NewWins(World world) => [.. world.All<Won>().Select(item => item.Component.Branch).Where(branch => !_seen.Contains($"{branch}")).Order()];
+
+    /// <summary>
+    /// What of these goes to the profile of the player: only what the city got before its first cheat. A save keeps that
+    /// moment, so no load brings the later ones.
+    /// </summary>
+    public static Profile ForProfile(World world, IReadOnlyList<Achievement> news, long at, string city)
+    {
+        var cheat = CheatRules.Of(world)?.Since ?? long.MaxValue;
+        return Profile.Of(
+            world.All<Earned>().Where(item => item.Component.At < cheat && news.Contains(item.Component.Achievement)).Select(item => item.Component.Achievement),
+            at, city, world.All<Won>().Where(item => item.Component.At < cheat).Select(item => item.Component.Branch));
+    }
 
     public void Saw(IEnumerable<Branch> branches) => _seen.UnionWith(branches.Select(branch => $"{branch}"));
 }

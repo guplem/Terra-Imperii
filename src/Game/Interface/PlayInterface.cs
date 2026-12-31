@@ -92,7 +92,7 @@ internal sealed partial class PlayInterface : CanvasLayer
         _studio.ProcessMode = ProcessModeEnum.Always;
         AddChild(_studio);
         yield return part;
-        foreach (var panel in (Control[])[_plates, _bars, _top, _notes, _selection, _commands, _words, _hand, _relation, _deals, _life, _knowledge, _chest, _achievements, _deeds])
+        foreach (var panel in (Control[])[_plates, _bars, _top, _notes, _selection, _commands, _words, _hand, _relation, _deals, _life, _knowledge, _chest, _achievements, _deeds, new CheatPanel(_play, _top, _selection, _commands)])
         {
             AddChild(panel);
             yield return part;

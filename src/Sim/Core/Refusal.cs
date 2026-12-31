@@ -34,6 +34,9 @@ public enum Refusal : byte
     WrongPlace,
     NotReady,
     NoJobs,
+
+    /// <summary>A cheat in a game with cheats off.</summary>
+    NoCheats,
     TooYoung,
 
     /// <summary>The order has a missing part or an unknown value. Only another computer can send one.</summary>

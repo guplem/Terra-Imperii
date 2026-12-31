@@ -1,5 +1,6 @@
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cheats;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
@@ -90,6 +91,11 @@ public sealed class SightSystem : ISystem
     {
         _eyes.Open(world);
         Add(world, city);
+        if (CheatRules.Of(world, city) is { SeesAll: true })
+        {
+            var land = world.All<Land>()[0].Component;
+            _eyes.Add(new(0, 0), (land.Columns + land.Rows) / SightMap.SquareCells + 2);
+        }
         bool[]? own = null;
         foreach (var friend in SharedViews.Friends(world, city))
         {

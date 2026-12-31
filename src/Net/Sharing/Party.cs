@@ -137,6 +137,9 @@ public abstract class Party : ITurns, IDisposable
         }
     }
 
+    /// <summary>The name of the player of this computer.</summary>
+    public string Mine => NameOf(Me);
+
     /// <summary>The player of this computer gave this order. Only this player must hear why the rules refuse it.</summary>
     public bool IsOwn(Order order)
     {

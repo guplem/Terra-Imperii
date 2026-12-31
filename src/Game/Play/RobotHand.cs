@@ -90,7 +90,7 @@ internal sealed partial class Robot
             PhysicalKeycode = key,
 
             // A field wants the sign.
-            Unicode = parts is [{ Length: 1 } sign] && char.IsLetterOrDigit(sign[0]) ? sign[0] : 0,
+            Unicode = parts is [{ Length: 1 } sign] && char.IsLetterOrDigit(sign[0]) ? sign[0] : key == Key.Slash ? '/' : 0,
             Pressed = pressed,
             CtrlPressed = parts.Contains("Ctrl"),
             ShiftPressed = parts.Contains("Shift"),

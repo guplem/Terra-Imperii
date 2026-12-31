@@ -38,6 +38,9 @@ public sealed record GameChoices
     /// </summary>
     public Vision Vision { get; init; } = Vision.Absolute;
 
+    /// <summary>The players can write cheats. A game with them off refuses each one.</summary>
+    public bool Cheats { get; init; }
+
     /// <summary>A new land, with one Roman city.</summary>
     public static GameChoices Land(ulong number) => new() { Number = number };
 

@@ -1,6 +1,7 @@
 using Terra.Sim.Actions;
 using Terra.Sim.Asks;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cheats;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Civilizations;
@@ -39,6 +40,7 @@ internal static class OrderCheck
         Send { Errand: { } errand } => IsErrand(errand) ? Refusal.None : Refusal.Malformed,
         Perform { Act: { } act } => IsAct(act) ? Refusal.None : Refusal.Malformed,
         Replace replace => Known(replace.Type) && IsPeople(replace.Builders) ? Refusal.None : Refusal.Malformed,
+        Cheat cheat => Known(cheat.Kind) && cheat.By is { Length: <= Cheat.LongestName } ? Refusal.None : Refusal.Malformed,
         AnswerMessenger answer => Known(answer.Choice) && answer.Choice != Choice.None ? Refusal.None : Refusal.Malformed,
         Study study => study.Statistic is not { } statistic || Known(statistic) ? Refusal.None : Refusal.Malformed,
         FixShelf fix => IsGood(fix.Good) && fix.Least >= 0 && fix.Least <= fix.Most && fix.Most <= ShelfRules.AsMuchAsFits ? Refusal.None : Refusal.Malformed,
@@ -54,6 +56,9 @@ internal static class OrderCheck
         MoveHome or EndDeal or CloseDeal or EndDuty or GiveIn or GoOut or CancelSite or GoFirst or SellHere or HoldFeast or EndAgreement or Demolish or AssignJob or FixJob or ChooseKeeper or TakeControl or ReleaseControl or Remember => Refusal.None,
         _ => Refusal.Malformed,
     };
+
+    /// <summary>The choices of the game allow the order. A cheat from any computer waits for a game with cheats.</summary>
+    public static Refusal Allowed(World world, Order order) => order is Cheat && !CheatRules.IsOn(world) ? Refusal.NoCheats : Refusal.None;
 
     /// <summary>The errand fits its target now. An errand that can never end would hold the person for ever.</summary>
     public static Refusal Errand(World world, Entity person, Errand errand)

@@ -54,6 +54,9 @@ public static class KeyActions
     public static readonly KeyAction Save = Own("Save", KeyGroup.Time, KeyTime.Always, "F5");
     public static readonly KeyAction Music = Own("Music", KeyGroup.Time, KeyTime.Always, "M");
 
+    /// <summary>Opens the line for a cheat, and later for the chat (#623).</summary>
+    public static readonly KeyAction Line = Own("Line", KeyGroup.Time, KeyTime.Always, "Enter");
+
     public static readonly KeyAction WalkAhead = Own("WalkAhead", KeyGroup.Body, KeyTime.Body, "W");
     public static readonly KeyAction WalkBack = Own("WalkBack", KeyGroup.Body, KeyTime.Body, "S");
     public static readonly KeyAction WalkLeft = Own("WalkLeft", KeyGroup.Body, KeyTime.Body, "A");
@@ -79,13 +82,13 @@ public static class KeyActions
             .. OfCommands.Values, NextIdle, NextType, Neighbors, Life, Knowledge, Achievements, Chest,
             Build, Rotate, GoToStone,
             NextMenuType, NextStage, .. OfCells.Keys,
-            Pause, Faster, Slower, Save, Music,
+            Pause, Faster, Slower, Save, Music, Line,
             WalkAhead, WalkBack, WalkLeft, WalkRight, Work, Dodge, ChangeView,
         ]).OrderBy(action => action.Group),
     ];
 
     /// <summary>These came when players had their own keys already, so they give way. A new action of the whole game belongs here.</summary>
-    internal static IReadOnlyList<KeyAction> Later { get; } = [NextStage, Achievements];
+    internal static IReadOnlyList<KeyAction> Later { get; } = [NextStage, Achievements, Line];
 
     private static readonly Dictionary<string, KeyAction> ByName = All.ToDictionary(action => action.Name);
 
