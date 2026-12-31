@@ -9,6 +9,7 @@ using Terra.Sim.Goods;
 using Terra.Sim.Notices;
 using Terra.Sim.Terrain;
 using Terra.Sim.Tests.Cities;
+using Terra.Sim.Wilds;
 using Xunit;
 
 namespace Terra.Sim.Tests.Deals;
@@ -25,6 +26,9 @@ public sealed class AfterPeaceTests
     public void A_small_promise_does_not_stop_the_builders(bool hasDeal)
     {
         var town = new DealTown(theirs: [(Good.Wood, 45), (Good.Bread, 90), (Good.Stone, 60)]);
+
+        // A city that knows no grass begins no hut.
+        town.Town.Wild(WildType.Reeds, 60, 90);
         var before = Ownership.All<Building>(town.World, town.City).Count;
         if (hasDeal)
         {

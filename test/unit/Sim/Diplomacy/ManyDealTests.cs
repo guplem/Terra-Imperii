@@ -10,6 +10,7 @@ using Terra.Sim.Orders;
 using Terra.Sim.Tests.Cities;
 using Terra.Sim.Tests.Deals;
 using Terra.Sim.Tests.Living;
+using Terra.Sim.Wilds;
 using Xunit;
 
 namespace Terra.Sim.Tests.Diplomacy;
@@ -52,6 +53,8 @@ public sealed class ManyDealTests
     [Fact]
     public void Two_neighbors_agree_and_carry_the_goods_and_the_player_hears_nothing()
     {
+        // Caere begins with no square. It grows into a town with one, so it needs straw for its huts.
+        _deals.Town.Wild(WildType.Reeds, 60, 90);
         Assert.Equal(Refusal.None, DealTalks.Propose(World, Veii, _caere, new([DealPart.Goods(Good.Bread, 2)]), new([DealPart.Goods(Good.Wood, 1)])));
         _deals.Until(() => DealRules.Between(World, Veii, _caere) is [{ Deal.State: DealState.Agreed }], 2 * Day);
         _deals.Until(() => DealRules.Between(World, Veii, _caere).Count == 0, 6 * Day);

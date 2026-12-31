@@ -87,6 +87,15 @@ internal sealed class HomeChanges(Ways ways)
         return work * (long)Calendar.TicksPerDay / CostEstimates.WorkDay / hands <= Calendar.TicksPerDay - Clock.TimeOfDay(world.Now);
     }
 
+    /// <summary>The goods for this change are here, or people of the site can gather them.</summary>
+    /// <param name="world">The world.</param>
+    /// <param name="home">The old home.</param>
+    /// <param name="next">The home that comes.</param>
+    /// <param name="since">The tick of the order. After a day, people go farther for the straw.</param>
+    /// <param name="city">The city.</param>
+    public bool HasGoods(World world, Entity home, Building next, long since, int city) =>
+        Lacks(world, new(world), home, new(since, next), city).Total == 0;
+
     // To look at the place is the slowest question, so it comes last.
     private ChangeWait WaitOf(World world, Entity home, Building next, Amounts lacks, int city) =>
         lacks.Total > 0 ? ChangeWait.Goods

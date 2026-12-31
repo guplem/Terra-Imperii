@@ -132,6 +132,7 @@ public static class Construction
         // Else the builders of a mill would all be millers.
         Crews.Finish(world, site);
         Farming.FarmChange.Open(world, site);
+        Homes.MovesTo.Open(world, site);
     }
 
     // A road, a canal and a bridge grow cell by cell, so nobody counts them.

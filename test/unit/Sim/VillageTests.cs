@@ -3,6 +3,7 @@ using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Terrain;
@@ -55,5 +56,14 @@ public sealed class VillageTests
             Assert.Equal(0, Stones(BuildingType.Quarry));
         }
         Assert.Equal(2, Ownership.Cities(world).Count);
+    }
+
+    // The first place that a farm fits on this land has no soil beside it. The second neighbor stood there with a farm and no field.
+    [Fact]
+    public void Each_neighbor_begins_with_a_whole_field()
+    {
+        var world = NewGame.Create(GameChoices.Land(18) with { Neighbors = [Civilization.Rome, Civilization.Rome] }, GameRules.Systems());
+        Assert.Equal(3, world.All<Field>().Count);
+        Assert.All(world.All<Field>(), farm => Assert.Equal(40, farm.Component.Cells.Count));
     }
 }

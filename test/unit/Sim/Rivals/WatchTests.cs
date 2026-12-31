@@ -132,4 +132,16 @@ public sealed class WatchTests
         var story = After(1);
         Assert.Contains("`bun run rivals watch 1 mayor-1 mayor-1 --years=2`", Table.WorstOf([new(1, [story, story], [])], 2), StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void The_table_of_the_towns_says_what_stands_in_each_year_and_how_long_the_pay_was_low()
+    {
+        DayNote Day(int number, int pay, params BuildingType[] buildings) => new(number, 20, 0, 0, 0, 0, 0, 0, []) { Stage = 1, Buildings = buildings, Pay = pay };
+        var timber = After(1) with { Days = [.. Enumerable.Range(1, 12).Select(number => Day(number, number is > 1 and < 11 ? 80 : 100, number < 8 ? [BuildingType.Hut] : [BuildingType.Hut, BuildingType.TimberHouse, BuildingType.TimberHouse]))] };
+        var mud = timber with { Days = [.. Enumerable.Range(1, 12).Select(number => Day(number, 100, BuildingType.Hut))] };
+        var table = TownTable.Of("mayor-1", [timber, mud]);
+        Assert.Contains("| In percent: most homes are better than a hut | 0 | 50 | 50 |", table, StringComparison.Ordinal);
+        Assert.Contains("| Home: TimberHouse | 0 (0%) | 1.0 (50%) | 1.0 (50%) |", table, StringComparison.Ordinal);
+        Assert.Contains("2.3 years. Cities with more than two years of it: 1.", table, StringComparison.Ordinal);
+    }
 }
