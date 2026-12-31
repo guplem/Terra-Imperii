@@ -33,7 +33,7 @@ public static class CivilizationKinds
     public static IReadOnlyList<string> CropWords { get; } =
     [
         "about.Farm", "about.FieldChest", "goes.Harvest", "does.Harvest", "hand.Harvest", "hand.grows", "state.farm-ripe", "state.farm-grows",
-        "gain.Barn", "home.pantry.help", "top.food.help", "life.why.no-farm",
+        "gain.Barn", "home.pantry.help", "top.food.help", "life.why.no-farm", "statistic.SacksHarvested", "statistic.SacksHarvested.help",
     ];
 
     /// <summary>The definition as it is, with its gaps.</summary>
