@@ -161,6 +161,9 @@ internal sealed class BuildingModel
     /// <param name="way">The direction, 1 long.</param>
     public float? FarTo(Vector3 from, Vector3 way) => (_faces ??= FacesOf("Body")).FarTo(from, way);
 
+    /// <summary>All triangles of the walls or the rock.</summary>
+    public Faces Solid => _faces ??= FacesOf("Body");
+
     /// <summary>The parts of the walls or the rock that a camera must not go through. A rope or a pole is no wall.</summary>
     public Faces Walls => _walls ??= (_faces ??= FacesOf("Body")).Thick(ThinWall);
 
