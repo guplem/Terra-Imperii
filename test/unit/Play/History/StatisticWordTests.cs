@@ -61,16 +61,16 @@ public sealed class StatisticWordTests
     }
 
     [Fact]
-    public void Each_number_says_at_which_count_the_next_piece_comes()
+    public void Each_number_says_how_far_the_next_piece_is()
     {
         var town = new SmallTown();
         town.Run(1);
         string Next(Statistic statistic) => Look(town).Rows.Single(row => row.Statistic == statistic).Next;
         Statistics.Add(town.World, 0, Statistic.TreesCut, 5);
         Statistics.Add(town.World, 0, Statistic.LoavesEaten, 5);
-        Assert.Equal(("at 40: carpentry", ""), (Next(Statistic.TreesCut), Next(Statistic.LoavesEaten)));
+        Assert.Equal(("5 of 40 for carpentry", ""), (Next(Statistic.TreesCut), Next(Statistic.LoavesEaten)));
         Statistics.Add(town.World, 0, Statistic.TreesCut, 35);
-        Assert.Equal("at 64: better axe heads", Next(Statistic.TreesCut));
+        Assert.Equal("40 of 64 for better axe heads", Next(Statistic.TreesCut));
     }
 
     [Fact]
