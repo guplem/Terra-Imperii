@@ -48,7 +48,10 @@ float untrodden(vec2 root) {
 	return 1.0 - smoothstep(0.22, 0.50, worn_at(root));
 }
 
+// A thing smaller than a pixel, such as a butterfly, gets a color from outside its triangle. Without the limit, it can be so
+// bright, or no number at all, that the glow draws a white ball for one picture.
 vec3 painted(vec3 color) {
+	color = clamp(color, 0.0, 1.0);
 	return mix(color / 12.92, pow((color + 0.055) / 1.055, vec3(2.4)), step(0.04045, color));
 }
 
