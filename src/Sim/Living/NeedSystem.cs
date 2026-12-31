@@ -39,9 +39,10 @@ public sealed class NeedSystem : ISystem
     private const int Parched = 14;
     private const int FreezingInAShortWinter = 25;
 
-    // Somebody with no fire has no warmth left after most of a day. The rest of a winter of one day took about half of the health, so
-    // a careless player had ill people and a way out. The whole winter takes about as much, however long it is.
-    private const int WarmTurns = 100;
+    // Somebody with no fire has no warmth left after about 90 of the 120 turns of a day. The rest of a winter of one day took most of
+    // the health of a normal person and killed only the weak, so a careless player had a way out. The whole winter takes as much,
+    // however long it is.
+    private const int WarmTurns = 90;
     private const int ColdParts = ((120 * Calendar.DaysPerSeason) - WarmTurns) / (120 - WarmTurns);
     private const int Freezing = (FreezingInAShortWinter + ColdParts - 1) / ColdParts;
     private const int Healing = 4;

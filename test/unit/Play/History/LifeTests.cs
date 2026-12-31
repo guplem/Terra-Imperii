@@ -8,6 +8,7 @@ using Terra.Sim.Families;
 using Terra.Sim.Goods;
 using Terra.Sim.History;
 using Terra.Sim.Homes;
+using Terra.Sim.Living;
 using Terra.Sim.Moods;
 using Terra.Sim.Tests;
 using Terra.Sim.Tests.Living;
@@ -251,6 +252,12 @@ public sealed class LifeTests
             {
                 // The hunger is over, and the winter comes with no wood.
                 town.World.Set(store, new Stock(Amounts.Of((Good.Bread, 80))));
+            }
+            if (i is 62 or 63)
+            {
+                // The long autumn brought them enough wood, so the test takes it away.
+                town.World.All<Household>().ToList().ForEach(home => town.World.Set(home.Entity, Stock.Empty));
+                town.World.All<Needs>().ToList().ForEach(item => town.World.Set(item.Entity, item.Component with { Warmth = 0, Health = 500 }));
             }
             if (i == 30)
             {

@@ -44,6 +44,12 @@ public sealed class OwnHandsCoinTests
     private static HashSet<(int, OwnReason)> Trees(CoinTown town, long purse)
     {
         HashSet<(int, OwnReason)> cut = [];
+        // On the long way to the autumn the purses were empty, and who goes to a tree then still cuts it.
+        for (var i = 0; i < 100; i++)
+        {
+            Fill(town, purse);
+            town.Town.Run(20);
+        }
         for (var i = 0; i < Calendar.TicksPerDay / 20; i++)
         {
             Fill(town, purse);

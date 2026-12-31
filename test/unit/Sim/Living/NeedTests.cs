@@ -213,7 +213,7 @@ public sealed class NeedTests
         town.World.Set(man, town.World.Get<Citizen>(man) with { Fitness = 80 });
         town.WaitUntil((3 * Calendar.TicksPerSeason) + Clock.NightStart);
         Assert.Equal(0, CityLog.Of(town.World).DiedOfCold);
-        town.WaitUntil((3 * Calendar.TicksPerSeason) + Day);
+        town.WaitUntil(Calendar.TicksPerYear);
         Assert.False(town.World.Has<Needs>(woman));
         Assert.True(town.World.Has<Needs>(man));
         Assert.True(CityLog.Of(town.World).DiedOfCold > 0);

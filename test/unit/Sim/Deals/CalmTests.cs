@@ -26,8 +26,8 @@ public sealed class CalmTests
         var (with, proposals) = Messengers(trust, fear, answer, true);
         var (without, none) = Messengers(trust, fear, answer, false);
         Assert.Equal((0, trust == 0 ? 0 : 1), (none, proposals));
-        // The first four days are warm, so a messenger can come on each of them.
-        Assert.True(Math.Max(with, without) <= 2, $"{with} messengers with proposals, and {without} without them.");
+        // All four days are warm now. Before, one of them was the winter, and then nobody travels: so there was one messenger less.
+        Assert.True(Math.Max(with, without) <= 3 && with <= without, $"{with} messengers with proposals, and {without} without them.");
     }
 
     private static (int All, int Proposals) Messengers(int trust, int fear, Choice answer, bool hasDeals)

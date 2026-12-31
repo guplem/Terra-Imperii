@@ -23,8 +23,14 @@ public sealed class MigrationSystem(Ways ways) : ISystem
     private const int DepartureInterval = 300;
     private const int DepartureOdds = 3;
 
-    /// <summary>A family goes away when an adult is very unhappy for this time.</summary>
+    /// <summary>
+    /// A family goes away when an adult is very unhappy for this time. The winter does not count: nobody walks into the snow, and a
+    /// whole town with no fire would leave in the middle of it. In spring, they have time to forget the cold.
+    /// </summary>
     public const int Patience = Calendar.TicksPerDay * 3 / 2;
+
+    /// <summary>The part of <see cref="Patience"/> that is over for somebody who is unhappy since then.</summary>
+    internal static long Waited(long now, long since) => Clock.WarmTicks(now) - Clock.WarmTicks(since);
 
     public void Tick(World world)
     {
@@ -57,7 +63,7 @@ public sealed class MigrationSystem(Ways ways) : ISystem
         {
             // Nobody leaves without the body that the player leads, and the rules do not take it away.
             var isFedUp = !unit.Any(world.Has<Controlled>) && unit.Any(person => Mood.Of(world, person) is { LowSince: >= 0 } mood
-                && world.Now - mood.LowSince >= Patience);
+                && !Clock.IsWinter(world.Now) && Waited(world.Now, mood.LowSince) >= Patience);
             if (!isFedUp || world.Random.Next(DepartureOdds) != 0 || Gate(world, ways, city) is not { } gate)
             {
                 continue;
