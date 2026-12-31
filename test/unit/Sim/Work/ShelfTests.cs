@@ -135,7 +135,7 @@ public sealed class ShelfTests
         town.World.Set(town.Settler(21, 24), new Terra.Sim.Homes.Resident(home.Id));
         town.Order(new FixShelf(store.Id, Good.Wood, 0, 0));
         town.Run(60);
-        Assert.Equal(Terra.Sim.Homes.Pantry.LogsPerWinterDay, Supply.Goal(town.World, Ownership.FirstCity, Good.Wood));
+        Assert.Equal(Terra.Sim.Homes.Pantry.LogsPerWinter, Supply.Goal(town.World, Ownership.FirstCity, Good.Wood));
     }
 
     [Fact]

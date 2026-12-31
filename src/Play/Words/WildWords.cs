@@ -32,7 +32,10 @@ public static class WildWords
         {
             return "";
         }
-        return wild.Kind.Comes == Regrowth.EachYear
+
+        // A bush can be ripe again in the same season.
+        var isSoon = wild.Kind.IsRipe(Clock.SeasonOf(world.Now)) && next - world.Now < 2 * Calendar.TicksPerDay;
+        return wild.Kind.Comes == Regrowth.EachYear && !isSoon
             ? texts[$"wild.back.{Clock.SeasonOf(next)}"]
             : next - world.Now < Calendar.TicksPerDay / 4 ? texts["wild.back.soon"] : texts["wild.back.day", CityWords.HowLong(texts, (int)((next - world.Now) * 100 / Calendar.TicksPerDay))];
     }

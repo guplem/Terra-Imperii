@@ -13,7 +13,7 @@ public static class Calendar
     /// The one number that says how long a season is. All seasons are equally long. A rule that means a season says so, and what
     /// nobody must wait longer for counts in days or in <see cref="FourDays"/>.
     /// </summary>
-    public const int DaysPerSeason = 1;
+    public const int DaysPerSeason = 3;
 
     public const int SeasonsPerYear = 4;
 

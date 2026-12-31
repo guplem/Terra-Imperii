@@ -89,7 +89,7 @@ public sealed class NoticeTests
         Assert.Equal(Pantry.MissingWinterLogs(town.World), Find(town, NoticeKind.LittleFuel)!.Count);
 
         // The homes need no more than their own fire, however much the sites take.
-        Assert.InRange(Pantry.MissingWinterLogs(town.World), 1, 2 * Pantry.LogsPerWinterDay);
+        Assert.InRange(Pantry.MissingWinterLogs(town.World), 1, 2 * Pantry.LogsPerWinter);
 
         // The cutters and the school follow only the homes.
         Assert.True(Pantry.MissingFuel(town.World) <= 0);

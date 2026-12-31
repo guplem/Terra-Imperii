@@ -46,6 +46,6 @@ public sealed record LandWord(string Text, bool IsGood, string Brief)
         { IsGood: true } => new(texts["land.wood-good"], true, texts["land.wood-good.brief"]),
         { IsLasting: true } => new(texts["land.wood-far"], false, texts["land.wood-far.brief"]),
         { Tenths: < 10 } => new(texts["land.wood-least"], false, texts["land.wood-least.brief"]),
-        _ => new(texts["land.wood-few", texts["dig.years", (wood.Tenths + 5) / 10]], false, texts["land.wood-few.brief"]),
+        _ => new(texts["land.wood-few", ((wood.Tenths * 4) + 5) / 10], false, texts["land.wood-few.brief"]),
     };
 }

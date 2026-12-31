@@ -370,6 +370,8 @@ internal static class SaveSteps
         LastingKnowledge.Keep,
         // 53: a piece of knowledge comes from one number, and no bar, idea or load brings it.
         CountedKnowledge.Begin,
+        // 54: a season has three days. Before, it was one day.
+        LongerSeasons.Begin,
     ];
 
     // Not each old save has the kind.

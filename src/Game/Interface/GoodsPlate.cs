@@ -120,7 +120,7 @@ internal sealed partial class GoodsPlate : MarblePlate
     private Tip TipOf(Good good, BarGroup group)
     {
         var line = _sheet.Line(_play.World, Texts, good);
-        var winter = group == BarGroup.Wood ? $"\n{Texts["top.fuel", CityWords.Days(Texts, _state?.FuelDays ?? 0)]}. {Texts["top.fuel.help", Pantry.LogsPerWinterDay]}" : "";
+        var winter = group == BarGroup.Wood ? $"\n{Texts["top.fuel", CityWords.Days(Texts, _state?.FuelDays ?? 0)]}. {Texts["top.fuel.help", Pantry.LogsPerWinter, Calendar.DaysPerSeason]}" : "";
         return new($"{line.Name}: {line.Amount}", $"{Where(Texts, _sheet.Of(good), good)}\n{Texts["goods.day", line.Came, line.Went]}{winter}", Texts["life.open"], line.Why);
     }
 
