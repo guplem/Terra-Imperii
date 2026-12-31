@@ -1,9 +1,6 @@
 using Terra.Play.Build;
 using Terra.Sim.Buildings;
-using Terra.Sim.Cities;
 using Terra.Sim.Core;
-using Terra.Sim.Herding;
-using Terra.Sim.Paths;
 using Terra.Sim.Work;
 using Terra.Sim.Water;
 
@@ -33,14 +30,14 @@ public sealed record LandWord(string Text, bool IsGood, string Brief)
     /// <param name="building">The plan or the building.</param>
     /// <param name="wood">Counts the trees.</param>
     /// <param name="self">The entity of a building that stands already.</param>
-    /// <param name="wild">Finds what people gather.</param>
+    /// <param name="wild">Finds what people gather, and what a flock finds.</param>
     public static LandWord? Of(World world, Texts texts, Building building, WoodAnswers wood, Entity self = default, WildAnswers? wild = null) => building.Role switch
     {
         Role.Water when GroundWater.Of(world) is null => null,
         Role.Water => LandGifts.WaterUnder(world, building) == WaterBelow.Near ? new(texts["land.water-near"], true, texts["land.water-near.brief"]) : new(texts["land.water-deep"], false, texts["land.water-deep.brief"]),
         Role.Wood => OfWood(texts, wood.Of(world, building, self)),
         Role.Gather => OfGather(world, texts, building, wild ?? new(), self),
-        Role.Herd => OfGrazing(world, texts, building),
+        Role.Herd => OfGrazing(world, texts, building, wild ?? new()),
         Role.Hunt => HuntWords.Land(world, texts, building),
         _ => DigWords.Ground(world, texts, building) is { } ground ? new(ground.Text, LandGifts.Percent(world, building) >= GoodPace, ground.Brief) : null,
     };
@@ -48,9 +45,9 @@ public sealed record LandWord(string Text, bool IsGood, string Brief)
     private static LandWord OfGather(World world, Texts texts, Building camp, WildAnswers wild, Entity self) =>
         WildWords.Land(texts, wild.Of(world, camp, self), wild.Lacking(world));
 
-    private static LandWord OfGrazing(World world, Texts texts, Building fold)
+    private static LandWord OfGrazing(World world, Texts texts, Building fold, WildAnswers answers)
     {
-        var (grass, water) = new Pastures(new Ways()).Around(world, fold, Ownership.FirstCity);
+        var (grass, water) = answers.Grazing(world, fold);
         var key = !grass ? "land.grass-none" : water ? "land.grazing" : "land.grazing-dry";
         return new(texts[key], grass && water, texts[$"{key}.brief"]);
     }

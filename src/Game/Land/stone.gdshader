@@ -34,11 +34,11 @@ void fragment() {
 	color = mix(color, vec3(0.52, 0.56, 0.28), smoothstep(0.55, 0.62, patches * 0.5 + up.y * 0.36) * 0.6);
 	NORMAL = normalize(mix(normalize(NORMAL), face, 0.8));
 	color = mix(color, SNOW, snow(up.y, place.y, patches));
-	color = mix(color, vec3(0.72, 0.93, 0.30) * (0.55 + dot(color, vec3(0.6))), shine * 0.6);
+	color = shine_tint(color, shine);
 	vec3 paint = painted(clamp(color, 0.0, 1.0));
 	ALBEDO = seen(paint);
 	ROUGHNESS = 1.0;
-	EMISSION = paint * lamp_light(place.xz);
+	EMISSION = paint * lamp_light(place.xz) + shine_glow(shine, distance(place, CAMERA_POSITION_WORLD));
 	FOG = haze_of(place, CAMERA_POSITION_WORLD, mist_at(place, texture(shape_map, map_place(place.xz)), 0.5), sight);
 }
 

@@ -1,6 +1,7 @@
 // The look of an animal. A shader that defines MIXED is for one that changes the detail at this moment.
 #include "res://Land/common.gdshaderinc"
 #include "res://Land/change.gdshaderinc"
+#include "res://Land/camp.gdshaderinc"
 #include "res://People/bones.gdshaderinc"
 
 // Metres that a shadow moves to the sun. The light keeps a space against false shadows, and with it the shadow of a small
@@ -39,13 +40,13 @@ void fragment() {
 		discard;
 	}
 #endif
-	vec3 color = mix(COLOR.rgb, vec3(0.72, 0.93, 0.30) * (0.55 + dot(COLOR.rgb, vec3(0.6))), shine * 0.6);
+	vec3 color = shine_tint(COLOR.rgb, shine * 0.6);
 	vec3 paint = painted(clamp(color, 0.0, 1.0));
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL;
 	}
 	ALBEDO = seen(paint);
-	EMISSION = paint * lamp_on(place, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz, 0.5);
+	EMISSION = paint * lamp_on(place, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz, 0.5) + shine_glow(shine * 0.6, distance(place, CAMERA_POSITION_WORLD));
 	FOG = air_at(place, CAMERA_POSITION_WORLD);
 	ROUGHNESS = 1.0;
 }

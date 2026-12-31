@@ -251,11 +251,11 @@ void fragment() {
 	color.r += dab * 0.025 * step(0.1, leaf);
 	// Snow lies on the top of the leaves.
 	color = mix(color, SNOW, snow(0.62 + up * 0.36, place.y, dabs) * smoothstep(0.0, 0.5, up));
-	color = mix(color, vec3(0.72, 0.93, 0.30) * (0.55 + dot(color, vec3(0.6))), sight.z * 0.6);
+	color = is_source ? shine_tint(color, sight.z) : mix(color, vec3(0.72, 0.93, 0.30) * (0.55 + dot(color, vec3(0.6))), sight.z * 0.6);
 	vec3 paint = painted(clamp(color, 0.0, 1.0));
 	ALBEDO = seen(paint);
 	ROUGHNESS = 1.0;
-	EMISSION = paint * lamp_light(place.xz) * lamp_part;
+	EMISSION = paint * lamp_light(place.xz) * lamp_part + (is_source ? shine_glow(sight.z, distance(place, CAMERA_POSITION_WORLD)) : vec3(0.0));
 	FOG = haze_of(place, CAMERA_POSITION_WORLD, mist, sight.xy);
 }
 
