@@ -64,6 +64,14 @@ camp_place={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
 }
+source_map={
+"type": "sampler2D",
+"value": ""
+}
+source_place={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
 change_clock={
 "type": "float",
 "value": 0.0

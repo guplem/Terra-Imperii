@@ -96,7 +96,8 @@ public sealed class LandWordTests
         var bush = town.World.Create();
         town.World.Set(bush, SmallTown.At(60, 40));
         town.World.Set(bush, new Wild(WildType.BerryBush, 1000, 0, 4));
-        Assert.Null(LandWord.Of(town.World, English, plan, new()));
+        // No berry is ripe in spring.
+        Assert.Equal(("Nothing to gather now, but it grows here", false), Say(town, plan));
     }
 
     [Theory]

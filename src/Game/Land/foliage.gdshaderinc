@@ -7,6 +7,8 @@
 
 // True for a bush, a flower and high grass, which go away under many feet. A tree stays.
 uniform bool is_low = false;
+// True for a thing that people gather.
+uniform bool is_source = false;
 #ifdef NEAR
 // Where the look of a near crown begins to go away, and where it is gone. `NearLeaves.LookAt` gives both.
 global uniform vec2 near_look;
@@ -111,7 +113,7 @@ void vertex() {
 	VERTEX *= grown(INSTANCE_CUSTOM.a);
 #endif
 	VERTEX *= (is_low ? untrodden(root.xz) : 1.0) * drawn(root.xz);
-	sight = vec3(sight_at(root.xz), is_low ? 0.0 : camp_light(root.xz));
+	sight = vec3(sight_at(root.xz), is_source ? source_light(root.xz) : is_low ? 0.0 : camp_light(root.xz));
 	float any = any_of(root);
 	float is_limb = step(0.14, UV.y) * step(UV.y, 0.18);
 	float bare = falls * winter() * (1.0 - is_limb);
@@ -249,11 +251,11 @@ void fragment() {
 	color.r += dab * 0.025 * step(0.1, leaf);
 	// Snow lies on the top of the leaves.
 	color = mix(color, SNOW, snow(0.62 + up * 0.36, place.y, dabs) * smoothstep(0.0, 0.5, up));
-	color = mix(color, vec3(0.72, 0.93, 0.30) * (0.55 + dot(color, vec3(0.6))), sight.z * 0.6);
+	color = is_source ? shine_tint(color, sight.z) : mix(color, vec3(0.72, 0.93, 0.30) * (0.55 + dot(color, vec3(0.6))), sight.z * 0.6);
 	vec3 paint = painted(clamp(color, 0.0, 1.0));
 	ALBEDO = seen(paint);
 	ROUGHNESS = 1.0;
-	EMISSION = paint * lamp_light(place.xz) * lamp_part;
+	EMISSION = paint * lamp_light(place.xz) * lamp_part + (is_source ? shine_glow(sight.z, distance(place, CAMERA_POSITION_WORLD)) : vec3(0.0));
 	FOG = haze_of(place, CAMERA_POSITION_WORLD, mist, sight.xy);
 }
 

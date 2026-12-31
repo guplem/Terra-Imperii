@@ -12,6 +12,9 @@ public sealed record GoodSign(Good Good, string Name, string Number, bool IsMiss
 {
     /// <summary>What a tip says about this good, such as where the rest is.</summary>
     public string More { get; init; } = "";
+
+    /// <summary>Not to take now, so the screen shows it pale.</summary>
+    public bool IsPale { get; init; }
 }
 
 /// <summary>One line of signs. All panels, tips and messages show goods with it.</summary>

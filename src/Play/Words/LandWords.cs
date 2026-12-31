@@ -30,15 +30,27 @@ public sealed record LandWord(string Text, bool IsGood, string Brief)
     /// <param name="building">The plan or the building.</param>
     /// <param name="wood">Counts the trees.</param>
     /// <param name="self">The entity of a building that stands already.</param>
-    public static LandWord? Of(World world, Texts texts, Building building, WoodAnswers wood, Entity self = default) => building.Role switch
+    /// <param name="wild">Finds what people gather, and what a flock finds.</param>
+    public static LandWord? Of(World world, Texts texts, Building building, WoodAnswers wood, Entity self = default, WildAnswers? wild = null) => building.Role switch
     {
         Role.Water when GroundWater.Of(world) is null => null,
         Role.Water => LandGifts.WaterUnder(world, building) == WaterBelow.Near ? new(texts["land.water-near"], true, texts["land.water-near.brief"]) : new(texts["land.water-deep"], false, texts["land.water-deep.brief"]),
         Role.Wood => OfWood(texts, wood.Of(world, building, self)),
-        Role.Gather => WildWords.KnowsSomeNear(world, building.Entrance.Center) ? null : new(texts["land.wild-none"], false, texts["land.wild-none.brief"]),
+        Role.Gather => OfGather(world, texts, building, wild ?? new(), self),
+        Role.Herd => OfGrazing(world, texts, building, wild ?? new()),
         Role.Hunt => HuntWords.Land(world, texts, building),
         _ => DigWords.Ground(world, texts, building) is { } ground ? new(ground.Text, LandGifts.Percent(world, building) >= GoodPace, ground.Brief) : null,
     };
+
+    private static LandWord OfGather(World world, Texts texts, Building camp, WildAnswers wild, Entity self) =>
+        WildWords.Land(texts, wild.Of(world, camp, self), wild.Lacking(world));
+
+    private static LandWord OfGrazing(World world, Texts texts, Building fold, WildAnswers answers)
+    {
+        var (grass, water) = answers.Grazing(world, fold);
+        var key = !grass ? "land.grass-none" : water ? "land.grazing" : "land.grazing-dry";
+        return new(texts[key], grass && water, texts[$"{key}.brief"]);
+    }
 
     private static LandWord OfWood(Texts texts, WoodSupply wood) => wood switch
     {

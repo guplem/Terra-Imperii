@@ -6,13 +6,14 @@ using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Living;
 using Terra.Sim.Paths;
+using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
 
 namespace Terra.Sim.Herding;
 
 /// <summary>Finds grass and water for a flock, and tells the shepherd where to go.</summary>
-internal sealed class Pastures(Ways ways)
+public sealed class Pastures(Ways ways)
 {
     // In cells. Sheep beside the houses look wrong, and far away nobody sees them.
     private const int Nearest = 9;
@@ -35,7 +36,7 @@ internal sealed class Pastures(Ways ways)
     private readonly Springs _springs = new(ways);
 
     /// <summary>The next action of the shepherd, or null when the flock needs nobody.</summary>
-    public Act? Next(World world, Ways roads, Entity person, Entity fold)
+    internal Act? Next(World world, Ways roads, Entity person, Entity fold)
     {
         if (!Flocks.NeedsShepherd(world, fold))
         {
@@ -84,14 +85,27 @@ internal sealed class Pastures(Ways ways)
         return Grass(world, door, city) is { } grass ? flock with { Stop = grass.Center, Until = world.Now + StopTicks } : null;
     }
 
+    /// <summary>What the flock of a fold here finds: free grass to walk to, and water near. A plan knows only what the city saw.</summary>
+    public (bool Grass, bool Water) Around(World world, Building fold, int city)
+    {
+        var door = fold.Entrance;
+        return (Meadows(world, door, city).Any(cell => !Sights.IsUnknown(world, city, cell)),
+            _springs.Nearest(world, door, city) is { } water && water.Cost <= FarWater * CostMap.Flat && !Sights.IsUnknown(world, city, water.At));
+    }
+
     // Any good place in the ring around the sheepfold, so that the flock is not at the same one each day.
     private Cell? Grass(World world, Cell door, int city)
+    {
+        List<Cell> good = [.. Meadows(world, door, city)];
+        return good.Count == 0 ? null : good[world.Random.Next(good.Count)];
+    }
+
+    private IEnumerable<Cell> Meadows(World world, Cell door, int city)
     {
         var land = Placement.TheLand(world);
         var used = Used(world, door);
         var territory = _borders.For(world, city);
         bool IsFree(Cell cell) => IsGrass(land, cell) && !used.ContainsKey(cell) && (territory.At(world, cell) is not { } holder || holder == city);
-        List<Cell> good = [];
         for (var r = door.R - Farthest; r <= door.R + Farthest; r += 2)
         {
             for (var c = door.C - Farthest; c <= door.C + Farthest; c += 2)
@@ -101,11 +115,10 @@ internal sealed class Pastures(Ways ways)
                     && IsFree(new(c - Room, r - Room)) && IsFree(new(c + Room, r - Room)) && IsFree(new(c - Room, r + Room)) && IsFree(new(c + Room, r + Room))
                     && ways.Distance(world, cell, door) <= LongestWalk)
                 {
-                    good.Add(cell);
+                    yield return cell;
                 }
             }
         }
-        return good.Count == 0 ? null : good[world.Random.Next(good.Count)];
     }
 
     // Each cell with a building, a field or a tree.

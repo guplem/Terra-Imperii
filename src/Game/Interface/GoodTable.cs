@@ -18,6 +18,7 @@ internal sealed partial class GoodTable : Container
     private const float BetweenGoods = 11;
     private const float BetweenLines = 3;
     private const float AfterTitle = 9;
+    private static readonly Color Pale = new(1, 1, 1, 0.45f);
 
     private readonly IconStudio _studio;
     private readonly float _width;
@@ -77,6 +78,7 @@ internal sealed partial class GoodTable : Container
             number.Visible = sign.Number.Length > 0;
             number.AddThemeColorOverride("font_color", sign.IsMissing ? Style.Care : Style.Ink);
             warning.Visible = sign.IsMissing;
+            part.Modulate = sign.IsPale ? Pale : Colors.White;
         }
         foreach (var (line, words) in lines.Where(line => line.Words.Length > 0).Zip(_words))
         {

@@ -14,6 +14,9 @@ internal sealed partial class PlayState
     /// <summary>The trees around a camp.</summary>
     public WoodAnswers Wood { get; } = new();
 
+    /// <summary>What the people of a gatherers' camp find.</summary>
+    public WildAnswers Wild { get; } = new();
+
     /// <summary>The nearest free person comes to work at this place.</summary>
     public void Call(Entity place)
     {
