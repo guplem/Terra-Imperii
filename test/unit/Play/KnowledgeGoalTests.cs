@@ -7,6 +7,7 @@ using Terra.Sim.History;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Orders;
 using Terra.Sim.Tests;
+using Terra.Sim.Tests.Living;
 using Xunit;
 
 namespace Terra.Play.Tests;
