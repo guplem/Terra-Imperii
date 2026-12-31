@@ -104,7 +104,7 @@ public sealed class KnowledgeWordTests
     {
         _town.Run(1);
         Did(Statistic.TreesCut, 16);
-        Assert.Equal("Trees cut: 16 of 40\nClick: see what brings it", Terra.Play.Build.BuildingCards.Of(_town.World, English, BuildingType.TimberHouse).Note);
+        Assert.Equal("Trees cut: 16 of 48\nClick: see what brings it", Terra.Play.Build.BuildingCards.Of(_town.World, English, BuildingType.TimberHouse).Note);
 
         // Its first step is missing, and the card says so.
         Assert.Equal("Baskets of clay dug: 0 of 30\nFirst: Lime mortar.", KnowledgeWords.HowToLearn(_town.World, English, Piece.Bricks));

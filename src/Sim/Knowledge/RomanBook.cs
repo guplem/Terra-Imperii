@@ -23,7 +23,7 @@ internal static class RomanBook
         new(Piece.Crane, Statistic.StonesLaid, 180, Piece.Arch, Piece.WellPulley),
 
         // Everybody works with wood, so it comes with no school soon after the village became a town.
-        new(Piece.Carpentry, Statistic.TreesCut, 40),
+        new(Piece.Carpentry, Statistic.TreesCut, 48),
         new(Piece.AxeHeads, Statistic.TreesCut, 64),
         new(Piece.FrameSaw, Statistic.TreesCut, 160, Piece.AxeHeads),
         new(Piece.DomeOven, Statistic.LoavesBaked, 110),

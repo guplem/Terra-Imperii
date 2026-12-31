@@ -30,12 +30,12 @@ public sealed class SchoolSheetTests
     {
         Statistics.Add(_town.World, 0, Statistic.TreesCut, 16);
         var trees = Row(Statistic.TreesCut);
-        Assert.Equal(("Cut trees", "16 of 40", "Leads to: carpentry"), (trees.Name, trees.Number, trees.LeadsTo));
+        Assert.Equal(("Cut trees", "16 of 48", "Leads to: carpentry"), (trees.Name, trees.Number, trees.LeadsTo));
         Assert.Equal("Each lesson counts as 8 trees. Click: the pupils practice this.", trees.Help);
 
         // The next piece takes the place of the first one, and what is done stays done.
-        Statistics.Add(_town.World, 0, Statistic.TreesCut, 24);
-        Assert.Equal(("40 of 64", "Leads to: better axe heads"), (Row(Statistic.TreesCut).Number, Row(Statistic.TreesCut).LeadsTo));
+        Statistics.Add(_town.World, 0, Statistic.TreesCut, 32);
+        Assert.Equal(("48 of 64", "Leads to: better axe heads"), (Row(Statistic.TreesCut).Number, Row(Statistic.TreesCut).LeadsTo));
         Assert.Equal(Sheet().Rows.Select(row => row.Statistic).Order(), Sheet().Rows.Select(row => row.Statistic));
     }
 

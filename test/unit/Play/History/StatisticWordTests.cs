@@ -68,9 +68,9 @@ public sealed class StatisticWordTests
         string Next(Statistic statistic) => Look(town).Rows.Single(row => row.Statistic == statistic).Next;
         Statistics.Add(town.World, 0, Statistic.TreesCut, 5);
         Statistics.Add(town.World, 0, Statistic.LoavesEaten, 5);
-        Assert.Equal(("5 of 40 for carpentry", ""), (Next(Statistic.TreesCut), Next(Statistic.LoavesEaten)));
-        Statistics.Add(town.World, 0, Statistic.TreesCut, 35);
-        Assert.Equal("40 of 64 for better axe heads", Next(Statistic.TreesCut));
+        Assert.Equal(("5 of 48 for carpentry", ""), (Next(Statistic.TreesCut), Next(Statistic.LoavesEaten)));
+        Statistics.Add(town.World, 0, Statistic.TreesCut, 43);
+        Assert.Equal("48 of 64 for better axe heads", Next(Statistic.TreesCut));
     }
 
     [Fact]
