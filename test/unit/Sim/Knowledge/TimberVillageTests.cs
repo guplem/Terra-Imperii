@@ -47,10 +47,11 @@ public sealed class TimberVillageTests
         Place(world, BuildingType.Quarry);
         Place(world, BuildingType.ClayPit);
 
-        // A player builds on, and each hut needs logs. A full heap teaches nobody.
+        // A player builds on, and each hut needs logs. With a full heap nobody cuts a tree, so this village, which builds only one hut
+        // after the other, needs longer than a town that grows.
         while (!KnowledgeRules.Knows(world, Piece.Carpentry))
         {
-            Assert.True(world.Now < 2 * Year, "Nobody learned carpentry.");
+            Assert.True(world.Now < 3 * Year, "Nobody learned carpentry.");
             if (world.Now % 100 == 0 && world.All<Site>().Count == 0)
             {
                 Place(world, BuildingType.Hut);

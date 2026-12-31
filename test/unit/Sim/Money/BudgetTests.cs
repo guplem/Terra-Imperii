@@ -29,6 +29,8 @@ public sealed class BudgetTests
 
     private static long Purses(CoinTown town) => town.World.All<Purse>().Sum(item => item.Component.Coins);
 
+    private static double InChest(CoinTown town) => town.Chest.Coins / (double)CoinRules.All(town.World);
+
     private static double MoodFromCoins(CoinTown town) => town.World.All<Mood>()
         .Average(item => item.Component.Reasons.Items.Where(reason => CoinMood.Causes.Contains(reason.Cause)).Sum(reason => reason.Value));
 
@@ -76,7 +78,9 @@ public sealed class BudgetTests
         var (free, taxed) = (Town(), Town((CoinLever.Tax, 3)));
         free.Days(6);
         taxed.Days(6);
-        Assert.True(taxed.Chest.Coins > free.Chest.Coins, $"{taxed.Chest.Coins} is not more than {free.Chest.Coins}.");
+
+        // Each family that comes brings new coins, and the towns do not get the same number of families. So the part of all coins counts.
+        Assert.True(InChest(taxed) > InChest(free) + 0.05, $"{InChest(taxed):F2} is not more than {InChest(free):F2}.");
         Assert.True(Purses(taxed) < Purses(free));
         Assert.True(MoodFromCoins(taxed) <= MoodFromCoins(free) - 8);
         Assert.True(taxed.Chest.Yesterday.Tax > 0);

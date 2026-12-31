@@ -53,6 +53,11 @@ public sealed class StatisticTests
         int trees = 0, sacks = 0, plants = 0, stones = 0, ready = 0, walls = 0;
         for (var tick = 0; tick < Calendar.TicksPerYear; tick++)
         {
+            if (tick == 1)
+            {
+                // The town would learn this oven in the middle of the year, and then a jar gives more loaves.
+                KnowledgeRules.Teach(world, [Piece.DomeOven]);
+            }
             if (tick == 2_000)
             {
                 town.Order(new PlaceBuilding(BuildingType.Hut, 10, 42, 0));
@@ -94,7 +99,7 @@ public sealed class StatisticTests
             }
         }
         var baked = town.Total(Good.Bread) - start[Good.Bread] + eaten[Good.Bread];
-        var drawn = town.Total(Good.Water) - start[Good.Water] + (baked / 8);
+        var drawn = town.Total(Good.Water) - start[Good.Water] + (baked / 9);
         var milled = start[Good.Grain] + sacks - eaten[Good.Grain] - town.Total(Good.Grain);
         var log = CityLog.Of(world);
         Assert.Equal(
