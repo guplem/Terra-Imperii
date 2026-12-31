@@ -89,7 +89,13 @@ internal static class Solids
         }
         foreach (var box in Of(building))
         {
-            if (box.Left < right && box.Right > left && box.Back < front && box.Front > back && box.Far(from) is var far && (far > 0 || from == to))
+            var far = box.Far(from);
+            if (far == 0)
+            {
+                // Someone who stands in a solid part, such as a worker in the rock, can go out over all of it.
+                return from == to ? [(box, 0)] : [];
+            }
+            if (box.Left < right && box.Right > left && box.Back < front && box.Front > back)
             {
                 near.Add((box, far >= Air - Rounding ? air : far + 1));
             }

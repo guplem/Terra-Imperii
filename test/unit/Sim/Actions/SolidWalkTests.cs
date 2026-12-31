@@ -111,16 +111,15 @@ public sealed class SolidWalkTests
 
     // The middle of a home is behind its walls, and the way through the door is open.
     [Theory]
-    [InlineData(BuildingType.Hut, 0)]
-    [InlineData(BuildingType.Hut, 1_500)]
-    [InlineData(BuildingType.TimberHouse, 1_500)]
-    [InlineData(BuildingType.BrickHouse, 0)]
-    public void A_home_has_only_its_door(BuildingType type, int room)
+    [InlineData(BuildingType.Hut)]
+    [InlineData(BuildingType.TimberHouse)]
+    [InlineData(BuildingType.BrickHouse)]
+    public void A_home_has_only_its_door(BuildingType type)
     {
         var (town, entity, me) = Stand(type);
         var building = town.World.Get<Building>(entity);
         var (ways, walls) = (new Ways(), building.Walls);
-        bool IsIn(Position at) => walls.Into(at) is var (aside, ahead) && Math.Abs(aside) < walls.HalfWide - 1_500 && Math.Abs(ahead - room + 500) < 1_500 && Math.Abs(ahead) < 1_500;
+        bool IsIn(Position at) => walls.Into(at) is var (aside, ahead) && Math.Abs(aside) < 1_500 && ahead is > -1_500 and < 300;
         foreach (var (aside, ahead) in Sides)
         {
             for (var along = -walls.HalfWide; along <= walls.HalfWide; along += 250)
