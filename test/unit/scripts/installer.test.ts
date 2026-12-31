@@ -306,7 +306,8 @@ test.if(windows)(
   "says what to do when a program never lets go of a new file",
   async () => {
     const { from, said, code } = await installWithHeldFile(60_000);
-    expect(said.replaceAll(/\s+/g, " ")).toContain("Wait a minute, then run this command again.");
+    // Windows PowerShell breaks the lines of an error at any letter.
+    expect(said.replaceAll(/\s/g, "")).toContain("Waitaminute,thenrunthiscommandagain.");
     expect(code).toBe(1);
     expect(existsSync(join(from.installed, "versions", "0.0.1"))).toBe(false);
   },

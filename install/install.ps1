@@ -34,6 +34,19 @@ $install = {
         }
         finally { $answer.Dispose() }
     }
+    # An antivirus reads new files, and the picture lists them. Windows moves no folder with an open file in it.
+    # So this tries for ten seconds, like the updates of the game.
+    function Wait-Free($action, $advice) {
+        for ($try = 1; ; $try++) {
+            try { & $action; return }
+            catch {
+                $fault = $_.Exception.GetBaseException()
+                if ($fault -isnot [IO.IOException] -and $fault -isnot [UnauthorizedAccessException]) { throw }
+                if ($try -ge 20) { throw $advice }
+            }
+            [Threading.Thread]::Sleep(500)
+        }
+    }
     $from = if ($env:TERRA_RELEASE_URL) { $env:TERRA_RELEASE_URL } else { 'https://github.com/guplem/Terra-Imperii/releases/latest/download' }
     $root = if ($env:TERRA_INSTALL_DIR) { $env:TERRA_INSTALL_DIR } else { Join-Path $env:LOCALAPPDATA 'Programs\TerraImperii' }
     $zip = 'terra-imperii-windows-x64.zip'
@@ -86,12 +99,11 @@ $install = {
     # The old game stays complete until the new one stands in its place. The end of the script puts it back or deletes it.
     if ([IO.Directory]::Exists($target)) {
         $state.Target = $target; $state.Old = "$target.old.$([guid]::NewGuid().ToString('N')).tmp"
-        try { [IO.Directory]::Move($target, $state.Old) }
-        catch { throw 'Close Terra Imperii, then run this command again.' }
+        Wait-Free { [IO.Directory]::Move($target, $state.Old) } 'Close Terra Imperii, then run this command again.'
     }
-    [IO.Directory]::Move($fresh, $target)
+    Wait-Free { [IO.Directory]::Move($fresh, $target) } 'Another program, such as an antivirus, uses the new files. Wait a minute, then run this command again.'
     $program = Join-Path $root 'TerraImperii.exe'
-    [IO.File]::Copy((Join-Path $work $launcher), $program, $true)
+    Wait-Free { [IO.File]::Copy((Join-Path $work $launcher), $program, $true) } 'Close Terra Imperii, then run this command again.'
     if (-not $env:TERRA_NO_SHORTCUT) {
         $menu = if ($env:TERRA_SHORTCUT_DIR) { $env:TERRA_SHORTCUT_DIR } else { [Environment]::GetFolderPath('Programs') }
         $link = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $menu 'Terra Imperii.lnk'))
