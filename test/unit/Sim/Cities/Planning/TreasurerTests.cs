@@ -23,6 +23,9 @@ public sealed class TreasurerTests
         town.UntilSale();
         town.Town.Until(() => town.World.Now % Calendar.TicksPerDay == 0, Calendar.TicksPerDay);
         town.Days(days);
+
+        // In spring nobody buys firewood, so the chest needs more for the days that the forecast sees.
+        CoinRules.Change(town.World, Ownership.FirstCity, chest => chest with { Coins = chest.Coins * 3 });
         return town;
     }
 

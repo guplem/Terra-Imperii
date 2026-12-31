@@ -82,7 +82,7 @@ public sealed class MoodTests
     public void Nobody_in_danger_has_a_good_mood(int food, int water, int warmth, int health)
     {
         var town = new SmallTown(200);
-        town.WaitUntil(3 * Day);
+        town.WaitUntil(3 * Calendar.TicksPerSeason);
         town.Building(BuildingType.BrickHouse, 20, 20);
         town.Building(BuildingType.Temple, 40, 20);
         town.Building(BuildingType.Market, 20, 40);

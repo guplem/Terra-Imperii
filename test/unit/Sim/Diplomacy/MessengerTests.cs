@@ -235,7 +235,7 @@ public sealed class MessengerTests
         {
             town.World.Remove<Needs>(person);
         }
-        town.WaitUntil((3 * Day) + 1);
+        town.WaitUntil((3 * Calendar.TicksPerSeason) + 1);
         for (var i = 0; i < 3; i++)
         {
             town.Settler(88 + i, 60).For(town, city);

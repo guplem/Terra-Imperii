@@ -68,7 +68,7 @@ public sealed class TradeTests
     {
         var (town, city, _, _) = Neighbors.Two([(Good.Bread, 60)], [(Good.Bread, 90)]);
         town.Meet(city, new(RelationPart.Trust, RelationCause.Helped, 200), new(RelationPart.Trust, RelationCause.Gift, 200));
-        town.Run((3 * Day) + 500);
+        town.Run((3 * Calendar.TicksPerSeason) + 500);
         Assert.True(town.Feels(city).Points(RelationCause.Helped) > town.Feels(city).Points(RelationCause.Gift));
     }
 
@@ -80,7 +80,7 @@ public sealed class TradeTests
         town.Meet(city);
         // It offered goods for the wood already, and nobody said yes.
         Relations.Change(town.World, city, 0, relation => relation with { NextOffer = 90 * Day });
-        town.Answer(Purpose.AskForWood, Choice.GiveGift, 3 * Day);
+        town.Answer(Purpose.AskForWood, Choice.GiveGift, 3 * Calendar.TicksPerSeason);
         Assert.True(town.Feels(city).Points(RelationCause.Helped) > 10);
         Assert.Equal(60, town.Total(Good.Wood));
     }
@@ -119,8 +119,8 @@ public sealed class TradeTests
     {
         var (town, city, _, _) = Neighbors.Two([(Good.Stone, 60), (Good.Bread, 60)], [(Good.Bread, 90)]);
         var debt = Owe(town, city, new(Good.Bread, 6), new(Good.Stone, 2));
-        town.World.Set(debt, town.World.Get<Agreement>(debt) with { Next = 3 * Day });
-        town.Run((3 * Day) + 250);
+        town.World.Set(debt, town.World.Get<Agreement>(debt) with { Next = 3 * Calendar.TicksPerSeason });
+        town.Run((3 * Calendar.TicksPerSeason) + 250);
         Assert.Equal("trade.Winter", town.World.Get<Agreement>(debt).PauseKey);
     }
 

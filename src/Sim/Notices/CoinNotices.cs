@@ -18,7 +18,7 @@ internal static class CoinNotices
             findings.Add(NoticeKind.ChestFalls, Severity.Warning, chest.ShortIn, Markets(world));
         }
         // In its first year, each chest is full.
-        else if (world.Now >= chest.SaleSince + Calendar.TicksPerYear && CityFeast.Check(world) == Refusal.None)
+        else if (world.Now >= chest.SaleSince + Calendar.FourDays && CityFeast.Check(world) == Refusal.None)
         {
             findings.Add(NoticeKind.ChestFull, Severity.Info, 1, Markets(world));
         }

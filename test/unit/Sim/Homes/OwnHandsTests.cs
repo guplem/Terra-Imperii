@@ -15,7 +15,7 @@ namespace Terra.Sim.Tests.Homes;
 
 public sealed class OwnHandsTests
 {
-    private const int Autumn = 2 * Day;
+    private const int Autumn = 2 * Calendar.TicksPerSeason;
 
     // One home at the edge of a wood, and a store with food and wood so many cells away.
     private static (SmallTown Town, Entity Store, Entity Home) Edge(int storeAt)
@@ -50,7 +50,7 @@ public sealed class OwnHandsTests
     {
         var (town, store, home) = Edge(14);
         town.World.Set(store, new Stock(Amounts.Of((Good.Bread, 80))));
-        town.Until(() => town.Stored(home, Good.Wood) >= Pantry.WinterLogs, Day);
+        town.Until(() => town.Stored(home, Good.Wood) >= Pantry.WinterLogs, Calendar.TicksPerSeason);
     }
 
     // A forest that is too far for a usual day is better than a winter with no fire.
@@ -145,7 +145,7 @@ public sealed class OwnHandsTests
         town.Building(BuildingType.Well, 26, 46);
         town.Wild(WildType.BerryBush, 14, 44);
         town.Wild(WildType.BerryBush, 14, 46);
-        town.WaitUntil(Day);
+        town.WaitUntil(Calendar.TicksPerSeason);
         town.Couple(22, 46);
         town.Until(() => town.World.All<Errand>().Any(item => item.Component is { Kind: ErrandKind.Gather, Why: OwnReason.NothingInStores } && item.Component.ForHome == home.Id), 400);
         town.Until(() => town.Stored(home, Good.Berries) == 2, 1_500);
@@ -221,7 +221,7 @@ public sealed class OwnHandsTests
         town.Building(BuildingType.Store, 34, 40, 0, (Good.Bread, 80), (Good.Wood, 40));
         town.Building(BuildingType.Well, 26, 46);
         town.Wild(WildType.BerryBush, 14, 44);
-        town.WaitUntil(Day);
+        town.WaitUntil(Calendar.TicksPerSeason);
         town.Couple(22, 46);
         for (var i = 0; i < 200; i++)
         {
@@ -236,7 +236,7 @@ public sealed class OwnHandsTests
         var town = new SmallTown(128);
         var home = town.Building(BuildingType.Hut, 20, 40);
         town.Building(BuildingType.Store, 90, 40, 0, (Good.Wood, 40), (Good.Bread, 40));
-        town.WaitUntil((3 * Day) + 1_500);
+        town.WaitUntil((3 * Calendar.TicksPerSeason) + 1_500);
         var (wife, man) = town.Couple(22, 46);
         var pile = Piles.Drop(town.World, SmallTown.At(24, 48), Good.Wood, 3);
         town.World.Set(pile, new OwnLogs(home.Id, OwnReason.StoreIsFar, town.World.Now));
@@ -255,7 +255,7 @@ public sealed class OwnHandsTests
         var home = town.Building(BuildingType.Hut, 20, 40);
         var store = town.Building(BuildingType.Store, 70, 40, 0, (Good.Wood, 40));
         town.Building(BuildingType.Well, 26, 46);
-        town.WaitUntil(Day);
+        town.WaitUntil(Calendar.TicksPerSeason);
         var (wife, _) = town.Couple(22, 46);
         town.Run(1);
         var keeper = Keepers.HomeOf(town.World, wife) == home ? wife : town.World.All<Resident>().First(item => Keepers.HomeOf(town.World, item.Entity) == home).Entity;

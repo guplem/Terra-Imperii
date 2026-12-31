@@ -31,7 +31,7 @@ internal sealed class ForestBook
                 _own.Add((person.Id, errand.Kind, errand.To, errand.Why));
             }
         }
-        if (world.Now % Calendar.TicksPerYear > 1 || _years.Count > world.Now / Calendar.TicksPerYear)
+        if (world.Now % Calendar.FourDays > 1 || _years.Count > world.Now / Calendar.FourDays)
         {
             return;
         }

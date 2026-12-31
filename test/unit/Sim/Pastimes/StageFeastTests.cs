@@ -347,7 +347,7 @@ public sealed class StageFeastTests
     {
         Assert.InRange(Start, Clock.NightStart - 1_000, Clock.NightStart - 300);
         Assert.Equal(Day + Start, StageFeast.Date(Start - 10));
-        Assert.Equal((4 * Day) + Start, StageFeast.Date((3 * Day) + 50));
+        Assert.Equal(Calendar.TicksPerYear + Start, StageFeast.Date((3 * Calendar.TicksPerSeason) + 50));
     }
 
     [Fact]

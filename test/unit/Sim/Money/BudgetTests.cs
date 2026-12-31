@@ -244,7 +244,7 @@ public sealed class BudgetTests
     }
 
     [Fact]
-    public void The_chest_tells_of_its_riches_only_after_a_year()
+    public void The_chest_tells_of_its_riches_only_after_four_days()
     {
         var town = Town((CoinLever.Tax, 2));
         PayAll(town, 80);

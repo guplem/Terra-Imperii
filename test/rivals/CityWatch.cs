@@ -70,7 +70,7 @@ internal sealed class CityWatch(World world, int city, int place)
 
     public Story Tell(string mayor, ulong land)
     {
-        var year = _goods.TakeLast(Calendar.DaysPerYear + 1).ToArray();
+        var year = _goods.TakeLast(Calendar.DaysPerHour + 1).ToArray();
         return new()
         {
             Mayor = mayor,
@@ -141,7 +141,7 @@ internal sealed class CityWatch(World world, int city, int place)
         {
             var isGone = !world.Has<Building>(new(id));
             // A site that never gets ready is a plan that nobody follows.
-            if ((isGone || (world.Has<Site>(new(id)) && world.Now - since > Calendar.TicksPerYear)) && _slowSites.Add(id))
+            if ((isGone || (world.Has<Site>(new(id)) && world.Now - since > Calendar.FourDays)) && _slowSites.Add(id))
             {
                 _givenUp++;
                 _events.Add($"gives up {type}");

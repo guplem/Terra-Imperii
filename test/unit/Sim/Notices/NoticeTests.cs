@@ -52,9 +52,10 @@ public sealed class NoticeTests
     [InlineData(1, Severity.Info)]
     [InlineData(2, Severity.Warning)]
     [InlineData(3, Severity.Danger)]
-    public void The_warning_about_wood_comes_long_before_the_winter(int day, Severity severity)
+    public void The_warning_about_wood_comes_long_before_the_winter(int season, Severity severity)
     {
         var (town, store) = Hamlet(2, 2);
+        var day = season * Calendar.DaysPerSeason;
         for (var i = 0; i <= day; i++)
         {
             town.World.Set(store, new Stock(Amounts.Of((Good.Bread, 80))));
@@ -75,14 +76,14 @@ public sealed class NoticeTests
     public void Open_sites_that_need_the_logs_of_the_winter_give_the_notice_but_change_no_work(int day, Severity severity)
     {
         var (town, store) = Hamlet(2, 1, (Good.Bread, 80), (Good.Wood, 40));
-        town.WaitUntil(day * Day);
+        town.WaitUntil(day * Calendar.TicksPerSeason);
         for (var i = 0; i < 6; i++)
         {
             town.Site(BuildingType.Hut, 4 + (i * 6), 4);
         }
 
         // With the logs at home, no wall can take them.
-        FillStores(6);
+        FillStores(Pantry.WinterLogs);
         Assert.Null(Find(town, NoticeKind.LittleFuel));
         FillStores(0);
         Assert.Equal(severity, Find(town, NoticeKind.LittleFuel)?.Severity);
@@ -132,7 +133,7 @@ public sealed class NoticeTests
     public void Thirst_has_its_own_notice_with_the_people_and_those_who_go_away_do_not_count()
     {
         var town = new SmallTown();
-        town.WaitUntil(Day);
+        town.WaitUntil(Calendar.TicksPerSeason);
         town.Building(BuildingType.Well, 24, 20);
         town.Building(BuildingType.Hut, 20, 20);
         var dry = Needs.Fresh with { Water = 0, Food = 0, Health = 500 };
@@ -156,7 +157,7 @@ public sealed class NoticeTests
     public void Freezing_people_have_a_notice_also_when_the_store_is_full_of_wood()
     {
         var town = new SmallTown();
-        town.WaitUntil(3 * Day);
+        town.WaitUntil(3 * Calendar.TicksPerSeason);
         town.Building(BuildingType.Store, 40, 40, 0, (Good.Wood, 40));
         var home = town.Building(BuildingType.Hut, 20, 30);
         var cold = town.Settler(20, 26, needs: Needs.Fresh with { Warmth = 0, Health = 900 });
@@ -178,7 +179,7 @@ public sealed class NoticeTests
     public void A_cold_home_has_a_warning_before_anybody_loses_health()
     {
         var town = new SmallTown();
-        town.WaitUntil(3 * Day);
+        town.WaitUntil(3 * Calendar.TicksPerSeason);
         var home = town.Building(BuildingType.Hut, 20, 30);
         var cold = town.Settler(20, 26, needs: Needs.Fresh with { Warmth = Needs.Urgent - 1 });
         town.World.Set(cold, new Controlled());
@@ -191,7 +192,7 @@ public sealed class NoticeTests
     public void Who_freezes_with_no_home_needs_a_home_and_not_wood()
     {
         var town = new SmallTown();
-        town.WaitUntil(3 * Day);
+        town.WaitUntil(3 * Calendar.TicksPerSeason);
         var person = town.Settler(20, 26);
         town.World.Set(person, new Controlled());
         town.Run(51);
@@ -216,7 +217,7 @@ public sealed class NoticeTests
         town.Run(151);
         Assert.NotNull(Find(town, NoticeKind.HomesFull));
         var (cold, _) = Hamlet(1, 0, (Good.Bread, 80), (Good.Wood, 40));
-        cold.WaitUntil(3 * Day);
+        cold.WaitUntil(3 * Calendar.TicksPerSeason);
         cold.Couple(28, 35);
         cold.Couple(30, 35);
         FirstSteps(cold);
@@ -268,7 +269,7 @@ public sealed class NoticeTests
     public void Unhappy_people_give_a_notice_after_half_a_bad_day_and_it_becomes_urgent_before_they_leave()
     {
         var town = new SmallTown();
-        town.WaitUntil(2 * Day);
+        town.WaitUntil(2 * Calendar.TicksPerSeason);
         var person = town.Settler(20, 20, needs: Needs.Fresh with { LastMeal = Good.Grain });
         void Sad(int since) => town.World.Set(person, new Mood(-50, MoodReasons.None, town.World.Now - since));
         Sad(0);
@@ -340,7 +341,7 @@ public sealed class NoticeTests
 
         // The first autumn: the city has other cares.
         town.Building(BuildingType.Sheepfold, 50, 20);
-        town.WaitUntil(2 * Day);
+        town.WaitUntil(2 * Calendar.TicksPerSeason);
         People();
         Assert.Null(Missing(Severity.Info));
         foreach (var (person, _) in town.World.All<Needs>())
@@ -348,7 +349,7 @@ public sealed class NoticeTests
             town.World.Destroy(person);
         }
 
-        town.WaitUntil(5 * Day);
+        town.WaitUntil(5 * Calendar.TicksPerSeason);
         People();
         Assert.Equal(2, Missing(Severity.Info));
         Assert.Equal(1, Missing(Severity.Info, (Good.Clothes, 1)));
@@ -369,7 +370,7 @@ public sealed class NoticeTests
     public void In_autumn_missing_clothes_are_a_warning_but_only_for_a_city_with_sheep()
     {
         var town = new SmallTown();
-        town.WaitUntil(6 * Day);
+        town.WaitUntil(6 * Calendar.TicksPerSeason);
         town.World.Set(town.Settler(20, 26), new Controlled());
         town.Run(100);
         Assert.Equal(Severity.Info, Find(town, NoticeKind.FewClothes)?.Severity);
@@ -383,7 +384,7 @@ public sealed class NoticeTests
     public void A_hamlet_with_no_wool_reads_nothing_about_warm_clothes()
     {
         var town = new SmallTown(stage: 0);
-        town.WaitUntil(6 * Day);
+        town.WaitUntil(6 * Calendar.TicksPerSeason);
         town.World.Set(town.Settler(20, 26), new Controlled());
         town.Run(100);
         Assert.Null(Find(town, NoticeKind.FewClothes));

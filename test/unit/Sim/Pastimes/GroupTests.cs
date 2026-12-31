@@ -185,7 +185,7 @@ public sealed class GroupTests
         var town = new SmallTown();
         var (warm, cold) = (town.Building(BuildingType.Hut, 30, 30), town.Building(BuildingType.Hut, 36, 30));
         town.Building(BuildingType.Temple, 40, 20);
-        town.WaitUntil((3 * Day) + Clock.NightStart - 10);
+        town.WaitUntil((3 * Calendar.TicksPerSeason) + Clock.NightStart - 10);
         var (one, other) = (town.Settler(30, 36), town.Settler(37, 36));
         town.World.Set(one, new Resident(warm.Id));
         town.World.Set(other, new Resident(cold.Id));

@@ -23,7 +23,12 @@ public sealed class OwnHandsCoinTests
         town.UntilSale();
         town.World.Set(town.Store, new Selling());
         Fill(town, purse);
-        town.Town.Until(() => town.World.Now % Calendar.TicksPerYear >= 2 * Calendar.TicksPerDay, Calendar.TicksPerYear);
+        while (Clock.SeasonOf(town.World.Now) != Season.Autumn)
+        {
+            // There is always bread for the long way to the autumn.
+            town.World.Set(town.Store, new Stock(town.World.Get<Stock>(town.Store).Held.With(Good.Bread, 80 - town.Town.Stored(town.Store, Good.Bread))));
+            town.Town.Run(500);
+        }
         Fill(town, purse);
         return town;
     }
@@ -63,7 +68,12 @@ public sealed class OwnHandsCoinTests
     {
         var town = new CoinTown(families: 1);
         town.UntilSale();
-        town.Town.Until(() => town.World.Now % Calendar.TicksPerYear >= 2 * Calendar.TicksPerDay, Calendar.TicksPerYear);
+        while (Clock.SeasonOf(town.World.Now) != Season.Autumn)
+        {
+            // There is always bread for the long way to the autumn.
+            town.World.Set(town.Store, new Stock(town.World.Get<Stock>(town.Store).Held.With(Good.Bread, 80 - town.Town.Stored(town.Store, Good.Bread))));
+            town.Town.Run(500);
+        }
         var home = town.Homes[0];
         town.Town.Building(BuildingType.WoodCamp, 8, 16);
         var tree = town.Town.Tree(14, 30);

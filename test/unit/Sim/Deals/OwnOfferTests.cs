@@ -87,7 +87,7 @@ public sealed class OwnOfferTests
         // They bring the bread on the last afternoon of autumn, after the harvest. In winter nobody walks for a deal, so the
         // messenger leaves on the first morning of spring.
         _town.Until(() => IsWaiting, 2 * Day);
-        _town.Until(() => _town.World.All<Silence>().Count == 0, 3 * Day);
+        _town.Until(() => _town.World.All<Silence>().Count == 0, 2 * Calendar.TicksPerSeason);
     }
 
     // Else two cities of the computer would offer to each other for ever.

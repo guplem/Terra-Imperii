@@ -104,7 +104,7 @@ internal static class StartReport
         var world = StartCheck.Village(land);
         var player = new Player(true);
         var flow = new TownFlow();
-        while (world.Now < (long)years * Calendar.TicksPerYear)
+        while (world.Now < (long)years * Calendar.FourDays)
         {
             player.Tick(world);
             world.Tick();

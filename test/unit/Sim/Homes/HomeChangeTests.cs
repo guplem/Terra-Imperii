@@ -63,17 +63,17 @@ public sealed class HomeChangeTests
     [Fact]
     public void Five_huts_become_brick_houses_in_winter_and_nobody_sleeps_outside()
     {
-        var huts = Street(5, (3 * Day) + 200);
+        var huts = Street(5, (3 * Calendar.TicksPerSeason) + 200);
         _town.Building(BuildingType.Hut, 90, 66);
         Change(huts);
         while (Houses < 5)
         {
             Assert.Equal(0, Outside);
-            Assert.True(World.Now < 6 * Day, $"{Houses} houses");
+            Assert.True(World.Now < Calendar.TicksPerYear, $"{Houses} houses");
 
             // The homes look at their families each ten seconds, so the people of one hut can have none for a moment.
             Assert.InRange(World.All<Needs>().Count - World.All<Resident>().Count, 0, 4);
-            if (World.Now < 4 * Day)
+            if (World.Now < (3 * Calendar.TicksPerSeason) + Day)
             {
                 Assert.All(World.All<Needs>(), item => Assert.True(item.Component.Health > 400, $"{item}"));
             }
@@ -85,10 +85,10 @@ public sealed class HomeChangeTests
     [Fact]
     public void With_no_free_bed_a_hut_waits_for_the_spring()
     {
-        var huts = Street(2, (3 * Day) + 200);
+        var huts = Street(2, (3 * Calendar.TicksPerSeason) + 200);
         Change(huts);
         Assert.All(huts, hut => Assert.Equal(ChangeWait.Beds, HomeChange.WaitOf(World, hut)));
-        while (World.Now < 4 * Day)
+        while (World.Now < Calendar.TicksPerYear)
         {
             Assert.Equal((World.All<Needs>().Count, 0), (People(huts), Outside));
             _town.Run(50);
@@ -98,8 +98,8 @@ public sealed class HomeChangeTests
 
     // A house that begins at the end of the summer is not ready before the cold. So this hut waits too.
     [Theory]
-    [InlineData((2 * Day) - 300)]
-    [InlineData((2 * Day) - 2_500)]
+    [InlineData((2 * Calendar.TicksPerSeason) - 300)]
+    [InlineData((2 * Calendar.TicksPerSeason) - 2_500)]
     public void With_no_free_bed_nobody_leaves_a_hut_too_late_in_the_summer(long from)
     {
         var huts = Street(2, from);
@@ -115,7 +115,7 @@ public sealed class HomeChangeTests
         var huts = Street(1, Day);
         Change(huts);
         Assert.Equal(ChangeWait.None, HomeChange.WaitOf(World, huts[0]));
-        _town.Until(() => Houses == 1, (int)((2 * Day) - World.Now));
+        _town.Until(() => Houses == 1, (int)((2 * Calendar.TicksPerSeason) - World.Now));
     }
 
     [Fact]
@@ -145,7 +145,7 @@ public sealed class HomeChangeTests
     [Fact]
     public void The_player_can_keep_a_hut_that_waits_and_can_take_it_down()
     {
-        var huts = Street(3, (3 * Day) + 200);
+        var huts = Street(3, (3 * Calendar.TicksPerSeason) + 200);
         Change(huts);
         Assert.Equal(Refusal.NotReady, Demolishing.CheckReplace(World, huts[0], new(BuildingType.TimberHouse)));
         _town.Order(new CancelSite(huts[0].Id));
@@ -185,7 +185,7 @@ public sealed class HomeChangeTests
     [Fact]
     public void Nothing_takes_the_ground_of_a_house_that_a_home_waits_for()
     {
-        var hut = Street(1, (3 * Day) + 200)[0];
+        var hut = Street(1, (3 * Calendar.TicksPerSeason) + 200)[0];
         var next = Demolishing.Successor(World, World.Get<Building>(hut), new(BuildingType.BrickHouse));
         var free = next.Cells().First(cell => !World.Get<Building>(hut).Cells().Contains(cell));
         Building Way() => new(BuildingType.Road, free.C, free.R, 0);
@@ -273,7 +273,7 @@ public sealed class HomeChangeTests
         _town.Building(BuildingType.Store, 20, 44, 0, (Good.Bricks, 20), (Good.Wood, 40), (Good.Stone, 10), (Good.Bread, 80));
         _town.Building(BuildingType.DugWell, 40, 36, 0, (Good.Water, 8));
         _town.Know(BuildingType.BrickHouse);
-        _town.WaitUntil((3 * Day) + hour);
+        _town.WaitUntil((3 * Calendar.TicksPerSeason) + hour);
         _town.Couple(20, 30);
         _town.Couple(21, 30);
         _town.Until(() => People([hut]) == 4, 400);
@@ -282,7 +282,7 @@ public sealed class HomeChangeTests
         Change([hut]);
         _town.Until(() => World.Has<Household>(other), 300);
         _town.Until(() => World.Get<Stock>(other).Held is var held && held[Good.Wood] >= 4 && held[Good.Bread] > 0, 1_200);
-        while (World.Now < 4 * Day)
+        while (World.Now < Calendar.TicksPerYear)
         {
             Assert.All(World.All<Needs>(), item => Assert.Equal(Needs.Full, item.Component.Health));
             _town.Run(50);

@@ -44,7 +44,7 @@ public sealed class PeaceLengthTests
         Outcomes.Close(_town.World, _town.City, 0);
         _town.Agree(0, [DealPart.Goods(Good.Stone, 1)], DealPart.PeaceFor(Peaces.Season));
         Assert.Equal((Stance.Open, true), (_town.Feels.Stance, OldWrongs.IsAsleep(_town.World, wrong)));
-        _town.Until(() => !DealRules.HavePeace(_town.World, 0, _town.City), Day + 200);
+        _town.Until(() => !DealRules.HavePeace(_town.World, 0, _town.City), Calendar.TicksPerSeason + 200);
         Assert.Equal((40, Talks.Refused), (_town.World.Get<Grievance>(wrong).Points, _town.World.Get<Grievance>(wrong).Talks));
         Assert.Equal(Stance.Open, _town.Feels.Stance);
         Assert.Empty(_town.World.All<OldWrong>());
@@ -65,8 +65,8 @@ public sealed class PeaceLengthTests
         Assert.Equal((false, false, true), (Can(Peaces.Season), Can(Peaces.Year), Can(Peaces.ThreeYears)));
         Assert.Equal(0, _town.Feels.Points(RelationCause.KeptDeal));
         _town.Until(() => _town.World.All<Promise>().Count == 1, 3 * Day);
-        _town.Until(() => !_town.World.Has<Deal>(second), 5 * Day);
         Assert.Equal(Talks.Settled, _town.World.Get<Grievance>(wrong).Talks);
+        _town.Until(() => !_town.World.Has<Deal>(second), Calendar.TicksPerYear + Day);
     }
 
     // Else a player could agree a new peace again and again, and each one would count at once.

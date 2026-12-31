@@ -27,7 +27,10 @@ public static class Calendar
     /// One hour of play. It does not follow the seasons: a tree grows back, a pot breaks and a neighbor speaks again after as much
     /// play as ever.
     /// </summary>
-    public const int FourDays = 4 * TicksPerDay;
+    public const int FourDays = DaysPerHour * TicksPerDay;
+
+    /// <summary>The days of one hour of play at normal speed.</summary>
+    public const int DaysPerHour = 4;
 
     /// <summary>
     /// One year in the life of a body: 40 minutes. It does not follow the seasons, so a longer year gives nobody a longer childhood

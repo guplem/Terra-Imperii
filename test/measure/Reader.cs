@@ -70,7 +70,7 @@ internal sealed class Reader(World world, bool isDeaf)
         var world = NewGame.Create(GameChoices.Land(land), GameRules.Systems());
         var reader = new Reader(world, isDeaf);
         var (first, cold, missing) = (People(world), 0L, 0);
-        while (world.Now < (long)years * Calendar.TicksPerYear)
+        while (world.Now < (long)years * Calendar.FourDays)
         {
             if (world.Now % Pause == 0)
             {

@@ -61,7 +61,7 @@ public sealed class FlockTests
         Assert.True(Reach.Near(flock.At, town.World.Get<Position>(shepherd), Flocks.Call));
         town.WaitUntil(Clock.NightStart);
         Assert.True(Flocks.IsHome(town.World, fold));
-        town.WaitUntil(Day);
+        town.WaitUntil(Calendar.TicksPerSeason);
         Assert.True(Flocks.IsHome(town.World, fold));
     }
 
@@ -69,7 +69,7 @@ public sealed class FlockTests
     public void The_sheep_stay_in_the_fold_in_winter()
     {
         var (town, fold, _) = Pasture();
-        town.WaitUntil(3 * Day);
+        town.WaitUntil(3 * Calendar.TicksPerSeason);
         for (var i = 0; i < 30; i++)
         {
             town.Run(100);
@@ -126,7 +126,7 @@ public sealed class FlockTests
         {
             Shorn(town, fold);
             town.World.Set(fold, FlockOf(town, fold) with { Fleece = 0, DrankAt = -2 * Day });
-            town.WaitUntil(Day);
+            town.WaitUntil(Calendar.TicksPerSeason);
         }
         Assert.InRange(FlockOf(dry.Town, dry.Fold).Fleece, 1, FlockOf(wet.Town, wet.Fold).Fleece * 4 / 5);
     }
@@ -137,13 +137,13 @@ public sealed class FlockTests
         var (town, fold, _) = Pasture(River);
         town.Until(() => town.World.Has<Flock>(fold), 100);
         town.World.Set(fold, FlockOf(town, fold) with { Fleece = Flocks.FullFleece });
-        town.WaitUntil(Day);
+        town.WaitUntil(Calendar.TicksPerSeason);
         Assert.Equal(36, town.Total(Good.Wool));
-        town.WaitUntil(4 * Day);
+        town.WaitUntil(Calendar.TicksPerYear);
         Assert.Equal(36, town.Total(Good.Wool));
         // The next spring. A carrier must empty the fold before.
         town.World.Set(fold, Stock.Empty);
-        town.WaitUntil(5 * Day);
+        town.WaitUntil(Calendar.TicksPerYear + Day);
         Assert.Equal(36, town.Total(Good.Wool));
     }
 
@@ -157,7 +157,7 @@ public sealed class FlockTests
         town.World.Destroy(shepherd);
         town.WaitUntil(Clock.NightStart);
         Assert.True(Flocks.IsHome(town.World, fold));
-        town.WaitUntil(Day + 2_000);
+        town.WaitUntil(Calendar.TicksPerSeason + 2_000);
         Assert.True(Flocks.IsHome(town.World, fold));
     }
 
@@ -205,7 +205,7 @@ public sealed class FlockTests
         town.World.Set(fold, new Stock(Amounts.Of((Good.Wool, 4))));
         var weaver = town.Building(BuildingType.Weaver, 40, 28);
         town.World.Set(town.Person(42, 38), new Job(weaver.Id, true));
-        town.WaitUntil(Day);
+        town.WaitUntil(Calendar.TicksPerSeason);
         Assert.True(town.Total(Good.Clothes) + town.World.All<Terra.Sim.Living.Garment>().Count >= 4);
     }
 
@@ -263,7 +263,7 @@ public sealed class FlockTests
 
         // The shepherd is beside the fold in the morning, but has not come for them yet.
         town.World.Remove<Job>(shepherd);
-        town.WaitUntil(Day + 300);
+        town.WaitUntil(Calendar.TicksPerSeason + 300);
         Assert.True(Flocks.IsHome(town.World, fold));
     }
 

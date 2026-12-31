@@ -14,7 +14,7 @@ namespace Terra.Sim.Tests.Swimming;
 // Who goes into water gets wet, and time or a fire dries the clothes.
 public sealed class WetTests
 {
-    private const int Winter = 3 * Settlers.Day;
+    private const int Winter = 3 * Calendar.TicksPerSeason;
 
     // Deep water in the west, and shallow water in the south: 0.3 m under the surface.
     private static SmallTown WithWater() =>
