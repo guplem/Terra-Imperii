@@ -1,5 +1,6 @@
 using Terra.Play.Cities;
 using Terra.Play.Diplomacy;
+using Terra.Play.Wishes;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
@@ -48,6 +49,9 @@ public enum StepKind
 /// <param name="Thing">What the player selects, for <see cref="StepKind.Look"/>.</param>
 public sealed record NextStep(StepKind Kind, string Text, string Why, BuildingType? Build = null, int City = 0, Piece Piece = Piece.None, int Thing = 0)
 {
+    /// <summary>A good place for the building, or null. The player can choose another one.</summary>
+    public Building? Place { get; init; }
+
     /// <summary>The words over the button. When the click changes something at once, they say that first.</summary>
     public string Tip { get; init; } = Why;
 
@@ -84,13 +88,15 @@ public static class NextSteps
 
     private static NextStep? StepOf(World world, Texts texts, Notice notice) => notice switch
     {
+        { Key: WishList.Key, Way.Thing: var store and not 0 } => new(StepKind.Look, texts["step.store"], notice.Text, notice.Way.Type, Thing: store),
+
         // The button can stand in the panel of another place with a priority of its own, so it names the work.
         { Way: { Kind: StepKind.Importance, Type: { } work } way } => new(StepKind.Importance, texts["step.importance", texts[$"building.{work}"]], notice.Text, work, Thing: way.Thing)
         {
             Tip = $"{texts["step.importance.help"]}. {notice.Problem}",
         },
         { Way: { Kind: { } kind } way } => new(kind, texts[KeyOf(world, way)], notice.Text, way.Type, Thing: way.Thing),
-        { Build: { } type } => new(StepKind.Build, texts[$"step.{type}"], notice.Text, type),
+        { Build: { } type } => new(StepKind.Build, texts[$"step.{type}"], notice.Text, type) { Place = notice.Place },
         { Key: "notice.DealRefused", City: { } } when Squares.Has(world, Ownership.FirstCity) => new(StepKind.Square, texts["step.square"], notice.Text),
         { City: { } city } when RelationWords.IsOnThePage(notice) => new(StepKind.Neighbor, texts[RelationWords.IsAboutDeals(notice) ? "step.deal" : "step.neighbor"], notice.Text, City: city),
         { Piece: not Piece.None } => new(StepKind.Knowledge, texts["step.knowledge"], notice.Text, Piece: notice.Piece),

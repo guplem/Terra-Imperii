@@ -103,12 +103,13 @@ internal sealed partial class Robot
         };
     }
 
-    // The plate on the left: `lesson:Build` (this lesson stands there), `lesson:0` (none does), `wishes:2` (at least so many offers) and `wish:1` (the player follows one).
+    // The plate on the left: `lesson:Build` (this lesson stands there), `lesson:0` (none does), `hand:Shrine` (the player holds this building) and `suggests:1` (a good place fits it).
     private bool? Plate(string[] parts, int number) => parts[0] switch
     {
         "lesson" => (play.Tutor.Current?.Name ?? "0") == parts[1],
-        "wishes" => play.Wishes.IsReady && play.Wishes.Offers.Count >= number,
-        "wish" => play.Wishes.Followed is not null == (number != 0),
+        "hand" => $"{play.Held?.Type}" == parts[1],
+        "suggests" => play.Suggested is { } place && play.Held is { } held && held.Type == place.Type
+            && Placement.Check(play.World, place, Ownership.FirstCity) == Refusal.None == (number != 0),
         _ => null,
     };
 
