@@ -49,7 +49,7 @@ window.spanish = {
     "Un cazador arroja su lanza a una manada de ciervos en un prado junto al río. Un ciervo cae y los demás huyen.",
   "zones.text": "Encuentra las zonas ricas en piedra.",
   "zones.alt":
-    "Una cantera antes de construirla, sobre un campo de roca que brilla en verde en el centro y en amarillo en el borde. Una placa dice lo rico que es el suelo y cuántas piedras tiene.",
+    "Una cantera pequeña antes de construirla, sobre un campo de roca que brilla en verde en el centro y en amarillo en el borde. Una placa dice lo rico que es el suelo y lo que cuesta la cantera.",
   "canal.text": "Lleva agua a los campos secos con un canal.",
   "canal.alt": "Un canal va del río a un campo arado y a una aldea pequeña junto al mar.",
   "explore.title": "Descubre qué hay tras el horizonte",
@@ -76,7 +76,7 @@ window.spanish = {
   "knowledge.alt":
     "La página de los conocimientos, con lo que tu gente puede aprender ahora. El ladrillo cocido tiene una estrella.",
   "grave.alt":
-    "Seis tumbas en la hierba, fuera del pueblo, bajo un árbol. El panel de una muestra el nombre, la edad y la historia de esa vida.",
+    "Cinco tumbas en la hierba, fuera del pueblo, bajo un árbol. El panel de una muestra el nombre, la edad y la historia de esa vida.",
   "different.title": "Un juego de estrategia que te deja respirar",
   "calm.title": "Calma",
   "calm.text":

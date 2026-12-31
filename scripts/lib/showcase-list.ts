@@ -103,11 +103,12 @@ export const showcase: readonly Item[] = [
     options: ["--scene=town", "--citizens=100", "--play-for=110", "--time=16.5", "--look=0,-4,20,60,22"],
     steps: [
       ...noPlate,
-      // A parent, because the panel then shows the family too. This one sows at the river.
-      "until parent 60",
+      // The time stands still for the click, so the person cannot walk away from the mouse.
+      "pause on",
       "wait 1",
-      "click parent:0",
+      "click person",
       "expect some:1",
+      "pause off",
       // Else a ring around a house shows that the mouse is on it.
       "move 700,560",
       "wait 7",
@@ -223,7 +224,7 @@ export const showcase: readonly Item[] = [
       "key Tab",
       "key W",
       "view ground:256,152 100 20 46",
-      "move ground:256,152",
+      "move ground:256,166",
       "wait 3",
     ],
     width: 1400,
