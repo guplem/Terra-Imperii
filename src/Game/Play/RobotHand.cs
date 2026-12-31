@@ -32,9 +32,10 @@ internal sealed partial class Robot
         Button(true);
         await Frames(2);
         Button(false);
-        if (kind == "double")
+        if (kind is "double" or "fast-double")
         {
-            await Frames(2);
+            // In a slow picture, the second click comes before the game drew the page of the first one.
+            await Frames(kind == "double" ? 2 : 0);
             Button(true, true);
             await Frames(2);
             Button(false);

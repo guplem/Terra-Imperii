@@ -3,7 +3,8 @@
 # number of the page is the one of the rules.
 wait 1
 key L
-click part:LifeStatistics
+# The second click comes while the page of the charts still stands there.
+fast-double part:LifeStatistics
 expect life:Statistics
 expect part:TimeDay:0
 expect part:StatisticNone

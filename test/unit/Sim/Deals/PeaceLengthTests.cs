@@ -2,6 +2,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
+using Terra.Sim.History;
 using Terra.Sim.Notices;
 using Terra.Sim.Tests.Cities;
 using Xunit;
@@ -66,6 +67,21 @@ public sealed class PeaceLengthTests
         _town.Until(() => _town.World.All<Promise>().Count == 1, 3 * Day);
         _town.Until(() => !_town.World.Has<Deal>(second), 5 * Day);
         Assert.Equal(Talks.Settled, _town.World.Get<Grievance>(wrong).Talks);
+    }
+
+    // Else a player could agree a new peace again and again, and each one would count at once.
+    [Fact]
+    public void A_replaced_peace_is_no_kept_deal_but_the_goods_that_came_with_it_are()
+    {
+        int Kept(int city) => Statistics.Of(_town.World, city).Total[Statistic.DealsKept];
+        _town.Agree(0, [DealPart.PeaceFor(Peaces.Season)]);
+        var second = _town.Agree(0, [DealPart.Goods(Good.Stone, 1)], DealPart.Peace);
+        Assert.Equal(0, Kept(0));
+        _town.Until(() => _town.World.All<Promise>().Count == 1, 3 * Day);
+        Assert.Equal(0, Kept(0));
+        _town.Agree(0, [DealPart.PeaceFor(Peaces.ThreeYears)]);
+        Assert.False(_town.World.Has<Deal>(second));
+        Assert.Equal((1, 1), (Kept(0), Kept(_town.City)));
     }
 
     [Fact]
