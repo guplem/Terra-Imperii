@@ -106,7 +106,7 @@ internal sealed partial class AchievementPanel : PageFrame
             page.AddChild(new PartLine());
         }
         page.AddChild(Style.Row(0, new Steps(
-            [.. sheet.Branches.Select(part => new Step(part.Title, () => Choose(part.Branch), $"Branch{part.Branch}", () => new(AchievementWords.Name(Texts, part.Branch), Texts[part.IsWon ? "achievements.complete" : "achievements.brief"])))],
+            [.. sheet.Branches.Select(part => new Step(part.Title, () => Choose(part.Branch), $"Branch{part.Branch}"))],
             sheet.Branches.ToList().FindIndex(part => part.Branch == _branch))));
         page.AddChild(Rest(Style.Column(4, [.. sheet.Branches.First(part => part.Branch == _branch).Lines.Select(Row)])));
         AddChild(page);

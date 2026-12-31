@@ -1,7 +1,7 @@
 # options: --scene=town --play-for=500 --size=1280x720 --quality=low --time=11
 # After the goals, the plate offers wishes. The player follows one, looks at its place, and closes and opens the plate.
 click part:HintSkip
-until wishes:3 60
+until wishes:2 60
 expect wish:0
 click part:Wish0
 expect wish:1
@@ -17,7 +17,7 @@ expect part:Wish0:0
 click part:WishOpen
 expect part:Wish0
 
-# Below the mouse, the list stands still, and its first row is always there.
+# Below the mouse, the list stands still.
 until part:Notice0 60
 move part:Notice0
 wait 1

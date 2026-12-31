@@ -250,7 +250,7 @@ export const showcase: readonly Item[] = [
     options: ["--scene=town", "--citizens=60", "--play-for=630", "--time=16.5"],
     steps: [
       "click part:HintSkip",
-      "until wishes:3 60",
+      "until wishes:2 60",
       "click part:Wish0",
       "expect wish:1",
       "view ground:0,0 45 20 20",

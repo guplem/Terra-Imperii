@@ -691,7 +691,12 @@ Falling trees, stones and bodies use physics near the camera. Physics is only vi
 - Today there are three branches: welfare, families and crafts. A new branch comes with its part of the game, so the page never shows an empty branch. [A]
 - Each achievement is a count with a goal that stays possible for ever, so a mistake never closes a branch. The page always says what is missing, and no text asks the player to hurry. [A]
 - A complete branch wins the game. The game says it once, and the imperium goes on. [P for the win, A for the rest]
-- After the first goals, a plate offers up to three wishes: two from the people and the nearest achievement. The player follows one or none. Nothing has a clock, and a closed plate leaves a small button. [A]
+- The achievements tell the player what to try next, and the tutorial does not. No achievement stands at the left of the screen. [P] (#590)
+- A button with a laurel at the top, or the key J, opens the page of the achievements while the time goes on. First come the nearest achievements, at most one of each branch, with what to do and how much of it is there. Then the player chooses one branch. The first reward points at the button, one time. The menu keeps its page with all branches. [A] (#590)
+- An achievement that is only done or not, such as the first school, counts as a third when the page looks for the nearest one. So the school comes after the bread and before a dozen more workplaces. [A] (#590)
+- "Wood for the winter" uses the logs of the notice about the wood: what open sites still take does not count. It counts only in autumn, for a whole winter. Before the autumn, a full bar says "In autumn". [A] (#590)
+- A game that won keeps its win when a branch gets a new achievement. A branch with no win needs the new one too. [A] (#590)
+- After the first goals, a plate offers up to two wishes of the people. The player follows one or none. Nothing has a clock, and a closed plate leaves a small button. With no wish, nothing stands there. [A]
 - A wish of the people comes from a real reason of their mood, and the rules must allow the building at a place that helps them. Hungry, cold or ill people have no such wish, because the warnings speak then. [A]
 - When half of the homes that asked have it, the people nearby cheer, petals fall and somebody says thank you. [A]
 - The profile is a file on the computer of the player, with no account and no internet. It keeps the first time and the imperium of each achievement, also from an old save or the save of a friend. [A]

@@ -37,9 +37,9 @@ internal static class AchievementSigns
         _ => Good.None,
     };
 
-    public static Sign Of(Achievement achievement) => achievement switch
+    private static Sign Of(Achievement achievement) => achievement switch
     {
-        Achievement.SafeYear => Sign.Done,
+        Achievement.SafeYear => Sign.Home,
         Achievement.RoofForAll => Sign.Bed,
         Achievement.HappyPeople or Achievement.HappyCity => Sign.Happy,
         Achievement.FirstChild or Achievement.TenChildren or Achievement.Grandparent => Sign.Person,
