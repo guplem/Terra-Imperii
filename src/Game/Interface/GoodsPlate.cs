@@ -3,6 +3,7 @@ using Terra.Game.Play;
 using Terra.Play.Goods;
 using Terra.Play.History;
 using Terra.Play.Words;
+using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 

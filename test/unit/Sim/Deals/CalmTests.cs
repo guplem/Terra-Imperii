@@ -13,7 +13,7 @@ namespace Terra.Sim.Tests.Deals;
 // The deals bring few messengers, also when a neighbor needs something and has something else to say.
 public sealed class CalmTests
 {
-    private const int Year = Calendar.TicksPerYear;
+    private const int FourDays = Calendar.FourDays;
 
     [Theory, Trait("Time", "Long")]
     [InlineData(70, 0, Choice.Accept)]
@@ -21,12 +21,12 @@ public sealed class CalmTests
     [InlineData(-5, 60, Choice.Accept)]
     [InlineData(-5, 60, Choice.Refuse)]
     [InlineData(0, 0, Choice.Accept)]
-    public void One_neighbor_proposes_one_thing_in_a_year_and_never_sends_a_messenger_each_day(int trust, int fear, Choice answer)
+    public void One_neighbor_proposes_one_thing_in_four_days_and_never_sends_a_messenger_each_day(int trust, int fear, Choice answer)
     {
         var (with, proposals) = Messengers(trust, fear, answer, true);
         var (without, none) = Messengers(trust, fear, answer, false);
         Assert.Equal((0, trust == 0 ? 0 : 1), (none, proposals));
-        // One season has one day, and nobody travels in winter.
+        // The first four days are warm, so a messenger can come on each of them.
         Assert.True(Math.Max(with, without) <= 2, $"{with} messengers with proposals, and {without} without them.");
     }
 
@@ -34,15 +34,15 @@ public sealed class CalmTests
     {
         var town = new DealTown();
         Relations.Change(town.World, town.City, 0, relation => relation with { NextOffer = 0, NextAsk = 0, NextPresent = 0 });
-        Relations.Remember(town.World, town.City, 0, RelationPart.Trust, RelationCause.Welcome, trust, Year * 9);
-        Relations.Remember(town.World, town.City, 0, RelationPart.Fear, RelationCause.Welcome, fear, Year * 9);
+        Relations.Remember(town.World, town.City, 0, RelationPart.Trust, RelationCause.Welcome, trust, FourDays * 9);
+        Relations.Remember(town.World, town.City, 0, RelationPart.Fear, RelationCause.Welcome, fear, FourDays * 9);
         if (!hasDeals)
         {
             // The neighbor believes that it proposed something a moment ago.
-            town.World.Set(town.World.Create(), new LastProposal(town.City, 0, Year * 9));
+            town.World.Set(town.World.Create(), new LastProposal(town.City, 0, FourDays * 9));
         }
         var (all, proposals) = (0, 0);
-        for (var i = 0; i < Year / 20; i++)
+        for (var i = 0; i < FourDays / 20; i++)
         {
             town.Run(20);
             foreach (var (person, journey) in town.World.All<Journey>())
