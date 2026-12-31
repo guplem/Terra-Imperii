@@ -55,6 +55,7 @@ There are three levels. Each automatic action of a citizen must also be possible
 Direct control runs at normal speed. [P] Direct work (chop, carry, store) comes first. Direct combat comes second: shield, dodge and timed attacks. Both belong to version 1. [P]
 
 - Who leads a person sees the needs and the work of this person. The offered action belongs to the thing in view. The person can take a tool from its place and use it. [P] (#321)
+- A person whom the player leads stops only at things that the player can see, and walks into an open building from each open side. [P] A house has only its door. Wheels, and people whom nobody leads, keep the way to the door. [A] (#613)
 - A thing that this person may not use says why, such as the bed of somebody else. [P] (#321)
 - A very tired person walks and works slower. Nobody takes the control away from the player. [A] (#321)
 
