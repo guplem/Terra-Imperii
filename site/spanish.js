@@ -65,7 +65,8 @@ window.spanish = {
   "pets.alt":
     "En un camino entre cabañas de paja, una mujer se arrodilla y pone la mano en la cabeza de un perro oscuro con collar rojo.",
   "wish.text": "Tu gente te cuenta lo que sueña.",
-  "wish.alt": "Un pueblo junto a un río. Una fila a la derecha dice lo que desea una persona, y su panel tiene un botón para ello.",
+  "wish.alt":
+    "Un pueblo junto a un río. Una fila a la derecha dice lo que desea una persona, y su panel tiene un botón para ello.",
   "achievements.text": "Gana como más te guste.",
   "achievements.alt":
     "La página de los logros, con las ramas Bienestar, Familias y Oficios. Algunos tienen una medalla.",
