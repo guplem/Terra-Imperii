@@ -63,7 +63,9 @@ public static class Pantry
         var held = world.Get<Stock>(home).Held;
         if (GoodKinds.Of(good).Home == HomeUse.Winter)
         {
-            return held[good] >= WinterLogs / 2 ? 200 : Clock.IsWinter(world.Now) ? ColdHome : 800;
+            // In winter, a home with the logs of one day is not cold. Else half of the homes would call before each site for a whole season.
+            return Clock.IsWinter(world.Now) ? held[good] >= LogsPerWinterDay ? 200 : ColdHome
+                : held[good] >= WinterLogs / 2 ? 200 : 800;
         }
         if (GoodKinds.Of(good).Home == HomeUse.Kept)
         {

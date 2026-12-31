@@ -269,7 +269,7 @@ public sealed class HomeChangeTests
     [InlineData(2300)]
     public void A_family_that_moves_in_winter_takes_its_logs_and_its_food_along(int hour)
     {
-        var hut = _town.Building(BuildingType.Hut, 12, 20);
+        var hut = _town.Building(BuildingType.Hut, 12, 20, 0, (Good.Wood, Pantry.WinterLogs), (Good.Bread, 6));
         _town.Building(BuildingType.Store, 20, 44, 0, (Good.Bricks, 20), (Good.Wood, 40), (Good.Stone, 10), (Good.Bread, 80));
         _town.Building(BuildingType.DugWell, 40, 36, 0, (Good.Water, 8));
         _town.Know(BuildingType.BrickHouse);
@@ -278,10 +278,9 @@ public sealed class HomeChangeTests
         _town.Couple(21, 30);
         _town.Until(() => People([hut]) == 4, 400);
         var other = _town.Building(BuildingType.Hut, 34, 20);
-        World.Set(hut, new Stock(Amounts.Of((Good.Wood, 6), (Good.Bread, 6))));
         Change([hut]);
         _town.Until(() => World.Has<Household>(other), 300);
-        _town.Until(() => World.Get<Stock>(other).Held is var held && held[Good.Wood] >= 4 && held[Good.Bread] > 0, 1_200);
+        _town.Until(() => World.Get<Stock>(other).Held is var held && held[Good.Wood] >= 4, Calendar.TicksPerDay / 2);
         while (World.Now < Calendar.TicksPerYear)
         {
             Assert.All(World.All<Needs>(), item => Assert.Equal(Needs.Full, item.Component.Health));

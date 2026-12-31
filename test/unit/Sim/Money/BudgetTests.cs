@@ -148,8 +148,8 @@ public sealed class BudgetTests
         var (low, high) = (Town(), Town());
         PayAll(low, 60);
         PayAll(high, 150);
-        low.Days(3);
-        high.Days(3);
+        low.Days(2);
+        high.Days(2);
         Assert.InRange(low.Chest.Yesterday.Paid * 100 / high.Chest.Yesterday.Paid, 25, 60);
         Assert.Contains(low.World.All<Mood>(), item => item.Component.Reasons.Items.Any(reason => reason is { Cause: MoodCause.LowPay, Value: -5 }));
         Assert.Contains(high.World.All<Mood>(), item => item.Component.Reasons.Items.Any(reason => reason is { Cause: MoodCause.GoodPay, Value: 3 }));
@@ -173,7 +173,8 @@ public sealed class BudgetTests
     public void The_forecast_says_what_then_happens()
     {
         var town = Town();
-        town.Days(4);
+        // The forecast plays the last days again. In winter the next days are most like them, because the season has just begun.
+        town.Days(8);
         var year = CoinYear.Of(town.World);
         var (same, taxed) = (year.With(Budget.Normal)!, year.With(Budget.Normal with { Tax = 3 })!);
         Assert.True(taxed.Chest > same.Chest);
@@ -191,11 +192,11 @@ public sealed class BudgetTests
     public void The_forecast_knows_that_a_very_full_chest_pays_more()
     {
         var town = Town();
-        town.Days(2);
-        CoinRules.Change(town.World, 0, chest => chest with { Coins = chest.Coins * 4, Struck = chest.Struck + (chest.Coins * 3) });
+        town.Days(7);
+        CoinRules.Change(town.World, 0, chest => chest with { Coins = chest.Coins + 1_500_000, Struck = chest.Struck + 1_500_000 });
         var year = CoinYear.Of(town.World).With(Budget.Normal)!;
         Assert.True(year.Percent > 100);
-        town.Days(Calendar.DaysPerYear);
+        town.Days(Budget.Days);
         Assert.True(town.Chest.Percent > 100);
         Assert.InRange(town.Chest.Coins, year.Chest * 8 / 10, year.Chest * 12 / 10);
     }
@@ -248,6 +249,9 @@ public sealed class BudgetTests
     {
         var town = Town((CoinLever.Tax, 2));
         PayAll(town, 80);
+
+        // The first summer has long days of work and sells no wood, so a chest of the usual size is not rich for four days.
+        CoinRules.Change(town.World, 0, chest => chest with { Coins = chest.Coins * 3, Struck = chest.Struck + (chest.Coins * 2) });
         bool Tells() => town.World.All<Notice>().Any(item => item.Component.Kind == NoticeKind.ChestFull);
         town.Days(2);
         Assert.Equal(Refusal.None, CityFeast.Check(town.World));

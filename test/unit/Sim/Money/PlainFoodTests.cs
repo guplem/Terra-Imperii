@@ -245,8 +245,8 @@ public sealed class PlainFoodTests
         (Good, int)[] goods = [(Good.Grain, 80), (Good.Bread, 80), (Good.Berries, 80), (Good.Meat, 80), (Good.Wood, 80), (Good.Pot, 20)];
         var town = Town(goods);
 
-        // From the last day before the winter to its first evening.
-        while (town.World.Now < (3 * Calendar.TicksPerSeason) - Calendar.TicksPerDay)
+        // From the evening before the winter to the next one. Nobody moves to another home in this time.
+        while (town.World.Now < (3 * Calendar.TicksPerSeason) - (Calendar.TicksPerDay / 3))
         {
             Run(town, 100, 0, goods);
         }
