@@ -53,6 +53,6 @@ public sealed class RelationBriefTests
             RelationCause.RefusedPeace, RelationCause.EndedAgreement, RelationCause.Attacked, RelationCause.Killed, RelationCause.BrokenDeal, RelationCause.HeardOfBrokenDeal,
         ];
         Assert.All(bad.Select(cause => $"brief.reason.{cause}"), key => Assert.True(texts.Has(key), key));
-        Assert.All(((string[])["verb.Talk", "verb.GiveIn", "verb.Teach", "deal.new", "deal.add", "deal.see", "deal.send", "deal.cancel", "deal.accept", "deal.refuse"]).Select(verb => texts[verb]), verb => Assert.InRange(verb.Length, 1, 9));
+        Assert.All(((string[])["verb.Talk", "verb.GiveIn", "verb.Practice", "deal.new", "deal.add", "deal.see", "deal.send", "deal.cancel", "deal.accept", "deal.refuse"]).Select(verb => texts[verb]), verb => Assert.InRange(verb.Length, 1, 9));
     }
 }

@@ -37,18 +37,39 @@ public static class Schools
     private const int SpareLogs = 10;
     private const int ChildRange = 80_000;
 
+    // More lessons than any piece takes.
+    private const int LaterPiece = 100_000;
+
     public static IEnumerable<Entity> Ready(World world, int city) => Ownership.All<Building>(world, city)
         .Where(item => item.Component.Role == Role.School && Storage.IsReady(world, item.Entity)).Select(item => item.Entity);
 
-    /// <summary>What the lessons of the city are about, or null when nothing new is near.</summary>
-    public static BookRow? Subject(World world, int city)
+    /// <summary>
+    /// What the pupils of the city practice, or null when lessons bring nothing more. The choice of the player comes first, and then what
+    /// brings the next piece with the fewest lessons. When only the number of the lessons is missing, it is <see cref="Statistic.LessonsGiven"/>.
+    /// </summary>
+    public static Statistic? Subject(World world, int city)
     {
         if (KnowledgeRules.Of(world, city) is not { } known)
         {
             return null;
         }
-        return KnowledgeRules.NextToWish(world, known) ?? KnowledgeRules.Near(world, known).OrderByDescending(row => known.Find(row.Piece)?.Progress ?? 0)
-            .ThenBy(row => row.Lessons).ThenBy(row => row.Piece).FirstOrDefault();
+        return known.Study is { } study && Practice.Next(world, known, study) is not null ? study : Nearest(world, known);
+    }
+
+    /// <summary>What the school practices when the player chose nothing.</summary>
+    public static Statistic? Nearest(World world, CityKnowledge known)
+    {
+        var (best, fewest) = ((Statistic?)null, int.MaxValue);
+        foreach (var statistic in Practice.All)
+        {
+            // A piece that still waits for another one comes last, because the lessons do not open it yet.
+            if (Practice.Next(world, known, statistic) is { } next
+                && Practice.Lessons(statistic, Headway.Of(world, known, next).Left) + (KnowledgeRules.IsNear(known, next) ? 0 : LaterPiece) is var lessons && lessons < fewest)
+            {
+                (best, fewest) = (statistic, lessons);
+            }
+        }
+        return best ?? (Practice.Next(world, known, Statistic.LessonsGiven) is null ? null : Statistic.LessonsGiven);
     }
 
     /// <summary>The people who sit in a lesson now.</summary>
@@ -132,14 +153,16 @@ public static class Schools
         return null;
     }
 
-    /// <summary>The lesson is over, and its goods are gone.</summary>
+    /// <summary>The lesson is over, and its goods are gone. It counts as one lesson and as some of the work that the pupils practiced.</summary>
     internal static void EndLesson(World world, Entity school, Entity teacher)
     {
         var city = Ownership.Of(world, school);
-        Statistics.Add(world, city, Statistic.LessonsGiven);
-        if (Subject(world, city) is { } row)
+        var subject = Subject(world, city);
+        Statistics.Write(world, city, Statistic.LessonsGiven);
+        if (subject is { } practiced and not Statistic.LessonsGiven)
         {
-            Discovery.Add(world, city, row.Piece, Discovery.Share(row.Lessons), Way.School, teacher);
+            KnowledgeRules.Change(world, city, known => known with { School = known.School.With(practiced, Practice.OfLesson(practiced)) });
         }
+        Discovery.Count(world, city, Way.School, teacher, Statistic.LessonsGiven, subject ?? Statistic.LessonsGiven);
     }
 }

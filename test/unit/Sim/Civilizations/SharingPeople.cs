@@ -1,5 +1,6 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
+using Terra.Sim.History;
 using Terra.Sim.Knowledge;
 
 namespace Terra.Sim.Tests.Civilizations;
@@ -23,7 +24,7 @@ internal static class SharingPeople
             BuildingType.School,
         },
         ["Shared Hill"],
-        [new(Piece.Bricks, 9), new(Piece.WalledGarden, 7), new(Piece.SeedRows, 5)]);
+        [new(Piece.Bricks, Statistic.StonesDug, 90), new(Piece.WalledGarden, Statistic.BuildingsFinished, 7), new(Piece.SeedRows, Statistic.SacksHarvested, 50)]);
 
     static SharingPeople() => PeopleKinds.Add(Civilization, Kind);
 }

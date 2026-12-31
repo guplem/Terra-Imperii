@@ -3,107 +3,81 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Families;
-using Terra.Sim.Lives;
-using Terra.Sim.Living;
+using Terra.Sim.History;
 using Terra.Sim.Notices;
 
 namespace Terra.Sim.Knowledge;
 
-/// <summary>The ways to learn. Each one adds to the same bar of a piece, and the last one gives the story.</summary>
+/// <summary>
+/// When a city learns. A piece comes when its number is reached and the city knows the pieces before it. A deal brings a piece whole.
+/// There is no other way, and nothing comes by chance.
+/// </summary>
 internal static class Discovery
 {
-    /// <summary>What an idea adds.</summary>
-    private const int Idea = Learning.Full / 4;
-
-    /// <summary>One chance in this many, at each turn of <see cref="KnowledgeSystem"/>.</summary>
-    private const int IdeaOdds = 12;
-
-    /// <summary>From 0 to 999. About a day of the same work.</summary>
-    private const int SkilledLevel = 400;
-
-    /// <summary>Somebody worked. The practice of all workers of the city counts together.</summary>
-    public static void Practice(World world, Entity person, Skill skill, int ticks)
+    /// <summary>Somebody did one deed that these statistics count, or a lesson practiced them. The person who did the last step is the finder.</summary>
+    public static void Count(World world, int city, Way by, Entity person, params ReadOnlySpan<Statistic> statistics)
     {
-        var city = Ownership.Of(world, person);
-        if (ticks <= 0 || KnowledgeRules.Of(world, city) is not { } known)
+        // Many things end in each tick, so most of the time this is only a look at a short list.
+        if ((statistics.Length == 1 && Practice.OfLesson(statistics[0]) == 0) || KnowledgeRules.Of(world, city) is not { } known)
         {
             return;
         }
-        foreach (var row in KnowledgeRules.Near(world, known).Where(row => row.Skill == skill && row.Practice > 0).ToArray())
+        foreach (var row in Culture.PeopleOf(world, city).Book)
         {
-            Add(world, city, row.Piece, (int)Math.Min(Learning.Full, (long)Learning.Full * ticks / row.Practice), Way.Practice, person);
-        }
-    }
-
-    /// <summary>The load of a deal is there. The city hears of the piece that the player wants, or of the nearest one that the other city knows.</summary>
-    public static void Trade(World world, int city, int partner)
-    {
-        if (KnowledgeRules.Of(world, city) is not { } known || KnowledgeRules.Of(world, partner) is not { } theirs)
-        {
-            return;
-        }
-        var wish = KnowledgeRules.NextToWish(world, known);
-        var people = Culture.Of(world, city);
-        var next = theirs.Pieces.Items.Where(item => item.IsKnown).Select(item => Books.Row(people, item.Piece))
-            .Where(row => row.TradeDays > 0 && KnowledgeRules.CanLearn(world, known, row) && Books.Helps(people, row.Piece))
-            .OrderByDescending(row => row == wish).ThenByDescending(row => known.Find(row.Piece)?.Progress ?? 0).ThenBy(row => row.TradeDays).ThenBy(row => row.Piece).FirstOrDefault();
-        if (next == null)
-        {
-            return;
-        }
-        Add(world, city, next.Piece, Share(next.TradeLoads), Way.Trade, Listener(world, city));
-    }
-
-    /// <summary>Now and then, a skilled person sees how the work goes better.</summary>
-    public static void Think(World world, CityKnowledge known)
-    {
-        var skilled = Ownership.All<Needs>(world, known.City).Where(item => world.TryGet<Citizen>(item.Entity, out var citizen) && IsHere(world, item.Entity, citizen))
-            .Select(item => (item.Entity, Skills: world.Get<Skills>(item.Entity))).ToArray();
-        var ideas = KnowledgeRules.Near(world, known).Where(row => row.Skill != Skill.None)
-            .Select(row => (Row: row, Best: skilled.OrderByDescending(item => item.Skills.Practice(row.Skill)).FirstOrDefault()))
-            .Where(item => item.Best.Skills?.Level(item.Row.Skill) >= SkilledLevel).ToArray();
-        // The chance comes last, so a city with no skilled person takes nothing from the random numbers of the others.
-        if (ideas.Length == 0 || world.Random.Next(IdeaOdds) != 0)
-        {
-            return;
-        }
-        var (idea, (person, _)) = ideas[world.Random.Next(ideas.Length)];
-        Add(world, known.City, idea.Piece, Idea, Way.Idea, person);
-
-        // The page of the knowledge shows each step. Only an idea of somebody whom the player remembers is news.
-        if (!KnowledgeRules.Knows(world, idea.Piece, known.City) && world.Has<Remembered>(person))
-        {
-            News.Report(world, NoticeKind.NewIdea, Severity.Info, world.Get<Position>(person), person.Id, city: known.City, piece: idea.Piece);
-        }
-    }
-
-    /// <summary>The part of a bar for one of so many steps. It is never too short at the end.</summary>
-    public static int Share(int steps) => (Learning.Full + steps - 1) / steps;
-
-    /// <summary>Fills the bar. Who did the last step is the finder.</summary>
-    public static void Add(World world, int city, Piece piece, int parts, Way by, Entity finder) =>
-        KnowledgeRules.Change(world, city, known =>
-        {
-            var before = known.Find(piece) ?? new(piece, 0, by, -1, null);
-            var next = before with { Progress = Math.Min(Learning.Full, before.Progress + parts), By = by };
-            if (!next.IsKnown)
+            if (statistics.Contains(row.Statistic) && !known.Knows(row.Piece) && Headway.Of(world, known, row).IsReached)
             {
-                return known.With(next);
+                Settle(world, city, by, person);
+                return;
             }
-            var who = world.TryGet<Citizen>(finder, out var citizen) ? new Finder(finder.Id, citizen.Sex, Family.Of(world, finder).Father) : null;
-            var at = world.TryGet<Position>(finder, out var place) ? place : Ownership.Middle(world, city);
-            if (!Sleepers.IsHidden(world, city, piece))
-            {
-                News.Report(world, NoticeKind.Learned, Severity.Info, at, who?.Person ?? 0, city: city, piece: piece);
-            }
-            var study = known.Study == piece ? Piece.None : known.Study;
-            return known.With(next with { At = world.Now, Finder = who }) with { Study = study };
-        });
+        }
+    }
 
-    /// <summary>Who listens to a stranger: the youngest adult, or nobody.</summary>
-    private static Entity Listener(World world, int city) => Ownership.All<Citizen>(world, city).Where(item => IsHere(world, item.Entity, item.Component))
-        .OrderByDescending(item => item.Component.Born).ThenBy(item => item.Entity.Id).FirstOrDefault().Entity;
+    /// <summary>
+    /// The city learns each piece that is ready. One piece can open the way to the next one, and all of them are one piece of news.
+    /// Without a person, nobody did the last step: a stage opened, or a neighbor taught what came before.
+    /// </summary>
+    /// <param name="world">The world.</param>
+    /// <param name="city">The city.</param>
+    /// <param name="by">How.</param>
+    /// <param name="person">Who did the last step.</param>
+    /// <param name="also">What the same news must tell too, when its stage is open.</param>
+    public static void Settle(World world, int city, Way by = Way.Practice, Entity person = default, params Piece[] also)
+    {
+        if (KnowledgeRules.Of(world, city) is null)
+        {
+            return;
+        }
+        List<Piece> news = [.. also.Where(piece => !Sleepers.IsHidden(world, city, piece))];
+        var finder = FinderOf(world, person);
+        while (Ready(world, KnowledgeRules.Of(world, city)!) is { } row)
+        {
+            KnowledgeRules.Change(world, city, known => known.With(new(row.Piece, by, world.Now, finder)));
+            news.Add(row.Piece);
+        }
+        // The choice of the player goes back when it leads to nothing more.
+        if (KnowledgeRules.Of(world, city) is { Study: { } study } now && Practice.Next(world, now, study) is null)
+        {
+            KnowledgeRules.Change(world, city, known => known with { Study = null });
+        }
+        if (news.Count > 0)
+        {
+            // Who brought the first one stands for all.
+            var who = new Entity(KnowledgeRules.Of(world, city)!.Find(news[0])?.Finder?.Person ?? 0);
+            var at = world.TryGet<Position>(who, out var place) ? place : Ownership.Middle(world, city);
+            News.Report(world, NoticeKind.Learned, Severity.Info, at, who.Id, city: city, pieces: new(news));
+        }
+    }
 
-    // An adult who stays in the city.
-    private static bool IsHere(World world, Entity person, Citizen citizen) => !world.Has<Leaving>(person) && Body.IsAdult(citizen, world.Now);
+    /// <summary>Somebody of a neighbor taught the whole piece. It can sleep until its stage opens, and then nobody hears of it yet.</summary>
+    public static void Learn(World world, int city, Piece piece, Way by, Entity person)
+    {
+        KnowledgeRules.Change(world, city, known => known.With(new(piece, by, world.Now, FinderOf(world, person))));
+        Settle(world, city, also: piece);
+    }
+
+    private static BookRow? Ready(World world, CityKnowledge known) => Culture.PeopleOf(world, known.City).Book
+        .FirstOrDefault(row => !known.Knows(row.Piece) && Headway.Of(world, known, row).IsReached && KnowledgeRules.CanLearn(world, known, row));
+
+    private static Finder? FinderOf(World world, Entity person) =>
+        world.TryGet<Citizen>(person, out var citizen) ? new(person.Id, citizen.Sex, Family.Of(world, person).Father) : null;
 }

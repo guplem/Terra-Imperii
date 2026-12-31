@@ -27,7 +27,7 @@ internal sealed class Findings(World world, IReadOnlyDictionary<(NoticeKind, int
     /// <param name="at">The place, or null for the one of the thing.</param>
     /// <param name="city">The neighbor, or 0.</param>
     /// <param name="piece">The piece of knowledge.</param>
-    public void Add(NoticeKind kind, Severity severity, int count, IReadOnlyList<int> things, Position? at = null, int city = 0, Piece piece = Piece.None)
+    public void Add(NoticeKind kind, Severity severity, int count, IReadOnlyList<int> things, Position? at = null, int city = 0)
     {
         var place = things.Count == 0 ? 0 : things[0];
         var key = NoticeRules.KeyOf(new(kind, severity, new(0, 0), place, count, 0, 0));
@@ -36,7 +36,7 @@ internal sealed class Findings(World world, IReadOnlyDictionary<(NoticeKind, int
         {
             place = last.Place;
         }
-        _all.Add(new(kind, severity, at ?? PlaceOf(world, place), place, count, NoticeRules.IsForEach(kind) ? HeardAt(place) : last?.Since ?? world.Now, 0, city, piece));
+        _all.Add(new(kind, severity, at ?? PlaceOf(world, place), place, count, NoticeRules.IsForEach(kind) ? HeardAt(place) : last?.Since ?? world.Now, 0, city));
     }
 
     // One young tree more or less ends the problem and begins it again, but the player hears of each place once.

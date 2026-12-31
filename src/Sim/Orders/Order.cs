@@ -8,7 +8,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
-using Terra.Sim.Knowledge;
+using Terra.Sim.History;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
 
@@ -162,8 +162,8 @@ public sealed record EndDeal(int Deal) : Order;
 /// <summary>Takes an order with a yes off the list of the squares. The deal goes on.</summary>
 public sealed record CloseDeal(int Deal) : Order;
 
-/// <summary>The schools of the city work toward this piece. They first teach what it needs.</summary>
-public sealed record Study(Piece Piece) : Order;
+/// <summary>The schools of the city practice this, or they choose alone with null.</summary>
+public sealed record Study(Statistic? Statistic) : Order;
 
 /// <summary>Gives a military job. A group gets one order for each person.</summary>
 /// <param name="Person">The person.</param>

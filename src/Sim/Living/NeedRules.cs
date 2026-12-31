@@ -88,7 +88,7 @@ internal static class NeedRules
                 var eaten = Math.Min(Math.Min(act.Amount, hands.Holds(act.Good)), needs.Appetite(act.Good));
                 world.Set(person, hands.With(act.Good, -eaten));
                 GoodsLog.Use(world, Ownership.Of(world, person), act.Good, eaten);
-                Statistics.Add(world, Ownership.Of(world, person), act.Deed, act.Good, eaten);
+                Statistics.Add(world, Ownership.Of(world, person), act.Deed, act.Good, eaten, person);
                 world.Set(person, needs with { Food = needs.Food + (eaten * Needs.FoodIn(act.Good)), LastMeal = act.Good });
                 Table.Eat(world, person, act.Good);
                 break;

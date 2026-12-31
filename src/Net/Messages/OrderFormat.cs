@@ -7,6 +7,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
+using Terra.Sim.History;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Money;
 using Terra.Sim.Orders;
@@ -85,7 +86,7 @@ internal static class OrderFormat
                 Start(to, 16, end.Agreement);
                 break;
             case Study study:
-                Start(to, 17, (int)study.Piece);
+                Start(to, 17, study.Statistic is { } statistic ? (int)statistic + 1 : 0);
                 break;
             case StartDuty duty:
                 Start(to, 18, duty.Person, (int)duty.Kind, duty.Target);
@@ -187,7 +188,7 @@ internal static class OrderFormat
             13 => new ReleaseControl(from.Int()),
             14 => new AnswerMessenger(from.Int(), Known<Choice>(from)),
             16 => new EndAgreement(from.Int()),
-            17 => new Study(Known<Piece>(from)),
+            17 => new Study(Practiced(from)),
             18 => new StartDuty(from.Int(), Known<DutyKind>(from), from.Int(), Cells(from)),
             19 => new EndDuty(from.Int()),
             20 => new ChooseImportance(Known<BuildingType>(from), Known<Importance>(from)),
@@ -242,6 +243,9 @@ internal static class OrderFormat
 
     // The number 0 is for the own way of the city.
     private static int Number(Civilization? people) => people is { } known ? (int)known + 1 : 0;
+
+    private static Statistic? Practiced(ByteReader from) => from.Count(byte.MaxValue + 1) is var number && number == 0 ? null
+        : Enum.IsDefined((Statistic)(number - 1)) ? (Statistic)(number - 1) : throw new DamagedException("This statistic is not known.");
 
     private static Civilization? People(ByteReader from) => from.Count(byte.MaxValue + 1) is var number && number == 0 ? null
         : Enum.IsDefined((Civilization)(number - 1)) ? (Civilization)(number - 1) : throw new DamagedException("This people is not known.");

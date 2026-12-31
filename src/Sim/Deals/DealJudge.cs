@@ -23,6 +23,10 @@ public sealed record Verdict(Objection Why, DealParts? Wants = null, DealPart? A
 /// </summary>
 public static class DealJudge
 {
+    /// <summary>A lesson is worth between so many lessons of a school.</summary>
+    private const int LeastLessons = 6;
+    private const int MostLessons = 24;
+
     /// <summary>In tenths of a point.</summary>
     private const int LoadPrice = 80;
     private const int FullLoad = 12;
@@ -178,7 +182,7 @@ public static class DealJudge
         // Somebody can begin a new site there on each day, for nothing.
         DealKind.Land when world.Has<Site>(new(part.Place)) => 0,
         DealKind.Land => LandPoints(world, judge, other, part.Place) * 10,
-        DealKind.Knowledge => 60 + (Books.Row(Culture.Of(world, judge), part.Piece).Lessons * 10),
+        DealKind.Knowledge => LessonPrice(world, judge, part.Piece),
         DealKind.People => 200,
         _ => 60,
     };
@@ -188,10 +192,15 @@ public static class DealJudge
         DealKind.Goods => Load(eyes, part.Load) * part.Loads,
         DealKind.Peace => 0,
         DealKind.Land => 100 + (LandPoints(world, judge, other, part.Place) * 20),
-        DealKind.Knowledge => 60 + (Books.Row(Culture.Of(world, other), part.Piece).Lessons * 10),
+        DealKind.Knowledge => LessonPrice(world, other, part.Piece),
         DealKind.People => 300,
         _ => 60,
     };
+
+    // The whole number of the piece makes the price, and not what the pupil still lacks. Nobody can see that from outside, and a guess
+    // in the window would tell the secret. A piece with a large number comes late anyway, so its price has an end.
+    private static int LessonPrice(World world, int pupil, Piece piece) =>
+        Books.Row(Culture.Of(world, pupil), piece) is var row ? 60 + (10 * Math.Clamp(Practice.Lessons(row.Statistic, row.Number), LeastLessons, MostLessons)) : 0;
 
     private static int LandPoints(World world, int judge, int other, int building) =>
         Grievances.Of(world, judge, other).Where(item => item.Grievance.Place == building).Select(item => item.Grievance.Points / 2).FirstOrDefault()

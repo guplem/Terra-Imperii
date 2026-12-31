@@ -33,7 +33,7 @@ public sealed class NoticeListTests
     public static TheoryData<NoticeKind> Kinds => [.. Enum.GetValues<NoticeKind>()];
 
     private void Tell(NoticeKind kind, Severity severity, int count = 1, bool isNews = false, int place = 0, int city = 0) =>
-        World.Set(World.Create(), new RuleNotice(kind, severity, SmallTown.At(9, 9), place, count, World.Now, isNews ? World.Now + News.Lasts : 0, city, Piece.DomeOven));
+        World.Set(World.Create(), new RuleNotice(kind, severity, SmallTown.At(9, 9), place, count, World.Now, isNews ? World.Now + News.Lasts : 0, city, Pieces: new([Piece.DomeOven])));
 
     private static Notice Row(string id, Severity severity = Severity.Info, long since = 0, Length length = Length.Lasts, string key = "") =>
         new(id, 1, Severity: severity, Key: key) { Id = id, Since = since, Length = length };
@@ -108,7 +108,7 @@ public sealed class NoticeListTests
                 _town.Building(BuildingType.Store, 30, 30);
                 _town.Settler(22, 20);
             }
-            var row = RuleNotices.Say(World, English, new(kind, Severity.Info, SmallTown.At(9, 9), gone.Id, 1, 0, 0, 0, Piece.DomeOven, gone.Id), "row");
+            var row = RuleNotices.Say(World, English, new(kind, Severity.Info, SmallTown.At(9, 9), gone.Id, 1, 0, 0, 0, gone.Id, new([Piece.DomeOven])), "row");
             Assert.True(row.Target == 0 || World.Has<Building>(new(row.Target)) || World.Has<Citizen>(new(row.Target)) || World.Has<Grave>(new(row.Target)));
             Assert.Equal(row.HasPlace, row.Target != 0 || kind is NoticeKind.NewStage or (>= NoticeKind.DiedOfAge and <= NoticeKind.DiedInCombat));
         }
@@ -124,7 +124,7 @@ public sealed class NoticeListTests
         foreach (var kind in Enum.GetValues<NoticeKind>())
         {
             var stage = kind == NoticeKind.NewStage ? 1 : 7;
-            var row = RuleNotices.Say(town.World, texts, new(kind, Severity.Info, SmallTown.At(9, 9), 0, stage, 0, 0, kind is NoticeKind.MessengerWaits || $"{kind}".Contains("Soldiers", StringComparison.Ordinal) ? city : 0, Piece.DomeOven), "row");
+            var row = RuleNotices.Say(town.World, texts, new(kind, Severity.Info, SmallTown.At(9, 9), 0, stage, 0, 0, kind is NoticeKind.MessengerWaits || $"{kind}".Contains("Soldiers", StringComparison.Ordinal) ? city : 0, Pieces: new([Piece.DomeOven])), "row");
             Assert.False(row.Line.Length == 0 || row.Line.StartsWith("short.", StringComparison.Ordinal), $"{language}: {kind} has no short line");
             Assert.DoesNotContain('{', row.Line);
 
@@ -187,7 +187,7 @@ public sealed class NoticeListTests
     {
         var store = _town.Building(BuildingType.Store, 30, 30);
         var city = step == StepKind.Neighbor ? _town.City(20, 60) : 0;
-        var row = RuleNotices.Say(World, English, new(kind, Severity.Info, SmallTown.At(9, 9), store.Id, 1, 0, 0, city, step == StepKind.Knowledge ? Piece.DomeOven : Piece.None), "row");
+        var row = RuleNotices.Say(World, English, new(kind, Severity.Info, SmallTown.At(9, 9), store.Id, 1, 0, 0, city, Pieces: step == StepKind.Knowledge ? new([Piece.DomeOven]) : null), "row");
         Assert.Equal(step, NextSteps.Of(World, English, [row], store.Id)!.Kind);
     }
 

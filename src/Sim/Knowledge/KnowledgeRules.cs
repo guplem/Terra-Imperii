@@ -2,6 +2,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.History;
 
 namespace Terra.Sim.Knowledge;
 
@@ -15,30 +16,6 @@ public static class KnowledgeRules
 
     /// <summary>A teacher can explain it now: it is new, and all that it needs is known. See <see cref="CanLearn"/> for a city alone.</summary>
     public static bool IsNear(CityKnowledge known, BookRow row) => !known.Knows(row.Piece) && row.Needs.All(known.Knows);
-
-    /// <summary>The first thing that is missing on the way to the wish of the player, or null.</summary>
-    internal static BookRow? NextToWish(World world, CityKnowledge known)
-    {
-        // A wish from an old save can be a piece that this people cannot find alone.
-        var people = Culture.PeopleOf(world, known.City);
-        for (var wish = known.Study; wish != Piece.None && !known.Knows(wish);)
-        {
-            if (people.Row(wish) is not { } row)
-            {
-                return null;
-            }
-            if (Sleepers.IsHidden(world, known.City, wish))
-            {
-                return null;
-            }
-            if (IsNear(known, row))
-            {
-                return row;
-            }
-            wish = row.Needs.First(need => !known.Knows(need));
-        }
-        return null;
-    }
 
     /// <summary>The pieces that the city can find alone and learn now.</summary>
     public static IEnumerable<BookRow> Near(World world, CityKnowledge known) =>
@@ -91,7 +68,7 @@ public static class KnowledgeRules
     {
         var people = Culture.Of(world, city);
         return Of(world, city) is not { } known || Check(world, design, city) != Refusal.NotKnown ? null
-            : Books.Openers(people, design.Type, design.People ?? people).MaxBy(kind => known.Find(kind.Piece)?.Progress ?? 0);
+            : Books.Openers(people, design.Type, design.People ?? people).MaxBy(kind => Culture.PeopleOf(world, city).Row(kind.Piece) is { } row ? Headway.Of(world, known, row).Done * 100L / row.Number : -1);
     }
 
     /// <summary>Gives a city some pieces and all that they need. Only a prepared scene and a test do this, never the rules.</summary>
@@ -103,7 +80,7 @@ public static class KnowledgeRules
         }
         foreach (var piece in Books.WithNeeds(Culture.Of(world, city), pieces).Where(piece => !known.Knows(piece)))
         {
-            Change(world, city, now => now.With(new(piece, Learning.Full, Way.Old, world.Now, null)));
+            Change(world, city, now => now.With(new(piece, Way.Old, world.Now, null)));
         }
     }
 
@@ -115,15 +92,14 @@ public static class KnowledgeRules
         }
     }
 
-    /// <summary>The order of the player. The school first teaches what the piece needs.</summary>
-    internal static Refusal Choose(World world, int city, Piece piece)
+    /// <summary>The order of the player: the school practices this, or it chooses alone with null.</summary>
+    internal static Refusal Choose(World world, int city, Statistic? study)
     {
-        if (Of(world, city) is not { } known || known.Knows(piece)
-            || Culture.PeopleOf(world, city).Row(piece) is null || Sleepers.IsHidden(world, city, piece))
+        if (Of(world, city) is not { } known || (study is { } statistic && !Practice.Open(world, known).Contains(statistic)))
         {
             return Refusal.WrongPlace;
         }
-        Change(world, city, knowledge => knowledge with { Study = piece });
+        Change(world, city, knowledge => knowledge with { Study = study });
         return Refusal.None;
     }
 

@@ -6,6 +6,7 @@ using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
+using Terra.Sim.History;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Living;
 using Terra.Sim.Orders;
@@ -185,13 +186,16 @@ public sealed class CityPlannerTests
         Assert.Empty(Decide(Town((Good.Bread, 80)), plans));
     }
 
+    // The planner wants a piece, and the school practices the number that it lacks.
+    private static Statistic? Way(SmallTown town, int city, Piece piece) => Practice.For(town.World, KnowledgeRules.Of(town.World, city)!, piece);
+
     [Fact]
     public void A_city_that_wants_beds_learns_the_better_home_too()
     {
         var (town, city, _, _) = Neighbors.Two([], [(Good.Wood, 60)]);
         Learned(town);
         var study = Decide(town, Plans(Beds), city).OfType<Study>().Single();
-        Assert.Equal(KnowledgeRules.Lacks(town.World, new(BuildingType.BrickHouse), city)!.Piece, study.Piece);
+        Assert.Equal(Way(town, city, KnowledgeRules.Lacks(town.World, new(BuildingType.BrickHouse), city)!.Piece), study.Statistic);
     }
 
     [Fact]
@@ -284,10 +288,10 @@ public sealed class CityPlannerTests
         var (town, city, _, _) = Neighbors.Two([], [(Good.Wood, 60)]);
         Learned(town).World.Set(new Entity(city), Character.Usual.With(trait));
         var wishes = Plans(new Wish(Role.Temple, 50) { From = 40, Taste = Trait.Proud }, new Wish(Role.Market, 50) { From = 40, Taste = Trait.Open });
-        Assert.Equal(piece, Assert.IsType<Study>(Assert.Single(Decide(town, wishes, city))).Piece);
+        Assert.Equal(Way(town, city, piece), Assert.IsType<Study>(Assert.Single(Decide(town, wishes, city))).Statistic);
         // It follows one wish to its end.
         town.Run(2);
-        Assert.Equal(piece, KnowledgeRules.Of(town.World, city)!.Study);
+        Assert.Equal(Way(town, city, piece), KnowledgeRules.Of(town.World, city)!.Study);
         Assert.Empty(Decide(town, wishes, city));
     }
 
@@ -296,7 +300,7 @@ public sealed class CityPlannerTests
     {
         var (town, city, _, _) = Neighbors.Two([], []);
         Learned(town).World.Set(new Entity(city), Character.Usual.With(Trait.Careful));
-        Assert.Equal(Realm.Earth, PieceKinds.Of(Assert.IsType<Study>(Assert.Single(Decide(town, Plans(), city))).Piece).Realm);
+        Assert.Equal(Statistic.SacksHarvested, Assert.IsType<Study>(Assert.Single(Decide(town, Plans(), city))).Statistic);
     }
 
     // The clothes need the wool, and one wish for the good asks for both workplaces.

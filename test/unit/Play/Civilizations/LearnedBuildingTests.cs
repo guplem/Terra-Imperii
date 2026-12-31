@@ -34,7 +34,7 @@ public sealed class LearnedBuildingTests
     private World World => _town.World;
 
     private void Teach(params Piece[] pieces) => KnowledgeRules.Change(World, 0, known => pieces.Aggregate(known, (all, piece) =>
-        all.With(new(piece, Learning.Full, Way.Trade, 0, null))));
+        all.With(new(piece, Way.Lesson, 0, null))));
 
     private PieceCard Card(Piece piece) => KnowledgeWords.Page(World, English).Single(card => card.Piece == piece);
 
@@ -161,22 +161,20 @@ public sealed class LearnedBuildingTests
     }
 
     [Fact]
-    public void The_page_shows_the_price_of_the_own_people_and_a_piece_of_others_only_with_its_trade()
+    public void The_page_shows_the_price_of_the_own_people_and_a_piece_of_others_only_when_it_is_known()
     {
-        Assert.StartsWith("School: 10 lessons", Card(Piece.Writing).Ways[0]);
+        Assert.StartsWith("Or in a school: 6 lessons, with", Card(Piece.Carpentry).Count!.Lesson);
         Assert.DoesNotContain(KnowledgeWords.Page(World, English), card => card.Piece == Piece.WalledGarden);
-        KnowledgeRules.Change(World, 0, known => known.With(new(Piece.WalledGarden, Learning.Full / 2, Way.Trade, -1, null)));
-        var card = Card(Piece.WalledGarden);
-        Assert.StartsWith("Deals: 12 loads", Assert.Single(card.Ways));
-        Assert.Equal(["The shaduf"], card.Needs);
-        Assert.Equal("It opens: Egyptian villa", card.Gives);
+        Assert.Equal("Only a neighbor can teach it, in a deal\nFirst: The shaduf.", KnowledgeWords.HowToLearn(World, English, Piece.WalledGarden));
         Assert.Equal("Not known yet: the walled garden", KnowledgeWords.Missing(World, English, Villa));
+        Teach(Piece.WalledGarden);
+        Assert.Equal(("It opens: Egyptian villa", null), (Card(Piece.WalledGarden).Gives, Card(Piece.WalledGarden).Count));
 
         var egypt = new SmallTown();
         Culture.Settle(egypt.World, Civilization.Egypt);
         egypt.Run(1);
         var pages = KnowledgeWords.Page(egypt.World, English.In(Civilization.Egypt));
-        Assert.StartsWith("School: 6 lessons", pages.Single(item => item.Piece == Piece.Writing).Ways[0]);
+        Assert.Equal("0 of 12", pages.Single(item => item.Piece == Piece.Writing).Count!.Number);
         Assert.Equal("It opens: Villa", pages.Single(item => item.Piece == Piece.WalledGarden).Gives);
         Assert.DoesNotContain(pages, item => item.Piece == Piece.Bricks);
     }

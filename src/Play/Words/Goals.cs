@@ -205,7 +205,9 @@ public static class Goals
         var sites = Sites(world, goal);
         if (sites.Length == 0 && ToLearn(world, goal) is { } piece)
         {
-            return texts[$"goal.{goal.Name}.{(KnowledgeRules.Of(world)?.Study == piece ? "study" : "learn")}", KnowledgeWords.Name(texts, piece)];
+            var known = KnowledgeRules.Of(world)!;
+            var isPracticed = known.Study is { } study && study == Practice.For(world, known, piece);
+            return texts[$"goal.{goal.Name}.{(isPracticed ? "study" : "learn")}", KnowledgeWords.Name(texts, piece), KnowledgeWords.HowFar(world, texts, piece) ?? ""];
         }
         if (sites.Length == 0)
         {

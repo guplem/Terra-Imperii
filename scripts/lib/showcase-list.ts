@@ -280,7 +280,7 @@ export const showcase: readonly Item[] = [
   {
     ...picture,
     name: "knowledge",
-    // A young city that works, so the page has known pieces, half learned ones and a wish.
+    // A young city that works, so the page has known pieces, some that are half done, and a choice for the school.
     options: [
       "--scene=hamlet",
       "--citizens=30",
@@ -297,11 +297,11 @@ export const showcase: readonly Item[] = [
       "click part:PieceBricks",
       "expect piece:Bricks",
       "wait 0.5",
-      "click part:Wish",
+      "click part:Practice",
       "move 1100,400",
       // The words about the music key go away.
       "wait 5",
-      "expect study:Bricks",
+      "expect study:ClayDug",
     ],
     width: 1400,
     languages: ["en", "es"],

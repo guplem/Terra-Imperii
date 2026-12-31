@@ -15,6 +15,9 @@ internal static class Style
     /// <summary>The mark of a hard winter in the charts.</summary>
     public static readonly Color Frost = new("2f6fb0");
 
+    /// <summary>What a school practiced, in a bar. It is no state, so it is none of the three colors above.</summary>
+    public static readonly Color School = Frost;
+
     /// <summary>
     /// The lines of the charts. A script proved that people who do not see red and green can tell each pair apart on
     /// marble. Each line also has its own dashes and dots.

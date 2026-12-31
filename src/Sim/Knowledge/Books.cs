@@ -11,8 +11,8 @@ public static class Books
     private static readonly ConcurrentDictionary<(Civilization People, BuildingType Type, Civilization Builders), PieceKind[]> Known = [];
 
     /// <summary>
-    /// How this people learns a piece. A piece from outside its book has the row of the first people that has one, and
-    /// then only the trade and the needs count.
+    /// How this people learns a piece. A piece from outside its book has the row of the first people that has one. Then only the needs
+    /// count, because the work of this people never brings it: a deal does.
     /// </summary>
     public static BookRow Row(Civilization people, Piece piece) => PeopleKinds.Of(people).Row(piece)
         ?? PeopleKinds.Known.Select(other => other.Row(piece)).First(row => row is not null)!;
@@ -66,7 +66,6 @@ public static class Books
     public static bool Helps(Civilization people, Piece piece)
     {
         var kind = PieceKinds.Of(piece);
-        return Opens(people, kind).Count > 0 || Gains.IsFor(kind, people) || PieceKinds.All.Any(next => Row(people, next.Piece) is var row && row.Needs.Contains(piece)
-            && (row.TradeDays > 0 || PeopleKinds.Of(people).Row(next.Piece) is not null) && Helps(people, next.Piece));
+        return Opens(people, kind).Count > 0 || Gains.IsFor(kind, people) || PieceKinds.All.Any(next => Row(people, next.Piece).Needs.Contains(piece) && Helps(people, next.Piece));
     }
 }

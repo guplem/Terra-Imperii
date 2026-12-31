@@ -26,7 +26,7 @@ public static class Fells
     private static readonly (int Cos, int Sin)[] Turns = [(1000, 0), (819, 574), (819, -574), (342, 940), (342, -940)];
 
     /// <summary>The last blow. The tree is a stump now, and it falls.</summary>
-    internal static void Start(World world, Entity entity, Position person, int city)
+    internal static void Start(World world, Entity entity, Position person, int city, Entity by = default)
     {
         var tree = world.Get<Tree>(entity);
         var way = Way(world, entity, person);
@@ -34,7 +34,7 @@ public static class Fells
         world.Remove<Felling>(entity);
         world.Remove<WorkDone>(entity);
         world.Set(entity, new Stump(tree.Kind, tree.SizePermille, tree.Turn, world.Now));
-        world.Set(entity, new Falling(way.X, way.Z, city));
+        world.Set(entity, new Falling(way.X, way.Z, city, by.Id));
     }
 
     /// <summary>The trunk is so many logs long. The thick lengths give two logs, because people split them.</summary>
@@ -60,7 +60,7 @@ public static class Fells
             world.Set(pile, new Laid(falling.AlongX, falling.AlongZ));
         }
         GoodsLog.Make(world, falling.City, Good.Wood, logs);
-        Statistics.Add(world, falling.City, Statistic.TreesCut);
+        Statistics.Add(world, falling.City, Statistic.TreesCut, person: new(falling.By));
         var cell = Cell.Of(world.Get<Position>(entity));
         if (IsUsed(world, cell) || world.All<Building>().Any(item => Transport.Yard.Clears(item.Component, cell)))
         {

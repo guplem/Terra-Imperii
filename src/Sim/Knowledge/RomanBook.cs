@@ -1,41 +1,41 @@
-using Terra.Sim.Citizens;
+using Terra.Sim.History;
 
 namespace Terra.Sim.Knowledge;
 
 /// <summary>
 /// How a Roman city learns. The first houses, the farm, the well, the mill and the bakery need nothing. The numbers
-/// give something new about every 10 to 15 minutes to a player who builds a school in the first hour.
+/// give something new about every 13 minutes, and the longest wait is about half an hour, because the harvest comes once in a year: <c>bun run measure-rules --pace=20</c> shows it.
 /// </summary>
 internal static class RomanBook
 {
     public static readonly BookRow[] Rows =
     [
-        new(Piece.SeedRows, 8) { Skill = Skill.Farming, Practice = 14_000, TradeDays = 4 },
-        new(Piece.Sickle, 10) { Skill = Skill.Farming, Practice = 20_000, TradeDays = 5 },
-        new(Piece.Plough, 16, Piece.SeedRows) { Skill = Skill.Farming, Practice = 60_000, TradeDays = 8 },
-        new(Piece.ThreshingFloor, 14, Piece.Sickle) { Skill = Skill.Farming, Practice = 50_000 },
-        new(Piece.Calendar, 20, Piece.Writing),
+        new(Piece.SeedRows, Statistic.SacksHarvested, 45),
+        new(Piece.Sickle, Statistic.SacksHarvested, 250),
+        new(Piece.Plough, Statistic.SacksHarvested, 430, Piece.SeedRows),
+        new(Piece.ThreshingFloor, Statistic.SacksHarvested, 520, Piece.Sickle),
+        new(Piece.Calendar, Statistic.SacksHarvested, 900),
 
-        new(Piece.Wedges, 8) { Skill = Skill.Quarrying, Practice = 16_000 },
-        new(Piece.Mortar, 10) { Skill = Skill.Building, Practice = 6_000, TradeDays = 5 },
-        new(Piece.Bricks, 12, Piece.Mortar) { Skill = Skill.Building, Practice = 6_000, TradeDays = 6 },
-        new(Piece.Arch, 18, Piece.Mortar, Piece.Wedges) { Skill = Skill.Building, Practice = 30_000, TradeDays = 8 },
-        new(Piece.Crane, 24, Piece.Arch, Piece.WellPulley) { TradeDays = 10 },
+        new(Piece.Wedges, Statistic.StonesDug, 12),
+        new(Piece.Mortar, Statistic.BuildingsFinished, 8),
+        new(Piece.Bricks, Statistic.ClayDug, 30, Piece.Mortar),
+        new(Piece.Arch, Statistic.StonesLaid, 70, Piece.Mortar, Piece.Wedges),
+        new(Piece.Crane, Statistic.StonesLaid, 120, Piece.Arch, Piece.WellPulley),
 
-        new(Piece.AxeHeads, 8) { Skill = Skill.Woodcutting, Practice = 14_000 },
-        new(Piece.FrameSaw, 12, Piece.AxeHeads) { Skill = Skill.Woodcutting, Practice = 36_000, TradeDays = 5 },
+        // Everybody works with wood, so it comes with no school after about an hour and a half.
+        new(Piece.Carpentry, Statistic.TreesCut, 48),
+        new(Piece.AxeHeads, Statistic.TreesCut, 64),
+        new(Piece.FrameSaw, Statistic.TreesCut, 160, Piece.AxeHeads),
+        new(Piece.DomeOven, Statistic.LoavesBaked, 110),
+        new(Piece.Millstones, Statistic.SacksMilled, 90),
+        new(Piece.WaterWheel, Statistic.SacksMilled, 320, Piece.Millstones, Piece.WellPulley),
+        new(Piece.WellPulley, Statistic.WaterDrawn, 260),
 
-        // Everybody works with wood, so it comes with no school, about half an hour after the village became a town.
-        new(Piece.Carpentry, 8) { Skill = Skill.Woodcutting, Practice = 4_000, TradeDays = 5 },
-        new(Piece.DomeOven, 10) { Skill = Skill.Baking, Practice = 10_000 },
-        new(Piece.Millstones, 10) { Skill = Skill.Milling, Practice = 10_000, TradeDays = 5 },
-        new(Piece.WaterWheel, 24, Piece.Millstones, Piece.WellPulley) { TradeDays = 10 },
-        new(Piece.WellPulley, 10) { TradeDays = 6 },
+        new(Piece.Writing, Statistic.LessonsGiven, 20),
 
-        new(Piece.Writing, 10) { TradeDays = 6 },
-        // Who mills the grain of others must weigh it. So a village knows it when it becomes a town, and its first market needs no school.
-        new(Piece.Weights, 10) { Skill = Skill.Milling, Practice = 8_000, TradeDays = 3 },
-        new(Piece.Accounts, 16, Piece.Writing, Piece.Weights),
-        new(Piece.Herbs, 20, Piece.Writing) { TradeDays = 8 },
+        // Who mills the grain of others must weigh it. So the first market needs no school.
+        new(Piece.Weights, Statistic.SacksMilled, 75),
+        new(Piece.Accounts, Statistic.LessonsGiven, 60, Piece.Writing, Piece.Weights),
+        new(Piece.Herbs, Statistic.WildFoodGathered, 230),
     ];
 }

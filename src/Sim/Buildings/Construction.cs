@@ -3,6 +3,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Forests;
 using Terra.Sim.Goods;
 using Terra.Sim.History;
+using Terra.Sim.Knowledge;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
 
@@ -96,8 +97,8 @@ public static class Construction
     /// <summary>The work that people can do now, with the goods that lie on the site.</summary>
     internal static int WorkNow(World world, Entity site) => Math.Max(0, Allowed(world, site) - Done(world, site));
 
-    /// <summary>Adds work. The last work makes the building ready, and its goods are now part of it.</summary>
-    internal static void Build(World world, Entity site, int work)
+    /// <summary>This builder adds work. The last work makes the building ready, and its goods are now part of it.</summary>
+    internal static void Build(World world, Entity site, int work, Entity builder = default)
     {
         var done = Math.Min(Done(world, site) + work, Allowed(world, site));
         world.Set(site, new WorkDone(done));
@@ -126,7 +127,7 @@ public static class Construction
             world.Set(site, Storage.NewRack(world, Ownership.Of(world, site), drill));
         }
         CityHistory.Built(world, Ownership.Of(world, site), world.Get<Building>(site));
-        Count(world, site, held);
+        Count(world, site, held, builder);
 
         // Else the builders of a mill would all be millers.
         Crews.Finish(world, site);
@@ -134,7 +135,7 @@ public static class Construction
     }
 
     // A road, a canal and a bridge grow cell by cell, so nobody counts them.
-    private static void Count(World world, Entity ready, Amounts held)
+    private static void Count(World world, Entity ready, Amounts held, Entity builder)
     {
         var (building, city) = (world.Get<Building>(ready), Ownership.Of(world, ready));
         if (building.Kind.Open)
@@ -143,8 +144,9 @@ public static class Construction
         }
         // The site of an old save can have more than the building costs now, or other goods.
         var laid = GoodKinds.All.Aggregate(Amounts.Empty, (all, good) => all.With(good, Math.Min(held[good], building.Kind.Cost[good])));
-        Statistics.Add(world, city, Statistic.StonesLaid, StatisticKinds.StonesIn(laid));
-        Statistics.Add(world, city, Statistic.BuildingsFinished);
+        Statistics.Write(world, city, Statistic.StonesLaid, StatisticKinds.StonesIn(laid));
+        Statistics.Write(world, city, Statistic.BuildingsFinished);
+        Discovery.Count(world, city, Way.Practice, builder, Statistic.StonesLaid, Statistic.BuildingsFinished);
     }
 
     // The goods lie where the builders put them. The site of an old save can have more than the building costs now.

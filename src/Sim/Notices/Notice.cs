@@ -96,11 +96,8 @@ public enum NoticeKind : byte
     /// <summary>It lasts as long as half of the neighbors keep their doors closed: no family wants to live here. The city is one of them.</summary>
     NoFamilies,
 
-    /// <summary>The city learned a piece. The place is the person who brought it, or 0.</summary>
+    /// <summary>The city learned one piece or several at once. The place is the person who brought them, or 0.</summary>
     Learned,
-
-    /// <summary>A person whom the player remembers had an idea. The place is the person, and the piece is closer now.</summary>
-    NewIdea,
 
     /// <summary>It lasts like a problem: people will have no warm clothes in the next winter. The count is their number.</summary>
     FewClothes,
@@ -195,11 +192,14 @@ public enum Severity : byte
 /// <param name="Since">The tick of the start.</param>
 /// <param name="Until">For news: the tick of the end. Else 0.</param>
 /// <param name="City">The neighbor that it is about, or 0.</param>
-/// <param name="Piece">The piece of knowledge that it is about, or none.</param>
 /// <param name="Then">What a click finds when <paramref name="Place"/> is gone, or 0.</param>
+/// <param name="Pieces">The pieces of knowledge that it is about, or null.</param>
 public sealed record Notice(
-    NoticeKind Kind, Severity Severity, Position At, int Place, int Count, long Since, long Until, int City = 0, Piece Piece = Piece.None, int Then = 0)
+    NoticeKind Kind, Severity Severity, Position At, int Place, int Count, long Since, long Until, int City = 0, int Then = 0, PieceList? Pieces = null)
 {
+    /// <summary>The first piece, or none.</summary>
+    public Piece Piece => Pieces?.Items is [var first, ..] ? first : Piece.None;
+
     /// <summary>The key of the text, such as <c>notice.LittleFood</c>.</summary>
     public string Key => $"notice.{Kind}";
 }

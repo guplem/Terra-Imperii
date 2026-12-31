@@ -40,7 +40,7 @@ internal static class OrderCheck
         Perform { Act: { } act } => IsAct(act) ? Refusal.None : Refusal.Malformed,
         Replace replace => Known(replace.Type) && IsPeople(replace.Builders) ? Refusal.None : Refusal.Malformed,
         AnswerMessenger answer => Known(answer.Choice) && answer.Choice != Choice.None ? Refusal.None : Refusal.Malformed,
-        Study study => Known(study.Piece) && study.Piece != Piece.None ? Refusal.None : Refusal.Malformed,
+        Study study => study.Statistic is not { } statistic || Known(statistic) ? Refusal.None : Refusal.Malformed,
         FixShelf fix => IsGood(fix.Good) && fix.Least >= 0 && fix.Least <= fix.Most && fix.Most <= ShelfRules.AsMuchAsFits ? Refusal.None : Refusal.Malformed,
         AskFor ask => IsGood(ask.Good) && Known(ask.Form) && ask.Amount >= (ask.Form == AskForm.Always ? 0 : 1) && ask.Amount <= AskRules.MostUnits ? Refusal.None : Refusal.Malformed,
         StopAsking stop => IsGood(stop.Good) ? Refusal.None : Refusal.Malformed,

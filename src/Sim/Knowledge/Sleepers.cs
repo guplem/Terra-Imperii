@@ -1,7 +1,6 @@
 using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
-using Terra.Sim.Notices;
 
 namespace Terra.Sim.Knowledge;
 
@@ -32,15 +31,11 @@ public static class Sleepers
 
     /// <summary>What the city learned from others before its stage.</summary>
     internal static IReadOnlyList<Piece> Of(World world, int city) => KnowledgeRules.Of(world, city) is not { } known ? []
-        : [.. known.Pieces.Items.Where(item => item.IsKnown && IsHidden(world, city, item.Piece)).Select(item => item.Piece)];
+        : [.. known.Pieces.Items.Where(item => IsHidden(world, city, item.Piece)).Select(item => item.Piece)];
 
-    /// <summary>A stage opened. The news tells what slept, with the person who heard it.</summary>
+    /// <summary>A stage opened. What slept wakes up, and what the people practiced long enough comes now. One piece of news tells all of it.</summary>
     internal static void Wake(World world, int city, IReadOnlyList<Piece> slept)
     {
-        foreach (var piece in slept.Where(piece => !IsHidden(world, city, piece)))
-        {
-            var finder = KnowledgeRules.Of(world, city)?.Find(piece)?.Finder?.Person ?? 0;
-            News.Report(world, NoticeKind.Learned, Severity.Info, Ownership.Middle(world, city), finder, city: city, piece: piece);
-        }
+        Discovery.Settle(world, city, also: [.. slept]);
     }
 }

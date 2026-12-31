@@ -178,8 +178,8 @@ public sealed class NoticeThingTests
     public void The_same_news_twice_is_two_notices()
     {
         var town = new SmallTown();
-        News.Report(town.World, NoticeKind.Learned, Severity.Info, new(0, 0), piece: Piece.Bricks);
-        News.Report(town.World, NoticeKind.Learned, Severity.Info, new(0, 0), piece: Piece.DomeOven);
+        News.Report(town.World, NoticeKind.Learned, Severity.Info, new(0, 0), pieces: new([Piece.Bricks]));
+        News.Report(town.World, NoticeKind.Learned, Severity.Info, new(0, 0), pieces: new([Piece.DomeOven]));
         Assert.Equal([Piece.Bricks, Piece.DomeOven], All(town.World, NoticeKind.Learned).Select(news => news.Piece));
     }
 

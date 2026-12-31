@@ -81,7 +81,7 @@ public static class WildRules
         }
         world.Set(person, world.Get<Hands>(person).With(wild.Kind.Good, 1));
         GoodsLog.Make(world, Ownership.Of(world, person), wild.Kind.Good, 1);
-        Statistics.Add(world, Ownership.Of(world, person), Deed.Gather, wild.Kind.Good, 1);
+        Statistics.Add(world, Ownership.Of(world, person), Deed.Gather, wild.Kind.Good, 1, person);
     }
 
     /// <summary>A building, a road or a field takes this ground, so nothing wild grows there any more.</summary>
