@@ -1,3 +1,4 @@
+using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
@@ -5,6 +6,7 @@ using Terra.Sim.Diplomacy;
 using Terra.Sim.Living;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
+using Terra.Sim.Work;
 
 namespace Terra.Sim.Combat;
 
@@ -61,19 +63,47 @@ public static class Targets
         && Ownership.Of(world, other) != city && (ordered == other.Id || IsEnemy(world, city, other));
 
     /// <summary>A hand weapon can meet the person at this place. From the bank, it also meets a swimmer.</summary>
-    internal static bool CanHit(World world, Ways ways, Position from, Position to) =>
-        ways.IsDeep(world, Cell.Of(to)) ? CombatSystem.CanFly(world, from, to) : IsClear(world, ways, from, to);
+    /// <param name="world">The world.</param>
+    /// <param name="ways">The ways of the feet.</param>
+    /// <param name="from">The place of the weapon.</param>
+    /// <param name="to">The place of the person.</param>
+    /// <param name="isLed">See <see cref="IsLed"/>.</param>
+    internal static bool CanHit(World world, Ways ways, Position from, Position to, bool isLed) =>
+        ways.IsDeep(world, Cell.Of(to)) ? CombatSystem.CanFly(world, from, to, isLed) : IsClear(world, ways, from, to, isLed);
+
+    /// <summary>
+    /// The player leads one of the two. Then only the solid parts of a building stop a weapon, for both of them. Between all
+    /// others, the whole building does.
+    /// </summary>
+    internal static bool IsLed(World world, Entity one, Entity other) => world.Has<Controlled>(one) || world.Has<Controlled>(other);
+
+    /// <summary>A solid part of a building stands between the two places.</summary>
+    internal static bool AreApart(World world, Position one, Position other)
+    {
+        foreach (var (entity, building) in world.All<Building>())
+        {
+            if (!building.Kind.Open && !world.Has<Site>(entity) && Solids.IsBetween(building, one, other))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
 
     /// <summary>No wall and no water is between two places near each other.</summary>
-    internal static bool IsClear(World world, Ways ways, Position from, Position to)
+    internal static bool IsClear(World world, Ways ways, Position from, Position to, bool isLed = false)
     {
+        if (isLed && AreApart(world, from, to))
+        {
+            return false;
+        }
         const int step = Land.CellSize / 4;
         var (aim, length) = (Aim.From(from, to), Aim.Apart(from, to));
         var last = Cell.Of(from);
         for (var way = step; way < length + step; way += step)
         {
             var cell = Cell.Of(way < length ? aim.Ahead(from, way) : to);
-            if (!ways.IsOpenToWalls(world, last, cell, false) || ways.IsBehindWall(world, from, way < length ? aim.Ahead(from, way) : to))
+            if (isLed ? !ways.IsOpenToLed(world, last, cell, false) : !ways.IsOpenToWalls(world, last, cell, false) || ways.IsBehindWall(world, from, way < length ? aim.Ahead(from, way) : to))
             {
                 return false;
             }

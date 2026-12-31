@@ -53,6 +53,7 @@ internal sealed class SolidPlan
                 }
             }
         }
+        ClosePockets();
     }
 
     public int Wide { get; }
@@ -92,6 +93,57 @@ internal sealed class SolidPlan
     }
 
     public override string ToString() => string.Join('\n', Enumerable.Range(0, Deep).Select(z => string.Concat(Enumerable.Range(0, Wide).Select(x => IsSolid(x, z) ? '#' : '.'))));
+
+    // A body is wider than a square, so it does not come through each gap. What is behind such a gap is solid too: else somebody
+    // who works there could never come out. The middle of the body is on points with half of a square between them.
+    private void ClosePockets()
+    {
+        const int half = Square / 2;
+        const int air = 200;
+        var (wide, deep) = (Wide * 2, Deep * 2);
+        bool Touches(int point, int x, int z)
+        {
+            var (px, pz) = (((point % wide) * half) + (half / 2), ((point / wide) * half) + (half / 2));
+            var (dx, dz) = (Math.Max(0, Math.Max((x * Square) - px, px - ((x + 1) * Square))), Math.Max(0, Math.Max((z * Square) - pz, pz - ((z + 1) * Square))));
+            return (dx * dx) + (dz * dz) < air * air;
+        }
+        IEnumerable<int> Touched(int point) =>
+            from z in Enumerable.Range((point / wide / 2) - 1, 3)
+            from x in Enumerable.Range((point % wide / 2) - 1, 3)
+            where x >= 0 && z >= 0 && x < Wide && z < Deep && Touches(point, x, z)
+            select (z * Wide) + x;
+        var isSeen = new bool[wide * deep];
+        var isUsed = new bool[_solid.Length];
+        var open = new Queue<int>(Enumerable.Range(0, isSeen.Length).Where(at => at % wide == 0 || at % wide == wide - 1 || at < wide || at >= isSeen.Length - wide));
+        while (open.TryDequeue(out var at))
+        {
+            if (isSeen[at])
+            {
+                continue;
+            }
+            isSeen[at] = true;
+            var touched = Touched(at).ToArray();
+            if (touched.Any(square => _solid[square]))
+            {
+                continue;
+            }
+            foreach (var square in touched)
+            {
+                isUsed[square] = true;
+            }
+            foreach (var next in (int[])[at % wide > 0 ? at - 1 : at, at % wide < wide - 1 ? at + 1 : at, at - wide, at + wide])
+            {
+                if (next >= 0 && next < isSeen.Length)
+                {
+                    open.Enqueue(next);
+                }
+            }
+        }
+        for (var i = 0; i < _solid.Length; i++)
+        {
+            _solid[i] |= !isUsed[i];
+        }
+    }
 
     private IEnumerable<int> Beside(int at)
     {

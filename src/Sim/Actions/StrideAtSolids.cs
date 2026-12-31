@@ -1,7 +1,9 @@
 using Terra.Sim.Buildings;
+using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
+using Terra.Sim.Transport;
 
 namespace Terra.Sim.Actions;
 
@@ -15,8 +17,15 @@ public static partial class Stride
     private const int Still = 1;
 
     // The ways out that a person looks at, and the places on each one.
-    private const int Directions = 16;
+    private const int Directions = 32;
     private const int Farther = 500;
+
+    // The body on the screen is at most so far before the rules, and it does not see a smaller distance.
+    private const int MostTicks = 12;
+    private const int Close = 15;
+
+    // Through a door, somebody in a room sees only a few of these ways.
+    private const int Open = 7;
 
     // The place that the solid parts leave. A gap between two buildings can hold the body.
     private static Position OffSolids(World world, Ways ways, Position from, Position to, bool swims)
@@ -53,36 +62,87 @@ public static partial class Stride
         return !building.Kind.Open && Math.Abs(building.Middle.X - at.X) < reach && Math.Abs(building.Middle.Z - at.Z) < reach;
     }
 
-    // A site has nothing solid before its work begins.
-    private static bool Stands(World world, Entity entity, Building building) =>
+    /// <summary>A site has nothing solid before its work begins.</summary>
+    internal static bool Stands(World world, Entity entity, Building building) =>
         !building.Kind.Open && Construction.IsClear(world, entity) && !IsOnlyPlanned(world, entity);
 
     /// <summary>
+    /// The rules bring a led body to this place when it goes straight for it from there. Behind an inner corner they do not:
+    /// the body slides into the corner and stays.
+    /// </summary>
+    public static bool ComesTo(World world, Ways ways, Entity person, Position from, Position to)
+    {
+        var pace = Pace(world, ways, person, from);
+        for (var i = 0; from != to && i < MostTicks; i++)
+        {
+            var next = Slide(world, ways, person, from, Aim.Apart(from, to) <= pace ? to : Hitch.Toward(from, to, pace), to);
+            if (next == from)
+            {
+                break;
+            }
+            from = next;
+        }
+        return Reach.Near(from, to, Close);
+    }
+
+    /// <summary>
     /// Where somebody goes whom the player lets go at a side of a building, or null when the way of all people is good: out
-    /// through the door. A wall can be between this place and the door, and nobody walks through it.
+    /// through the door. Deep in a house no straight way leads out, and then the person takes that usual way too.
     /// </summary>
     internal static Act? WayOut(World world, Position at)
     {
         foreach (var (entity, building) in world.All<Building>())
         {
-            if (!IsNear(building, at) || !building.Holds(at) || !Stands(world, entity, building) || IsClear(world, at, building.Door.Center))
+            if (IsNear(building, at) && building.Holds(at) && Stands(world, entity, building) && !IsClear(world, at, building.Door.Center)
+                && Exits(world, building, at).Straight is { Count: > 0 } exits)
             {
-                continue;
-            }
-            for (var far = Farther; far <= (building.Kind.Width + building.Kind.Depth) * Land.CellSize; far += Farther)
-            {
-                for (var i = 0; i < Directions; i++)
-                {
-                    var angle = i * 360 / Directions;
-                    var to = new Position(at.X + (int)((long)far * Compass.Cos(angle) / Compass.One), at.Z + (int)((long)far * Compass.Sin(angle) / Compass.One));
-                    if (IsOutside(world, to) && IsClear(world, at, to))
-                    {
-                        return Act.StrideTo(to) with { Target = entity.Id };
-                    }
-                }
+                return Act.StrideTo(exits.MinBy(to => Aim.Apart(at, to))!) with { Target = entity.Id };
             }
         }
         return null;
+    }
+
+    /// <summary>
+    /// The nearest open ground from which a body walks straight to this place. It is the place itself outside of the buildings,
+    /// and null for a place behind walls, such as a room with a door.
+    /// </summary>
+    internal static Position? OpenSide(World world, Position at)
+    {
+        foreach (var (entity, building) in world.All<Building>())
+        {
+            if (IsNear(building, at) && building.Holds(at) && Stands(world, entity, building))
+            {
+                var (seen, exits) = Exits(world, building, at);
+                return seen < Open ? null : exits.MinBy(to => Aim.Apart(at, to));
+            }
+        }
+        return at;
+    }
+
+    // How many of the ways nothing solid stops, and the open ground at the end of those that are wide enough for a body.
+    private static (int Seen, List<Position> Straight) Exits(World world, Building building, Position at)
+    {
+        var (seen, straight) = (0, new List<Position>());
+        for (var i = 0; i < Directions; i++)
+        {
+            var angle = i * 360 / Directions;
+            var isOut = false;
+            for (var far = Farther; !isOut && far <= (building.Kind.Width + building.Kind.Depth) * Land.CellSize; far += Farther)
+            {
+                var to = new Position(at.X + (int)((long)far * Compass.Cos(angle) / Compass.One), at.Z + (int)((long)far * Compass.Sin(angle) / Compass.One));
+                if (Solids.IsBetween(building, at, to))
+                {
+                    break;
+                }
+                isOut = IsOutside(world, to);
+                if (isOut && IsClear(world, at, to))
+                {
+                    straight.Add(to);
+                }
+            }
+            seen += isOut ? 1 : 0;
+        }
+        return (seen, straight);
     }
 
     // Some air to all buildings, so the next walk begins on open ground.
@@ -103,7 +163,8 @@ public static partial class Stride
         return true;
     }
 
-    private static bool IsClear(World world, Position from, Position to)
+    /// <summary>A body can walk straight from one place to the other one, and nothing solid touches it.</summary>
+    internal static bool IsClear(World world, Position from, Position to)
     {
         foreach (var (entity, building) in world.All<Building>())
         {

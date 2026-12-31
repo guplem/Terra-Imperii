@@ -88,6 +88,37 @@ public sealed class SolidWalkTests
         }
     }
 
+    // Each worker place lies in a solid part, over which the worker can go out, or on ground that is one with the outside.
+    [Theory]
+    [MemberData(nameof(All))]
+    public void Each_worker_place_has_a_way_out(BuildingType type, Civilization builders)
+    {
+        const int grid = 100;
+        var building = new Building(type, 25, 25, 0) { Builders = builders };
+        var (walls, boxes) = (building.Walls, Solids.Of(building));
+        var (wide, deep) = ((walls.HalfWide / grid) + 5, (walls.HalfDeep / grid) + 5);
+        var isFree = new HashSet<(int, int)>();
+        var open = new Queue<(int X, int Z)>([(-wide, -deep)]);
+        while (open.TryDequeue(out var at))
+        {
+            if (Math.Abs(at.X) <= wide && Math.Abs(at.Z) <= deep && !isFree.Contains(at)
+                && !boxes.Any(box => box.Far(((at.X * grid) + 50, (at.Z * grid) + 50)) < Solids.Air) && isFree.Add(at))
+            {
+                foreach (var next in ((int, int)[])[(at.X + 1, at.Z), (at.X - 1, at.Z), (at.X, at.Z + 1), (at.X, at.Z - 1)])
+                {
+                    open.Enqueue(next);
+                }
+            }
+        }
+        for (var id = 1; id <= 200; id++)
+        {
+            var (x, z) = walls.Into(Reach.Spot(building, new(id)));
+            var isOut = boxes.Any(box => box.Far((x, z)) == 0) || Enumerable.Range(-3, 7).Any(i => Enumerable.Range(-3, 7).Any(j =>
+                isFree.Contains(((int)Math.Floor(x / 100.0) + i, (int)Math.Floor(z / 100.0) + j))));
+            Assert.True(isOut, $"{id}: {x},{z}");
+        }
+    }
+
     [Theory]
     [InlineData(0, null)]
     [InlineData(1, null)]

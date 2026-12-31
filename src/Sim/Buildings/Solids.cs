@@ -76,6 +76,19 @@ internal static class Solids
     /// <summary>The body can go straight from one place to the other one. A part that it already touches does not count.</summary>
     public static bool IsStraight(Building building, Position from, Position to) => Slide(building, from, to) == to;
 
+    /// <summary>A solid part is on the line between two places. A part in which somebody stands does not count.</summary>
+    public static bool IsBetween(Building building, Position one, Position other)
+    {
+        var walls = building.Walls;
+        var (from, to) = (walls.Into(one), walls.Into(other));
+        if (Math.Min(from.Aside, to.Aside) > walls.HalfWide || Math.Max(from.Aside, to.Aside) < -walls.HalfWide
+            || Math.Min(from.Ahead, to.Ahead) > walls.HalfDeep || Math.Max(from.Ahead, to.Ahead) < -walls.HalfDeep)
+        {
+            return false;
+        }
+        return Of(building).Any(box => box.Crosses(from, to) && box.Far(from) > 0 && box.Far(to) > 0);
+    }
+
     // The boxes that the way can touch, each with the air that the body keeps from it. Who stands in a box has no air.
     private static List<(Box Box, long Air)> Near(Building building, (long X, long Z) from, (long X, long Z) to, int air)
     {
@@ -118,6 +131,18 @@ internal static class Solids
         {
             var (x, z) = (Math.Max(0, Math.Max(Left - at.X, at.X - Right)), Math.Max(0, Math.Max(Back - at.Z, at.Z - Front)));
             return WholeMath.Root((x * x) + (z * z));
+        }
+
+        /// <summary>The line touches it. The answer is the same in both directions.</summary>
+        public bool Crosses((long X, long Z) from, (long X, long Z) to)
+        {
+            if (Math.Max(from.X, to.X) < Left || Math.Min(from.X, to.X) > Right || Math.Max(from.Z, to.Z) < Back || Math.Min(from.Z, to.Z) > Front)
+            {
+                return false;
+            }
+            int Side(long x, long z) => Math.Sign(((to.X - from.X) * (z - from.Z)) - ((to.Z - from.Z) * (x - from.X)));
+            var sum = Side(Left, Back) + Side(Right, Back) + Side(Left, Front) + Side(Right, Front);
+            return Math.Abs(sum) < 4;
         }
 
         /// <summary>The place itself, or the nearest one with this air. A short step that ends inside goes back to its side.</summary>

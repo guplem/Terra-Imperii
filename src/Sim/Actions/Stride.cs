@@ -46,7 +46,15 @@ public static partial class Stride
     {
         var place = Slide(world, ways, from, to, isLed, swims, goal);
         var free = Elbows.Around(world, person, from, place);
-        return free == place || IsFree(world, ways, from, free, swims, isLed) ? free : from;
+        if (free == place)
+        {
+            return free;
+        }
+
+        // An enemy pushes nobody through a wall.
+        return isLed && ways.HasDoors
+            ? IsFree(world, ways, from, free, swims, true) && OffSolids(world, ways, from, free, swims) == free ? free : from
+            : IsFree(world, ways, from, free, swims) ? free : from;
     }
 
     /// <summary>The same for a thing with no enemy, such as the wheels of a cart.</summary>
