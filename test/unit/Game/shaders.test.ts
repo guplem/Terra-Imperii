@@ -47,3 +47,15 @@ test("a color that leaves its range gives no flash of light", async () => {
   const body = /vec3 painted\(vec3 (\w+)\) \{\n([^}]*)\}/.exec(text);
   expect(body?.[2]).toMatch(new RegExp(`^\\s*${body?.[1]} = clamp\\(${body?.[1]}, 0\\.0, 1\\.0\\);`));
 });
+
+test("the wind never makes a plant longer when it is short and wide", async () => {
+  // Grass that grows again has a small height and nearly its full width. One scale for all three axes multiplied the wind
+  // by a hundred there, so the stalks lay as long stripes on the ground.
+  const text = await Bun.file("src/Game/Land/foliage.gdshaderinc").text();
+  const formula = /VERTEX \+= sway_of\(MODEL_MATRIX, push\);/.test(text)
+    ? /vec3 sway_of\(mat4 (\w+), vec3 (\w+)\) \{([^}]*)\}/.exec(text)?.[3]
+    : undefined;
+  // Each axis has its own size, and a short plant moves less.
+  expect(formula).toContain("vec3 size = vec3(dot(model[0].xyz, model[0].xyz), dot(model[1].xyz, model[1].xyz), dot(model[2].xyz, model[2].xyz));");
+  expect(formula).toContain("min(1.0, sqrt(size.y / max(size.x, 0.000001)))");
+});
