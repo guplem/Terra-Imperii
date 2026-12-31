@@ -158,11 +158,11 @@ public static class Schools
     {
         var city = Ownership.Of(world, school);
         var subject = Subject(world, city);
-        Statistics.Add(world, city, Statistic.LessonsGiven, person: teacher);
+        Statistics.Write(world, city, Statistic.LessonsGiven);
         if (subject is { } practiced and not Statistic.LessonsGiven)
         {
             KnowledgeRules.Change(world, city, known => known with { School = known.School.With(practiced, Practice.OfLesson(practiced)) });
-            Discovery.Count(world, city, practiced, Way.School, teacher);
         }
+        Discovery.Count(world, city, Way.School, teacher, Statistic.LessonsGiven, subject ?? Statistic.LessonsGiven);
     }
 }

@@ -71,6 +71,9 @@ public static class StatisticKinds
         }
     }
 
+    /// <summary>This good from this deed is a part of the statistic.</summary>
+    public static bool Counts(Statistic statistic, Deed deed, Good good) => Kinds.Any(kind => kind.Statistic == statistic && kind.Deeds.Contains(deed) && kind.Goods.Contains(good));
+
     /// <summary>The units of these goods that count as stones in a wall.</summary>
-    internal static int StonesIn(Amounts goods) => Stones.Sum(stone => goods[stone]);
+    public static int StonesIn(Amounts goods) => Stones.Sum(stone => goods[stone]);
 }

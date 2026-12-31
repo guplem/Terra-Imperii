@@ -33,7 +33,7 @@ public enum Nearness : byte
 /// <param name="Nearness">Known, near or far.</param>
 /// <param name="Gives">What it opens or makes better, with both numbers.</param>
 /// <param name="Count">The one number that brings it. Null for a known piece.</param>
-/// <param name="Ways">What else helps: the lessons with their goods, and a neighbor.</param>
+/// <param name="Ways">What else helps: a neighbor.</param>
 /// <param name="Needs">The names of the pieces that come first and are missing.</param>
 /// <param name="Story">Who brought it, how and in which year, or null before that.</param>
 /// <param name="Practice">What a school can practice for it: its own number, or the one of what comes first. Null when no practice helps.</param>
@@ -77,13 +77,17 @@ public static class KnowledgeWords
         KnowledgeRules.Of(world) is { } known && !known.Knows(piece) && Culture.PeopleOf(world).Row(piece) is { } row
             ? texts["knowledge.count", texts[$"statistic.{row.Statistic}"], PieceCount.Say(texts, Headway.Of(world, known, row))] : null;
 
-    /// <summary>What the player reads when a building waits for the piece: its number, or that a neighbor must teach it, and what comes first.</summary>
+    /// <summary>What the player reads when a building waits for the piece: its number, or that a neighbor must teach it, why
+    /// the work stands still, and what comes first.</summary>
     public static string HowToLearn(World world, Texts texts, Piece piece)
     {
         var known = KnowledgeRules.Of(world)!;
         string[] first = [.. Books.Row(Culture.Of(world), piece).Needs.Where(need => !known.Knows(need)).Select(need => Name(texts, need))];
-        return string.Join('\n', new[] { HowFar(world, texts, piece) ?? texts["way.Deal.only"], First(texts, first) }.OfType<string>());
+        return string.Join('\n', new[] { HowFar(world, texts, piece) ?? texts["way.Deal.only"], Pause(world, texts, known, piece), First(texts, first) }.OfType<string>());
     }
+
+    private static string? Pause(World world, Texts texts, CityKnowledge known, Piece piece) =>
+        Culture.PeopleOf(world).Row(piece) is { } row && !Headway.Of(world, known, row).IsReached ? WorkPause.Why(world, texts, row.Statistic) : null;
 
     /// <summary>The works that open the closed ones of these buildings, such as "cut trees and mill grain", or null.</summary>
     internal static string? WorksFor(World world, Texts texts, IEnumerable<BuildingType> buildings)
@@ -184,7 +188,7 @@ public static class KnowledgeWords
         var nearness = story is not null ? Nearness.Known : KnowledgeRules.IsNear(known, row) ? Nearness.Near : Nearness.Far;
         return new(
             kind.Piece, kind.Realm, Name(texts, kind.Piece), nearness, Gives(world, texts, kind), story is null ? PieceCount.Of(world, texts, known, row) : null,
-            story is null ? Ways(world, texts, known, row) : [],
+            story is null ? [texts["way.Deal"]] : [],
             [.. row.Needs.Where(need => !known.Knows(need)).Select(need => Name(texts, need))],
             story is null ? null : InYear(world, texts, story), Practice.For(world, known, kind.Piece), false, false);
     }
@@ -195,18 +199,4 @@ public static class KnowledgeWords
     /// <summary>The stage that brings the school, or null when the city can build one.</summary>
     internal static string? SchoolStage(World world, Texts texts) => Culture.PeopleOf(world).First(Role.School) is var type && StageRules.IsOpen(world, type) ? null
         : StageWords.Name(world, texts, StageRules.Of(world, type));
-
-    // What else brings it. The number itself is always in sight.
-    private static string[] Ways(World world, Texts texts, CityKnowledge known, BookRow row)
-    {
-        List<string> ways = [];
-        if (Headway.Of(world, known, row) is { IsReached: false } way)
-        {
-            var lessons = Practice.Lessons(row.Statistic, way.Left);
-            var lesson = Culture.PeopleOf(world).Of(Culture.PeopleOf(world).First(Role.School)).Recipe!.In;
-            ways.Add(texts["way.School", lessons, BuildingWords.Price(texts, GoodKinds.All.Aggregate(Amounts.Empty, (all, good) => all.With(good, lesson[good] * lessons)))]);
-        }
-        ways.Add(texts["way.Deal"]);
-        return [.. ways];
-    }
 }

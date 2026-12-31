@@ -3,6 +3,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Forests;
 using Terra.Sim.Goods;
 using Terra.Sim.History;
+using Terra.Sim.Knowledge;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
 
@@ -143,8 +144,9 @@ public static class Construction
         }
         // The site of an old save can have more than the building costs now, or other goods.
         var laid = GoodKinds.All.Aggregate(Amounts.Empty, (all, good) => all.With(good, Math.Min(held[good], building.Kind.Cost[good])));
-        Statistics.Add(world, city, Statistic.StonesLaid, StatisticKinds.StonesIn(laid), builder);
-        Statistics.Add(world, city, Statistic.BuildingsFinished, person: builder);
+        Statistics.Write(world, city, Statistic.StonesLaid, StatisticKinds.StonesIn(laid));
+        Statistics.Write(world, city, Statistic.BuildingsFinished);
+        Discovery.Count(world, city, Way.Practice, builder, Statistic.StonesLaid, Statistic.BuildingsFinished);
     }
 
     // The goods lie where the builders put them. The site of an old save can have more than the building costs now.

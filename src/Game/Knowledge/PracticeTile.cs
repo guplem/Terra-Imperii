@@ -67,7 +67,7 @@ internal sealed partial class PracticeTile : PanelContainer
             return;
         }
         AcceptEvent();
-        if (!click.Pressed && _row is { CanChoose: true } row && (click.ButtonIndex == MouseButton.Left || row.IsNow))
+        if (!click.Pressed && _row is { CanChoose: true } row && (click.ButtonIndex == MouseButton.Left || row.CanGiveBack))
         {
             _press(row);
         }

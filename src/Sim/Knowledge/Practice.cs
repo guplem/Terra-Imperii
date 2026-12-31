@@ -36,14 +36,15 @@ public static class Practice
     /// <summary>The next piece that more of this brings, or null. A piece of a closed stage is never here.</summary>
     public static BookRow? Next(World world, CityKnowledge known, Statistic statistic)
     {
-        BookRow? next = null;
+        // An old game can have a part of a later piece from before. So the one with the least left comes next.
+        var (next, left) = ((BookRow?)null, int.MaxValue);
         foreach (var row in Culture.PeopleOf(world, known.City).Book)
         {
             // The look at the stage takes the longest, so it comes last.
-            if (row.Statistic == statistic && (next is null || row.Number < next.Number) && !known.Knows(row.Piece) && !Headway.Of(world, known, row).IsReached
+            if (row.Statistic == statistic && !known.Knows(row.Piece) && Headway.Of(world, known, row).Left is > 0 and var more && more < left
                 && !Sleepers.IsHidden(world, known.City, row.Piece))
             {
-                next = row;
+                (next, left) = (row, more);
             }
         }
         return next;

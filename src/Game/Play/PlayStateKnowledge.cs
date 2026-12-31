@@ -37,7 +37,7 @@ internal sealed partial class PlayState
     /// <summary>The pupils shall practice this. The same choice again gives it back to the school.</summary>
     public void Practice(Statistic statistic)
     {
-        var isNow = SchoolSheet.Of(world, texts, Clock.Waiting) is { IsOwn: true } sheet && sheet.Rows.Any(row => row.IsNow && row.Statistic == statistic);
+        var isNow = SchoolSheet.Of(world, texts, Clock.Waiting).Rows.Any(row => row.CanGiveBack && row.Statistic == statistic);
         Give([new Study(isNow ? null : statistic)]);
         Say(isNow ? texts["practice.said.auto"] : texts["practice.said", KnowledgeWords.Inside(texts[$"practice.{statistic}"])]);
     }

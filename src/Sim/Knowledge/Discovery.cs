@@ -14,17 +14,17 @@ namespace Terra.Sim.Knowledge;
 /// </summary>
 internal static class Discovery
 {
-    /// <summary>Somebody did this, or a lesson practiced it. The person who did the last step is the finder.</summary>
-    public static void Count(World world, int city, Statistic statistic, Way by, Entity person)
+    /// <summary>Somebody did one deed that these statistics count, or a lesson practiced them. The person who did the last step is the finder.</summary>
+    public static void Count(World world, int city, Way by, Entity person, params ReadOnlySpan<Statistic> statistics)
     {
         // Many things end in each tick, so most of the time this is only a look at a short list.
-        if (Practice.OfLesson(statistic) == 0 || KnowledgeRules.Of(world, city) is not { } known)
+        if ((statistics.Length == 1 && Practice.OfLesson(statistics[0]) == 0) || KnowledgeRules.Of(world, city) is not { } known)
         {
             return;
         }
         foreach (var row in Culture.PeopleOf(world, city).Book)
         {
-            if (row.Statistic == statistic && !known.Knows(row.Piece) && Headway.Of(world, known, row).IsReached)
+            if (statistics.Contains(row.Statistic) && !known.Knows(row.Piece) && Headway.Of(world, known, row).IsReached)
             {
                 Settle(world, city, by, person);
                 return;

@@ -1,10 +1,13 @@
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.Knowledge;
 
 namespace Terra.Sim.Saves;
 
 /// <summary>
 /// The save step for the knowledge that comes from numbers. Before, each piece had a bar of its own, and work, lessons, loads and ideas
 /// filled it. What a city knew, it keeps. A bar that began becomes a share of the new number, and the page says that it is from before.
+/// The games of format 51 and 52 had the statistics already, so only the part that they do not cover is from before.
 /// </summary>
 internal static class CountedKnowledge
 {
@@ -59,8 +62,34 @@ internal static class CountedKnowledge
         var pieces = (SavedThing)city["Pieces"]!;
         SavedThing[] all = [.. ((object?[])pieces["_items"]!).Cast<SavedThing>()];
         pieces["_items"] = all.Where(piece => (long)piece["Progress"]! >= Full).ToArray<object?>();
+        var people = PeopleOf(saved, city);
         return saved.MakeList($"{Names}Begun", "_items", [.. all.Where(piece => (long)piece["Progress"]! < Full)
-            .Select(piece => saved.Make($"{Names}BegunPiece", ("Piece", piece["Piece"]), ("Share", (long)piece["Progress"]! * Terra.Sim.Knowledge.Begun.Whole / Full)))]);
+            .Select(piece => (Piece: piece["Piece"], Share: ((long)piece["Progress"]! * Begun.Whole / Full) - Counted(saved, city, people, $"{piece["Piece"]}")))
+            .Where(begun => begun.Share > 0)
+            .Select(begun => saved.Make($"{Names}BegunPiece", ("Piece", begun.Piece), ("Share", begun.Share)))]);
+    }
+
+    // The part of the number that the statistics have already.
+    private static long Counted(SavedWorld saved, SavedThing city, Civilization people, string piece)
+    {
+        if (!Enum.TryParse<Piece>(piece, out var known) || Of(saved, city, "Terra.Sim.History.Statistics") is not { } statistics)
+        {
+            return 0;
+        }
+        var row = Books.Row(people, known);
+        var total = (SavedAmounts)((SavedThing)statistics["Total"]!)["_of"]!;
+        return total.Items.Where(item => $"{item.Name}" == $"{row.Statistic}").Sum(item => item.Amount) * Begun.Whole / row.Number;
+    }
+
+    private static Civilization PeopleOf(SavedWorld saved, SavedThing city) =>
+        Of(saved, city, typeof(Culture).FullName!) is { } culture && Enum.TryParse<Civilization>($"{culture["Civilization"]}", out var people) ? people : Civilization.Rome;
+
+    // What the city keeps: the first one at the land, and each other one at its own entity.
+    private static SavedThing? Of(SavedWorld saved, SavedThing city, string kind)
+    {
+        var id = (long)city["City"]!;
+        var keepers = id == 0 ? saved.Stores.Where(store => store.Things[0].Kind.Name == "Terra.Sim.Terrain.Land").SelectMany(store => store.Ids).Select(land => (long)land).ToArray() : [id];
+        return saved.Stores.Where(store => store.Things[0].Kind.Name == kind).SelectMany(store => store.Ids.Zip(store.Things)).FirstOrDefault(item => keepers.Contains(item.First)).Second;
     }
 
     // An older save can lack a name that nobody used then.

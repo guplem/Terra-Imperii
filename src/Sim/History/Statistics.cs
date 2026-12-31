@@ -26,13 +26,21 @@ public sealed record Statistics(long Since, long Year, Counts Total, Counts Befo
     /// <summary>Somebody finished this. It can bring a piece of knowledge, and then this person is the finder.</summary>
     internal static void Add(World world, int city, Statistic statistic, int amount = 1, Entity person = default)
     {
-        if (amount <= 0)
+        if (amount > 0)
         {
-            return;
+            Write(world, city, statistic, amount);
+            Discovery.Count(world, city, statistic == Statistic.LessonsGiven ? Way.School : Way.Practice, person, statistic);
         }
+    }
+
+    /// <summary>
+    /// Only the count. Who counts several things of one deed looks after the last one at what the city knows then, so the player reads
+    /// one piece of news.
+    /// </summary>
+    internal static void Write(World world, int city, Statistic statistic, int amount = 1)
+    {
         var (old, year) = (Of(world, city), world.Now / Calendar.TicksPerYear);
         world.Set(Keeper(world, city), old with { Year = year, Total = old.Total.With(statistic, amount), Before = old.Year == year ? old.Before : old.Total });
-        Discovery.Count(world, city, statistic, statistic == Statistic.LessonsGiven ? Way.School : Way.Practice, person);
     }
 
     /// <summary>A deed gave or used up these goods. The table says which statistics count them.</summary>

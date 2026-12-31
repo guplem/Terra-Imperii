@@ -140,7 +140,7 @@ public sealed class CountedKnowledgeTests
         Statistics.Add(town.World, Us, Statistic.TreesCut, Beams.Number - 1, teacher);
         Statistics.Add(town.World, Us, Statistic.LessonsGiven, Books.Row(Civilization.Rome, Piece.Writing).Number - 1, teacher);
         Schools.EndLesson(town.World, School(town), teacher);
-        Assert.Equal([Piece.Carpentry, Piece.Writing], Learned(town).Pieces!.Items.Order());
+        Assert.Equal([Piece.Writing, Piece.Carpentry], Learned(town).Pieces!.Items.Order());
 
         (town, var builder) = New(SmallTown.LastStage);
         KnowledgeRules.Teach(town.World, [Piece.Wedges, Piece.WellPulley]);
