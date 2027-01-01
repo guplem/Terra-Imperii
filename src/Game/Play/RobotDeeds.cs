@@ -60,6 +60,7 @@ internal sealed partial class Robot
         "feet" => Tells("") && play.Foreseen is { Deed.IsQuiet: true },
         "silent" => play.Foreseen is null,
         "deeds" => play.Deeds.Rows.Count == number,
+        "steps" => play.Steps.Count(row => row.Number > 0) == number,
         "whole" => Part(play.Deeds.IsOpen ? "Deeds" : "PointerWords") is { } plate && GetViewport().GetVisibleRect().Encloses(plate.GetGlobalRect()),
         "errand" => play.World.TryGet<Errand>(new(play.Selection.Items[0]), out var errand) && errand.Kind == Enum.Parse<ErrandKind>(parts[1]) && Says(errand),
         "holds" => play.World.Get<Hands>(new(play.Selection.Items[0])).Holds(Enum.Parse<Good>(parts[1])) == number,

@@ -144,7 +144,11 @@ public sealed class ActionSystem(Ways ways) : ISystem
                 break;
             case Deed.Learn or Deed.Train:
                 // One lesson or one drill, and then the person looks for other work.
-                Orders.Chains.End(world, ways, person, world.Get<Errand>(person), Refusal.None);
+                // Somebody under direct control practices with no errand.
+                if (world.TryGet<Errand>(person, out var lesson))
+                {
+                    Orders.Chains.End(world, ways, person, lesson, Refusal.None);
+                }
                 world.Remove<Errand>(person);
                 world.Remove<Orders.Sent>(person);
                 break;
