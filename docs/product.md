@@ -384,7 +384,7 @@ A job has a target. The target is a place or another entity. [P]
 - The player can see the whole way of the knowledge [P] (#327) of the open stages. What belongs to a later stage is not there yet. [P] (#505)
 - Each people has its own book: what it can find alone, and at which number. All else comes only from a deal with others. [A]
 - A learned building looks, costs and works as at home. It comes beside the own one and does not replace it. [A]
-- Egypt has the shaduf, the walled garden, great stone temples and papyrus sheets. It learns writing, herbs and stone cutting for less than Rome. It has no iron plough, fired bricks, arch, crane, turning millstones or water wheel. [A]
+- Egypt has the shaduf, the walled garden, great stone temples and papyrus sheets. It learns writing, herbs and stone cutting for less than Rome. It has no heavy plough, fired bricks, arch, crane, turning millstones or water wheel. [A]
 - Peoples can share a piece, such as bricks. A people that finds it alone builds its own house with it. A people that learns it builds the house of its inventors. When several pieces open one building, one is enough. [A]
 - The gains of two peoples add up, such as the writing of Rome and the papyrus of Egypt for a school. This is the reward of a trade between different peoples. [A]
 - Carriers never teach what gives nothing to a people, such as a market to people with no market. [A]

@@ -61,6 +61,21 @@ public enum Good : byte
     Block,
     /// <summary>Burned clay for walls and roofs. One unit has some bricks and some tiles.</summary>
     Bricks,
+
+    // The metal of a people, such as the iron of Rome. Another people can say another word for it.
+    /// <summary>Heavy rock with metal in it, from a mine.</summary>
+    Ore,
+
+    /// <summary>Wood that burned slowly under earth. Only its fire is hot enough to melt ore.</summary>
+    Charcoal,
+
+    /// <summary>A bar that a smith works on.</summary>
+    Metal,
+
+    MetalAxe,
+    MetalPick,
+    MetalSpade,
+    MetalFieldTools,
 }
 
 /// <summary>How the homes keep a good.</summary>
@@ -265,7 +280,25 @@ public static class GoodKinds
         new(30, 2, 1, true) { Group = GoodGroup.Building, Price = 14, IsTraded = true },
         // Bricks and tiles: a small stack on a board
         new(6, 2, 4, true) { Group = GoodGroup.Building, Price = 4, IsTraded = true },
+
+        // Ore: heavy lumps in a basket
+        new(10, 2, 2, true) { Group = GoodGroup.Raw, Shelf = GoodGroup.Building, Price = 7, IsTraded = true },
+
+        // Charcoal: light black pieces in a basket
+        new(4, 2, 6, true) { Group = GoodGroup.Raw, Shelf = GoodGroup.Building, Price = 3, IsTraded = true },
+
+        // Metal: one bar. It has the work of four people in it.
+        new(8, 1, 2, true) { Group = GoodGroup.Raw, Shelf = GoodGroup.Building, Price = 14, IsTraded = true },
+
+        // The tools of metal. Only a smith makes them, with a handle from a log.
+        MetalTool(ToolUse.Axe),
+        MetalTool(ToolUse.Pick),
+        MetalTool(ToolUse.Spade),
+        MetalTool(ToolUse.Field),
     ];
+
+    private static GoodKind MetalTool(ToolUse use) =>
+        new(4, 1, 1, true) { Group = GoodGroup.Tools, Price = 30, Tool = new(use, Good.Metal, 140, 20) { Handle = Good.Wood, IsByHand = false } };
 
     /// <summary>The number of rows, with <see cref="Good.None"/>.</summary>
     public static int Count => Kinds.Length;

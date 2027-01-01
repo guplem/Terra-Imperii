@@ -73,6 +73,11 @@ internal sealed class DepositStage(LandDraft draft, FixedNoise noise)
     /// <summary>The zones of one material that the land still lacks.</summary>
     public void Fill(MaterialKind kind, Position start, Walks walks)
     {
+        if (kind.IsFar)
+        {
+            FillFar(kind, start, walks);
+            return;
+        }
         var isNear = _zones.Any(zone => zone.Kind == kind && walks.To(zone.Heart.X, zone.Heart.Z) <= ShortWalk);
         var known = _zones.Count(zone => zone.Kind == kind);
         // A famous quarry takes the place of a large zone.
@@ -80,6 +85,19 @@ internal sealed class DepositStage(LandDraft draft, FixedNoise noise)
         {
             var isFirst = size == kind.Zones[0];
             if (Site(kind, size, start, walks, kind.LeavesTheFields && !isFirst ? size.Walk * 500 : 0, isFirst ? ShortWalk : int.MaxValue) is { } site)
+            {
+                Add(kind, size, site.X, site.Z, start);
+            }
+        }
+    }
+
+    // Each size of the land puts the first zones half of their way farther out.
+    private void FillFar(MaterialKind kind, Position start, Walks walks)
+    {
+        var known = _zones.Count(zone => zone.Kind == kind);
+        foreach (var size in kind.Zones.Skip(known).Select(size => size with { Walk = size.Walk * (2 + (int)draft.Scale) / 2 }).Concat(kind.FarZones.Take(FarZones * (int)draft.Scale)))
+        {
+            if (Site(kind, size, start, walks, size.Walk * 700, int.MaxValue) is { } site)
             {
                 Add(kind, size, site.X, site.Z, start);
             }

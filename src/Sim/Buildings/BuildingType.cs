@@ -71,4 +71,17 @@ public enum BuildingType : byte
 
     /// <summary>A large farm around a yard.</summary>
     EstateFarm,
+
+    // The city of metal.
+    /// <summary>A hole in a red hill. It gives ore.</summary>
+    Mine,
+
+    /// <summary>Logs under a cover of earth that burn slowly.</summary>
+    CharcoalMound,
+
+    /// <summary>A tall oven of clay that melts ore.</summary>
+    Smelter,
+
+    /// <summary>It makes the tools of metal, and all that a <see cref="ToolBench"/> makes.</summary>
+    Smithy,
 }

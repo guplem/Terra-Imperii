@@ -44,6 +44,9 @@ public enum Piece : byte
 
     /// <summary>Hands: how a beam holds the next one with a joint of wood.</summary>
     Carpentry,
+
+    /// <summary>Hands: how a hot fire makes metal from red rock.</summary>
+    Smelting,
 }
 
 /// <summary>The four families of the knowledge.</summary>

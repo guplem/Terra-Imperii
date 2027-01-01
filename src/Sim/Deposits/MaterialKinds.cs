@@ -41,6 +41,11 @@ internal sealed class MaterialKind
     /// </summary>
     public bool LeavesTheFields { get; init; }
 
+    /// <summary>
+    /// No zone is near the start, and the first ones lie farther on a larger land, because its people have more room to walk.
+    /// </summary>
+    public bool IsFar { get; init; }
+
     /// <summary>The units under 100 corners of the richest ground.</summary>
     public required int Yield { get; init; }
 
@@ -101,8 +106,29 @@ internal static class MaterialKinds
         Yield = 500,
     };
 
+    /// <summary>The red hills. They lie far from the start, so they are the first reason for a road, a cart and a second place to live.</summary>
+    public static readonly MaterialKind Ore = new()
+    {
+        Good = Good.Ore,
+        Ground = Ground.Ore,
+        Habitats =
+        [
+            new(12_000, 100_000, 12, 40, 40_000, int.MaxValue),
+            new(6_000, 100_000, 6, 50, 30_000, int.MaxValue),
+            new(1_000, 100_000, 0, 1_000, 20_000, int.MaxValue),
+        ],
+        Zones = [new(900, 300, 90, 35), new(900, 420, 100, 35)],
+        FarZones =
+        [
+            new(1_200, 600, 100, 40), new(1_200, 750, 100, 40), new(1_400, 900, 100, 40),
+            new(1_400, 1_100, 100, 40), new(1_600, 1_300, 100, 40), new(1_600, 1_500, 100, 40),
+        ],
+        IsFar = true,
+        Yield = 400,
+    };
+
     /// <summary>A new row goes at the end, because the maps of the real places use the number of the row.</summary>
-    public static readonly IReadOnlyList<MaterialKind> All = [Stone, Clay];
+    public static readonly IReadOnlyList<MaterialKind> All = [Stone, Clay, Ore];
 
     public static MaterialKind Of(Good good) => All.First(kind => kind.Good == good);
 }

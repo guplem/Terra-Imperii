@@ -134,7 +134,7 @@ public static class Storage
             : !IsOutput(kind, good) && Limit(world, entity, good) > 0
                 && (!isOwn || world.Get<Stock>(entity).Held[good] < ShelfRules.OwnLeast(world, entity, good))
                 && (kind.Recipe?.Deed != Deed.Teach || Schools.MayTake(world, entity, good))
-                && !(good == Good.Wood && WorkFire.IsNeeded(kind) && WorkFire.HomesComeFirst(world, Ownership.Of(world, entity)));
+                && !(good == Good.Wood && WorkFire.TakesLogs(kind) && WorkFire.HomesComeFirst(world, Ownership.Of(world, entity)));
     }
 
     /// <summary>
@@ -154,7 +154,7 @@ public static class Storage
             || (kind.Recipe?.Deed == Deed.Teach && Schools.IsShort(world, good, Ownership.Of(world, entity)))
 
             // The logs beside an oven keep a family warm when the city has no others.
-            || (good == Good.Wood && WorkFire.IsNeeded(kind) && WorkFire.HomesNeedIt(world, Ownership.Of(world, entity)))));
+            || (good == Good.Wood && WorkFire.TakesLogs(kind) && WorkFire.HomesNeedIt(world, Ownership.Of(world, entity)))));
     }
 
     /// <summary>The work of the building makes the good.</summary>

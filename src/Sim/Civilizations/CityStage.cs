@@ -76,6 +76,10 @@ public sealed class CityStage(string name, int people, params IReadOnlyList<Buil
             BuildingType.Temple,
             BuildingType.StoneBridge,
             BuildingType.Warehouse,
-            BuildingType.EstateFarm),
+            BuildingType.EstateFarm,
+            BuildingType.Mine,
+            BuildingType.CharcoalMound,
+            BuildingType.Smelter,
+            BuildingType.Smithy),
     ];
 }
