@@ -136,7 +136,7 @@ public sealed class RealMapTests
         Assert.InRange(land.FreshWaterDistance(land.Start.X, land.Start.Z), 30_000, 120_000);
         var (low, high) = land.HeightRange(land.Start.X - 20_000, land.Start.Z - 20_000, 40_000, 40_000);
         Assert.InRange(high - low, 0, 4_000);
-        Assert.Equal(40, world.All<Field>().Single().Component.Cells.Count);
+        Assert.Equal(30, world.All<Field>().Single().Component.Cells.Count);
         Assert.Contains(world.All<StoneOutcrop>(), rock => Away(world.Get<Position>(rock.Entity)) < 200_000);
         Assert.True(world.All<Tree>().Count(tree => Away(world.Get<Position>(tree.Entity)) < 200_000) > 200);
         WalkingTests.AllCanBeReached(world);

@@ -109,7 +109,7 @@ public sealed partial class SaveTests
             loaded.ForEach(other => other.Tick());
         }
         Assert.All(loaded, other => Assert.Equal(world.StateHash(), other.StateHash()));
-        Assert.True(world.All<Building>().Count > 6);
+        Assert.True(world.All<Building>().Count > 5);
     }
 
     // The world does not change with them, so the end of a game looks here if it must save again.

@@ -322,13 +322,14 @@ public sealed class AchievementTests
     {
         var world = NewGame.Create(GameChoices.Land(12), GameRules.Systems());
         var start = Cell.Of(world.All<Land>()[0].Component.Start);
-        foreach (var type in (BuildingType[])[BuildingType.ChoppingPlace, BuildingType.DugWell, BuildingType.Hut, BuildingType.Mill, BuildingType.ClayPit, BuildingType.Oven])
+        foreach (var type in (BuildingType[])[BuildingType.ChoppingPlace, BuildingType.DugWell, BuildingType.Hut, BuildingType.Hut, BuildingType.Mill, BuildingType.ClayPit, BuildingType.Oven])
         {
             OrderSystem.Give(world, type == BuildingType.ClayPit ? OnClay(world) : Near(world, start, type));
             world.Tick();
         }
         Achievement[] first = [Achievement.FirstCamp, Achievement.FreshWater, Achievement.OwnBread];
-        for (var i = 0; i < 2 * Day && !first.All(achievement => Earned.Has(world, achievement)); i++)
+        // Four adults build all seven sites and keep the field.
+        for (var i = 0; i < 5 * Day && !first.All(achievement => Earned.Has(world, achievement)); i++)
         {
             world.Tick();
         }

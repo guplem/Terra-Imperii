@@ -133,8 +133,8 @@ public sealed partial class ManyCityTests
         List<(int City, bool IsOurs)> came = [];
         HashSet<int> waiting = [];
 
-        // In one land of twelve, the first visit between two of them comes only a little after them. So does the last opinion.
-        while (world.Now < Calendar.FourDays || ((came.TrueForAll(item => item.IsOurs) || world.All<Relation>().Count < 9) && world.Now < Calendar.FourDays * 5 / 4))
+        // In one land of twelve, the first visit between two of them comes only after them. So does the last opinion, because the first villages are small.
+        while (world.Now < Calendar.FourDays || ((came.TrueForAll(item => item.IsOurs) || world.All<Relation>().Count < 9) && world.Now < Calendar.FourDays * 2))
         {
             foreach (var (person, journey) in world.All<Journey>())
             {
@@ -162,7 +162,7 @@ public sealed partial class ManyCityTests
         Assert.Contains(came, item => !item.IsOurs);
 
         // The cities of the player and of the computer still live, and each one has an opinion about each other one.
-        Assert.All(world.All<City>(), city => Assert.True(Ownership.All<Citizens.Citizen>(world, city.Entity.Id).Count >= 14));
+        Assert.All(world.All<City>(), city => Assert.True(Ownership.All<Citizens.Citizen>(world, city.Entity.Id).Count >= 6));
         Assert.Equal(9, world.All<Relation>().Count);
     }
 

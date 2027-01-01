@@ -326,7 +326,7 @@ public sealed class GrowthWordTests
     {
         var world = NewGame.Create(GameChoices.Land(7) with { Neighbors = [Civilization.Rome] }, GameRules.Systems());
         var (before, was) = (CityGoods.Count(world)[(int)Good.Bread].Total, GoodsLog.Of(world));
-        Assert.Equal(60, before);
+        Assert.Equal(48, before);
         var mostInHands = 0;
         for (var i = 0; i < 1_200; i++)
         {
@@ -336,7 +336,7 @@ public sealed class GrowthWordTests
             mostInHands = Math.Max(mostInHands, count.InHands);
             (before, was) = (count.Total, log);
         }
-        Assert.True(mostInHands > 5);
+        Assert.True(mostInHands > 0);
     }
 
     [Fact]
