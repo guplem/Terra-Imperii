@@ -26,6 +26,7 @@
     "models": "bun scripts/models.ts",
     "solids": "bun scripts/solids.ts",
     "music": "bun scripts/music.ts",
+    "studio": "bun scripts/studio.ts",
     "maps": "bun scripts/maps.ts",
     "icon": "bun scripts/icon.ts",
     "installer-art": "bun scripts/installer-art.ts",
