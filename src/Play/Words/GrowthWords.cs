@@ -58,6 +58,16 @@ public static class GrowthWords
     public static bool StandsStill(World world) =>
         Relations.IsShunned(world, Ownership.FirstCity) || Growth.Families(world).Any(need => !need.IsMet);
 
+    /// <summary>In ticks. The bread of a new village lasts until its first harvest, which comes in this time.</summary>
+    internal const int FirstDays = Calendar.TicksPerDay * 3 / 2;
+
+    /// <summary>
+    /// The bar shows a problem at the number of people: something else than a bed keeps new families away. Before the first
+    /// harvest it is no problem, and a new game must not begin with one.
+    /// </summary>
+    public static bool NeedsCare(World world) =>
+        world.Now >= FirstDays && Growth.Families(world).Any(need => !need.IsMet && need.Part != GrowthPart.Beds);
+
     /// <summary>Families can come and a child can be born, so a page may say that all is well.</summary>
     public static bool IsWell(World world) =>
         !Clock.IsWinter(world.Now) && !StandsStill(world) && Growth.Births(world).All(need => need.IsMet);

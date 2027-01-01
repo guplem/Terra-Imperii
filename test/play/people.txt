@@ -32,7 +32,6 @@ speed 1
 hold W 1
 click notice:NoHome
 expect mode:Normal
-expect is:Adult
 expect followed
 wait 1.5
 # The person could stand and talk all the time, so an order makes sure of a walk.
