@@ -17,7 +17,6 @@ public sealed class ForecastTests
 
     [Theory]
     [InlineData(Choice.Welcome)]
-    [InlineData(Choice.GiveGift)]
     [InlineData(Choice.SendAway)]
     public void The_forecast_of_an_answer_is_what_really_happens(Choice choice)
     {

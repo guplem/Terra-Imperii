@@ -105,6 +105,13 @@ internal static class Neighbors
     public static void Meet(this SmallTown town, int city, params RelationReason[] reasons) =>
         town.World.Set(town.World.Create(), new Relation(city, Ownership.FirstCity, new(reasons), LastMessage: 0));
 
+    /// <summary>
+    /// The cities met a year ago, so the next one can come with no cause. The town does not live through this year, because that would
+    /// cost each test some seconds.
+    /// </summary>
+    public static void YearLater(this SmallTown town) =>
+        typeof(World).GetProperty(nameof(World.Now))!.SetValue(town.World, town.World.Now + Calendar.TicksPerYear);
+
     /// <summary>An old city that knows its whole book. A new one knows nothing.</summary>
     public static void KnowsAll(this SmallTown town, int city)
     {

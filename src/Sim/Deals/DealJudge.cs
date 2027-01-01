@@ -68,6 +68,9 @@ public static class DealJudge
     /// <summary>This city had much more of the good than it needs, or too little of it. Null is in between.</summary>
     public static bool? HasPlenty(StoreNews stores, Good good) => Market.Share(stores, good) switch { >= Plenty => true, < Short => false, _ => null };
 
+    /// <summary>This city had so many loads of the good more than its own people want to keep.</summary>
+    public static bool CanSpare(StoreNews stores, Good good, int loads) => Market.Spare(stores, good, 100) >= loads * Market.Most(good);
+
     private static Verdict Of(World world, int judge, int other, DealParts gives, DealParts gets, Eyes eyes, bool isAtHome)
     {
         foreach (var part in gets.Items)

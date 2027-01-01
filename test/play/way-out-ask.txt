@@ -1,0 +1,15 @@
+# options: --scene=first --also=Square --neighbors=20 --lacks=Places --size=1280x720 --quality=low --language=es
+# A place lacks a good, and the neighbor has some to spare. One click opens a new deal with this good in it.
+wait 1
+read-notices None 0.1
+until notice:site-waits 30
+click notice:site-waits
+until part:NextStep 5
+wait 0.5
+move part:NextStep
+until part:Tip 3
+shot way-out-ask.png
+click part:NextStep
+wait 1.5
+expect part:SendDeal
+shot way-out-ask-deal.png

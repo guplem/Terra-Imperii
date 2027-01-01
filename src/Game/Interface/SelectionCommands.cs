@@ -67,7 +67,7 @@ internal sealed partial class SelectionPanel
         Control picture = step.Build is { } type ? TopBar.Picture(_studio.Of(new Design(type, Culture.Of(World))), StepPicture)
             : step.Kind == StepKind.Neighbor ? new FlagSign(NeighborNews.FlagOf(World, step.City), StepFlag)
             : good != Good.None ? TopBar.Picture(_studio.Of(good), StepPicture)
-            : new Glyph(step.Kind switch { StepKind.Coins => Sign.Coin, StepKind.Square => Sign.Trade, _ => Sign.Knowledge }, StepFlag, Style.TerracottaDark) { SizeFlagsVertical = SizeFlags.ShrinkCenter };
+            : new Glyph(step.Kind switch { StepKind.Coins => Sign.Coin, StepKind.Square or StepKind.Ask => Sign.Trade, _ => Sign.Knowledge }, StepFlag, Style.TerracottaDark) { SizeFlagsVertical = SizeFlags.ShrinkCenter };
         var words = Style.Text(step.Text, Style.Body);
         words.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         _stepPlace.AddChild(TipLayer.For(

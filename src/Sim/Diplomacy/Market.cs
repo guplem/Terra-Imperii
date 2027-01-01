@@ -139,13 +139,6 @@ internal static class Market
         return new(good, Most(good));
     }
 
-    /// <summary>A small present from the fullest shelf.</summary>
-    public static Load Present(StoreNews giver)
-    {
-        var good = GoodKinds.Traded.OrderByDescending(item => giver.Held[item] * 10 / Most(item)).ThenBy(item => item).First();
-        return new(good, Math.Max(1, Most(good) / 2));
-    }
-
     /// <summary>One load of a normal adult.</summary>
     public static int Most(Good good) => Hands.Empty.Room(good, 45);
 

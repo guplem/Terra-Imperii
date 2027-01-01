@@ -205,7 +205,7 @@ public sealed record Journey(
 
     public static IReadOnlyList<Choice> ChoicesOf(Purpose purpose) => purpose switch
     {
-        Purpose.Greet or Purpose.Visit => [Choice.Welcome, Choice.GiveGift, Choice.SendAway],
+        Purpose.Greet or Purpose.Visit => [Choice.Welcome, Choice.SendAway],
         Purpose.Complain => [Choice.TakeAway, Choice.Apologize, Choice.Refuse],
         Purpose.Warn or Purpose.Threaten => [Choice.TakeAway, Choice.Pay, Choice.Refuse],
         Purpose.ComplainOfTrees or Purpose.ComplainOfViolence or Purpose.ComplainOfDeal => [Choice.Pay, Choice.Apologize, Choice.Refuse],

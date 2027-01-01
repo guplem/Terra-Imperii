@@ -48,7 +48,7 @@ internal static class Replies
         var canGive = Pantry.FoodDays(world, 0, city) >= FoodToGive;
         return journey.Purpose switch
         {
-            Purpose.Greet or Purpose.Visit => isAngry ? [Choice.SendAway] : isFriend && canGive ? [Choice.GiveGift, Choice.Welcome] : [Choice.Welcome],
+            Purpose.Greet or Purpose.Visit => [isAngry ? Choice.SendAway : Choice.Welcome],
             Purpose.AskForFood => canGive && !isAngry ? [Choice.GiveGift, Choice.Refuse] : [Choice.Refuse],
             Purpose.AskForWood => canGive && !isAngry && Pantry.FuelDays(world, city) >= Topics.EnoughFuel ? [Choice.GiveGift, Choice.Refuse] : [Choice.Refuse],
             // Two cities that watch the land together. It costs goods, so only a friend says yes.

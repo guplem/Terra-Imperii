@@ -1,4 +1,5 @@
 using Terra.Play.Cities;
+using Terra.Play.Diplomacy;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
@@ -111,11 +112,15 @@ public static class LackWords
             && !world.Ours<Building>().Any(item => item.Component.Role == Role.Wood && Storage.IsReady(world, item.Entity));
         var key = isStuck ? "notice.needs.Tree" : good == Good.Straw ? "notice.needs.Straw" : help is not null ? $"notice.needs.{help}"
             : first.IsSite ? "notice.site-waits" : "notice.lack-place";
+        // Our own work is the better way out. When nothing is missing for it, a neighbor can help at once.
+        var ask = help is null && !isStuck ? GoodAsk.For(world, texts, good) : null;
         var text = texts[key, name, goods];
+        text = ask is null ? text : $"{text}. {ask.Help}";
         return new(count == 1 ? text : $"{text}. {texts[count == 2 ? "notice.lack-more.one" : "notice.lack-more", count - 1]}", first.Place, help, Key: "notice.site-waits")
         {
             Id = $"lack:{good}",
             IsRemark = true,
+            Way = ask,
             Line = count == 1 ? texts["short.site-waits", name, goods] : texts["short.lack-many", goods, count],
         };
     }

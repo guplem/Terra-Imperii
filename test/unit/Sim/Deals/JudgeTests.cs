@@ -168,12 +168,13 @@ public sealed class JudgeTests
         var town = new DealTown();
         Relations.Remember(town.World, town.City, 0, RelationPart.Fear, RelationCause.Threat, 60, 60);
         Relations.Remember(town.World, town.City, 0, RelationPart.Trust, RelationCause.Insult, -5);
+        town.Town.YearLater();
         town.Until(() => town.Town.Messenger(Purpose.Propose) != 0, 3 * Day);
         var deal = Assert.Single(town.World.All<Deal>()).Component;
         Assert.Equal((town.City, DealKind.Goods, DealKind.Peace), (deal.From, deal.Gives.Items[0].Kind, deal.Gets.Items[0].Kind));
         town.Town.Answer(Purpose.Propose, Choice.Refuse);
-        // It asks again only after a year, and until then it visits as before.
-        town.Until(() => town.Town.Messenger(Purpose.Visit) != 0, 3 * Day);
+        // It asks again only after a year.
+        Assert.Null(Proposals.Choose(town.World, town.City, 0, town.Feels));
         Assert.Empty(town.World.All<Deal>());
     }
 
@@ -182,6 +183,7 @@ public sealed class JudgeTests
     {
         var town = new DealTown();
         Relations.Remember(town.World, town.City, 0, RelationPart.Trust, RelationCause.Welcome, 20);
+        town.Town.YearLater();
         town.Until(() => town.Town.Messenger(Purpose.Propose) != 0, 3 * Day);
         var deal = Assert.Single(town.World.All<Deal>()).Component;
         Assert.Equal(DealKind.Knowledge, deal.Gives.Items.Single().Kind);
