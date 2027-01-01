@@ -66,7 +66,7 @@ public static class StoryNews
                 LifeEvent.Born => isFavorite && told.Add($"born:{person}"),
                 LifeEvent.HadChild => told.Add($"born:{line.Who!.Id}"),
                 LifeEvent.Married => !told.Contains($"wed:{person}") && told.Add($"wed:{person}") && told.Add($"wed:{line.Who!.Id}"),
-                LifeEvent.SavedForClothes => isFavorite,
+                LifeEvent.SavedForClothes or LifeEvent.MovedToChild => isFavorite,
 
                 // The first day of each kind of work: the first work, and each call to another one.
                 LifeEvent.Worked => isFavorite && line.Days == 1,

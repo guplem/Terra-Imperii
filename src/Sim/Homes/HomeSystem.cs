@@ -43,6 +43,7 @@ public sealed class HomeSystem(Ways ways) : ISystem
         {
             hasMoved |= Settle(world, homes, unit, hasMoved);
         }
+        Elders.Join(world, homes, units);
         Describe(world, city, homes);
         Keepers.Choose(world, city);
     }
@@ -226,6 +227,8 @@ internal sealed class HomeList
 
     public IEnumerable<(Entity Home, Building Building, int People)> All() =>
         _homes.Select(home => (home.Home, home.Building, _people[home.Home.Id]));
+
+    public int FreeIn(Entity home) => _homes.Find(item => item.Home == home) is { Kind: { } kind } ? kind.Beds - _people[home.Id] : 0;
 
     public int ComfortOf(Entity home) => _homes.First(item => item.Home == home).Kind.Comfort;
 

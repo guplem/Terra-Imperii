@@ -992,6 +992,8 @@ record Terra.Sim.Homes.Household
 record Terra.Sim.Homes.Keeper
   Chosen Number
   Person Number
+record Terra.Sim.Homes.LivesWith
+  Child Number
 record Terra.Sim.Homes.MovesTo
   Next Thing Terra.Sim.Buildings.Building
 record Terra.Sim.Homes.NearStore
@@ -1124,6 +1126,7 @@ enum Terra.Sim.Lives.LifeEvent
   LostParent
   LostPartner
   Married
+  MovedToChild
   SavedForClothes
   Worked
 record Terra.Sim.Lives.LifeLine

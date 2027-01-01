@@ -182,7 +182,8 @@ public sealed class MoodSystem : ISystem
     private static bool LivesWithFamily(World world, Entity person, Resident home)
     {
         var family = Family.Of(world, person);
-        return IsHere(family.Partner) || IsHere(family.Mother) || IsHere(family.Father);
+        return IsHere(family.Partner) || IsHere(family.Mother) || IsHere(family.Father)
+            || (world.TryGet<LivesWith>(person, out var with) && IsHere(with.Child));
 
         bool IsHere(int other) => other != 0 && world.TryGet<Resident>(new(other), out var its) && its == home;
     }
