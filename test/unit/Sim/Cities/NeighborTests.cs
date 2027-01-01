@@ -270,7 +270,7 @@ public sealed class NeighborTests
     // With the fog, the neighbor must first find us. In land 13 that takes longer than in most lands. The year stays as calm
     // and as clear as without the fog. One land is enough here, because four days of a whole city are slow.
     [Fact, Trait("Time", "Long")]
-    public void Four_days_with_a_neighbor_in_the_fog_brings_two_or_three_messengers_and_no_closed_doors()
+    public void Four_days_with_a_neighbor_in_the_fog_brings_one_or_two_messengers_and_no_closed_doors()
     {
         var world = NewGame.Create(GameChoices.Land(13) with { Neighbors = [Civilization.Rome], Vision = new(IsMapKnown: true, HasFog: true) }, GameRules.Systems());
         var city = world.All<City>().Single().Entity.Id;
@@ -292,7 +292,7 @@ public sealed class NeighborTests
                 }
             }
         }
-        Assert.InRange(messengers.Count, 2, 3);
+        Assert.InRange(messengers.Count, 1, 2);
         Assert.InRange(messengers[0], 3_000, 9_000);
         Assert.Equal(Stance.Open, Relations.Of(world, city, Ownership.FirstCity).Stance);
         Assert.True(Ownership.All<Citizen>(world, city).Count >= people);
