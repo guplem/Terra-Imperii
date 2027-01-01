@@ -1,5 +1,5 @@
 # options: --also=Square --neighbors=20 --knows=Writing --neighbors-know=Writing,Calendar --size=1280x720 --quality=low
-# Our square takes an order: grain for a lesson. They say no with a reason, and their own offer comes. We say yes, and both sides stay in sight until the end.
+# Our square takes an order: bread for a lesson. They say no with a reason, and their own offer comes. We say yes, and both sides stay in sight until the end.
 # `deals-peace.txt` buys a peace, and `deals-present.txt` gives a present.
 wait 1.5
 speed 40
@@ -24,11 +24,11 @@ wait 0.3
 # Esc closes only the board.
 key Esc
 wait 0.3
-expect part:PutGrain:0
+expect part:PutBread:0
 expect part:SendDeal
 click part:AddGive
 wait 0.3
-click part:PutGrain
+click part:PutBread
 wait 0.3
 click part:AddGet
 wait 0.3
@@ -37,7 +37,7 @@ wait 0.3
 until can-send 5
 click part:SendDeal
 until part:SendDeal:0 5
-# The panel of the square shows the order. The grain comes first, and then the messenger leaves.
+# The panel of the square shows the order. The bread comes first, and then the messenger leaves.
 expect relation:0
 expect part:Order0
 expect orders:1

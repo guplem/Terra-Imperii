@@ -13,7 +13,7 @@ key T
 expect leading
 wait 1.2
 until site:Hut 20
-walk door:Hut:3 0.9
+walk door:Hut:2 0.9
 speed 6
 until offer:Enter 90
 speed 1
@@ -22,7 +22,7 @@ until offer:Build 20
 wait 0.6
 key E
 until busy 5
-until ready:Hut:4 240
+until ready:Hut:3 240
 expect leading
 wait 0.5
 key Esc

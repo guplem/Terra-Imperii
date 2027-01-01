@@ -26,9 +26,9 @@ speed 40
 until closed 90
 speed 1
 # Their farm can stand before our house, so the camera looks from high above.
-view Hut:3 40 0 60
+view Hut:2 40 0 60
 wait 1
-click Hut:3
+click Hut:2
 expect selected:1
 expect foreign:0
 key X
