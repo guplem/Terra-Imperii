@@ -26,9 +26,10 @@ internal static class DemoLack
 {
     private const string Places = "Places";
 
-    /// <summary>The signs wait some hours. For a picture, they have waited already.</summary>
-    public static void Age(SimWorld world)
+    /// <summary>Gives the prepared scene to the game. The signs wait some hours, so for a picture they have waited already.</summary>
+    public static void Finish(SimWorld world, SimWorld rules)
     {
+        world.Become(Prepared(rules).Copy([]));
         if (Arguments.Value("lacks") == Places)
         {
             var then = world.Now - (Calendar.TicksPerDay / 2);
@@ -49,7 +50,7 @@ internal static class DemoLack
         }
     }
 
-    public static SimWorld Prepared(SimWorld world)
+    private static SimWorld Prepared(SimWorld world)
     {
         var lack = Arguments.Value("lacks");
         if (lack is null)
