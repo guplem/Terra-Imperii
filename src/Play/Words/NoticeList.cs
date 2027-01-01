@@ -69,6 +69,12 @@ public sealed partial class NoticeList
         {
             var row = Meet(all[i], played);
             var notice = all[i];
+
+            // Who left is nowhere any more, but the row is still about that favorite.
+            if (notice is { Key: "notice.FamilyLeft", IsFavorite: false } && row.Last is { IsFavorite: true } before)
+            {
+                notice = notice with { Line = before.Line, IsFavorite = true };
+            }
             if (row.IsPinned && notice.Key == WishList.Key)
             {
                 // Another person can speak for the wish by now, and the words name that one.

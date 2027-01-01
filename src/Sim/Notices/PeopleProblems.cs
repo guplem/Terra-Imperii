@@ -45,6 +45,26 @@ internal static class PeopleProblems
 
     internal static bool IsFreezing(Needs needs) => needs is { Warmth: 0, Health: < Ill };
 
+    private static bool IsHungry(Needs needs) => needs is { Food: 0, Health: < Ill };
+
+    private static bool IsThirsty(Needs needs) => needs is { Water: 0, Health: < Ill };
+
+    // The wood of the city can be enough, and still be far from a home. With wood at home, the person is only outside.
+    private static bool IsColdAtHome(World world, Entity person, Needs needs) =>
+        IsFreezing(needs) && world.TryGet<Resident>(person, out var resident) && !Hearth.HasFuel(world, new(resident.Home));
+
+    private static bool ThinksOfLeaving(World world, Mood mood) => mood.ThinksOfLeaving && world.Now - mood.LowSince >= BadDay;
+
+    internal static bool Suffers(World world, NoticeKind kind, Entity person) =>
+        !world.Has<Leaving>(person) && world.TryGet<Needs>(person, out var needs) && kind switch
+        {
+            NoticeKind.LittleFood => IsHungry(needs),
+            NoticeKind.Thirsty => IsThirsty(needs),
+            NoticeKind.Freezing => IsColdAtHome(world, person, needs),
+            NoticeKind.Unhappy => world.TryGet<Mood>(person, out var mood) && ThinksOfLeaving(world, mood),
+            _ => false,
+        };
+
     // Who has the worst health suffers most.
     private static int[] Worst(IEnumerable<(Entity Entity, Needs Needs)> people) =>
         [.. people.OrderBy(item => item.Needs.Health).ThenBy(item => item.Entity.Id).Select(item => item.Entity.Id)];
@@ -56,7 +76,7 @@ internal static class PeopleProblems
     private static void Food(World world, (Entity Entity, Needs Needs)[] people, Findings findings)
     {
         var days = Pantry.FoodDays(world);
-        var hungry = Worst(people.Where(item => item.Needs is { Food: 0, Health: < Ill }));
+        var hungry = Worst(people.Where(item => IsHungry(item.Needs)));
         if (days >= NoticeSystem.LittleFood + (findings.Last(NoticeKind.LittleFood) is null ? 0 : Relief) && hungry.Length == 0)
         {
             return;
@@ -101,18 +121,16 @@ internal static class PeopleProblems
 
     private static void Thirst((Entity Entity, Needs Needs)[] people, Findings findings)
     {
-        var thirsty = Worst(people.Where(item => item.Needs is { Water: 0, Health: < Ill }));
+        var thirsty = Worst(people.Where(item => IsThirsty(item.Needs)));
         if (thirsty.Length > 0)
         {
             findings.Add(NoticeKind.Thirsty, Severity.Danger, thirsty.Length, thirsty);
         }
     }
 
-    // The wood of the city can be enough, and still be far from a home. With wood at home, the person is only outside.
     private static void Cold(World world, (Entity Entity, Needs Needs)[] people, Findings findings)
     {
-        var frozen = Worst(people.Where(item => IsFreezing(item.Needs)
-            && world.TryGet<Resident>(item.Entity, out var resident) && !Hearth.HasFuel(world, new(resident.Home))));
+        var frozen = Worst(people.Where(item => IsColdAtHome(world, item.Entity, item.Needs)));
         if (frozen.Length > 0)
         {
             findings.Add(NoticeKind.Freezing, Severity.Danger, frozen.Length, frozen);
@@ -208,7 +226,7 @@ internal static class PeopleProblems
     private static void Moods(World world, Findings findings)
     {
         var unhappy = Ownership.All<Mood>(world, City).Where(item =>
-                item.Component.ThinksOfLeaving && !world.Has<Leaving>(item.Entity) && world.Now - item.Component.LowSince >= BadDay)
+                ThinksOfLeaving(world, item.Component) && !world.Has<Leaving>(item.Entity))
             .OrderBy(item => item.Component.LowSince).ThenBy(item => item.Entity.Id).ToArray();
         if (unhappy.Length > 0)
         {

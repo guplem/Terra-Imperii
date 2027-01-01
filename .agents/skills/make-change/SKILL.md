@@ -32,6 +32,8 @@ A limit of usage works only where the harness shows the usage. A cloud session c
 - **Small:** one module and no open decision, such as a text, a color or a small bug. No plan, and one reviewer.
 - **Any other change:** all steps.
 
+**Small issues of one area go together:** up to three in one PR, when they change the same code or the same panel. Take each one with `bun run next-issue <number>`, and write `Closes #N` for each. A large issue goes alone, and so does a change of the rules, the saves or the network.
+
 Each change has its own branch, a failing test first when code changes, a PR and auto-merge.
 
 ## 4. Understand and plan
@@ -49,7 +51,7 @@ Each change has its own branch, a failing test first when code changes, a PR and
 
 - **Red, push, green, push.** Write a failing test, commit and push. Write the code, commit and push. A machine can stop at any moment, and only what you pushed is safe. Never keep more than 20 minutes of work on your machine.
 - **Open a draft PR with the first push.** It says what is done and what comes next, so that another agent can go on with no question. `main` is never red; your branch may be.
-- **Repair small things that you meet,** in the same PR: a small bug, a wrong text, a test that fails by chance. For the rest, `create-issue` says what earns an issue.
+- **Repair small things that you meet** in the code that you change, in the same PR: a small bug, a wrong text, a test that fails by chance. Do not look for more. Write each other fault in one line in an open issue about it, and go on. When no issue fits, `create-issue` says what earns a new one. Add no feature that the issue does not ask for.
 - **Push a built file** (a model, a sound, a picture) only when it is good, because each version stays in the repository for ever. Never push a secret.
 - Run the tests of your part after each step, and `bun run check mine` before the review. It runs the checks that your change breaks most easily, without the tests that simulate years. GitHub runs every check before the merge, so do not run all of them here too. Run `bun run build` and `bun run smoke-install` when the export, the install or the updates changed.
 
@@ -68,7 +70,8 @@ For each change that a player can see, before the review:
 
 ## 7. Review
 
-- **Start reviewers that did not write the change:** one for a small change. For the others, three (one strong and two mid-size models). Read the comments again first, because a new one can change the goal. Give the reviewers the issue with its comments and the diff, not your conclusions. One looks for errors, one compares with the issue and the product brief, and one is a player who sees it for the first time.
+- **The coordinator reviews a small change and a change of only the look,** when a sub-agent wrote it: read the whole diff, and open each picture. Look for what the player can do no more. Prove a doubt with a test. With no coordinator, one reviewer does this.
+- **All other changes, above all rules of play, saves and network, get three reviewers that did not write them** (one strong and two mid-size models). Never save here: no smaller review, and no limit of time. Read the comments again first, because a new one can change the goal. Give the reviewers the issue with its comments and the diff, not your conclusions. One looks for errors, one compares with the issue and the product brief, and one is a player who sees it for the first time.
 - **When the rules of play change, one reviewer is the player and judges the whole game,** also for a small change: is it still calm, fun and fair, not too hard and not too easy? Give this reviewer the output of `bun run measure-rules --player=none`.
 - Correct each valid finding. For a large change, two new reviewers get the findings that you rejected, with your reasons.
 - **When you cannot start a sub-agent,** read the diff again as if somebody else wrote it. For rules, saves, network or a new look that is not enough: add the label `needs-review`, leave auto-merge off, and review one PR with this label in return. Begin with the comment `<!-- review-claim -->`.
@@ -76,9 +79,17 @@ For each change that a player can see, before the review:
 ## 8. Merge
 
 1. Delete the plan. Write what changed, why, what a player gets, and `Closes #N`. Name each decision of an agent.
-2. Join `origin/main`. When you changed food, wood, needs or work, compare the joined `main` with your branch now, after the last repair, on the 120 lands of "Compare two versions" in `docs/speed.md`. Write in the PR each number that changed, for `main` and for your branch, and how many groups of lands moved the same way. When only `main` brings other rules of play, run `bun run measure-rules --player=none` one time. Repair a fail in both cases. After a change of the controls or the panels, run the games of `bun run play-test` that use them, because GitHub does not run them. Then run `bun run check mine`, mark the PR as ready, and run `gh pr merge <n> --auto --merge`. A cloud session uses the command in `docs/setup.md`. Never bypass the rules of the repository.
+2. Join `origin/main`. Then measure, when "Measure only when it is necessary" below says so. After a change of the controls or the panels, run the games of `bun run play-test` that use them, because GitHub does not run them. Then run `bun run check mine`, mark the PR as ready, and run `gh pr merge <n> --auto --merge`. A cloud session uses the command in `docs/setup.md`. Wait 20 seconds between the last push and "ready": when both come together, GitHub can take the last commit for a draft, and then no check runs. Look one time that the checks run. Never bypass the rules of the repository.
 3. **Stay until it is merged.** Begin no other issue before that, because the person wants no line of open PRs. The only exception is the repair below. The release after the merge is automatic: do not wait for it. A red check is yours, also when the test fails by chance or was broken before: find the cause, and repair it in this PR. Run a job again only when it stopped before its steps ran. When the repair needs more than a few hours, make it the first issue, `priority: high`, repair it in its own PR, and then come back to yours.
 4. Take the label `auto-developing` off the issue and the PR, and delete your clone. When the web page changed, open the live page once. Tell the person what a player gets, and the version when it is out already. When a PR waits with the label `needs-recording` and this computer has a graphics card, say that too.
+
+**Measure only when it is necessary.** A simulation costs much time and usage.
+
+- Simulate only when the change can alter food, wood, warmth, needs, work or trade. Any other change needs no simulation, only its tests.
+- **One round, at the end,** after the last repair. During the work, a test on a small land answers most questions.
+- For food, wood, needs or work, compare the joined `main` with your branch on the 120 lands of "Compare two versions" in `docs/speed.md`. Never take more lands. For trade and computer cities, 20 lands are enough to begin. Take more, up to 40, only when the result is not clear.
+- Write in the PR the commit, each number that changed, for `main` and for your branch, and how many groups of lands moved the same way. Repair a fail.
+- **Do not measure again because `main` moved.** Run again only the tests of the parts that met. When a repair changes the numbers, measure only what it can alter.
 
 **Join the work of others.** Many agents work at the same time.
 
@@ -105,7 +116,9 @@ Stop when the limit of the person is reached, when no issue is free, or when two
 
 The person wants very good results more than a small bill, but no waste.
 
-- **A strong model decides, a mid-size model writes.** Rules of play, architecture, saves, everything that needs eyes, and the last review need the strong one. Code after a clear plan and a failing test, texts, data, renames and docs go to the mid-size one. After two wrong results, take the strong one.
+- **A strong model decides, a mid-size model writes.** Rules of play, architecture, saves, network and the last review need the strong one. Panels, pictures, texts, data, renames, docs, and code after a clear plan and a failing test go to the mid-size one.
+- **The quality is the same for both.** The strong model reviews all work of the mid-size one. Never accept a weaker result because it was cheaper. After two wrong results, give the work to the strong one.
+- **Two tries for a detail,** such as a look or a small number. Then keep the better one, and name it in the PR.
 - **Never only wait.** Start slow commands together in the background, when they do not touch the same files. Meanwhile, write the text of the PR or start the reviewers. A pause of more than five minutes costs twice: the time, and the price to read your whole memory again.
 - **Parallel work only on different files,** each in its own fresh clone in a temporary folder.
 - **Watch the usage, where you can see it.** At 90% of the short window or 85% of the week, begin nothing new. Finish, push, and go on after the reset. Never use paid extra usage.
