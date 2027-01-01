@@ -13,7 +13,7 @@ internal static class CoinNotices
         {
             return;
         }
-        if (chest is { Percent: >= PayPart.Usual, ShortIn: > 0 })
+        if (chest is { Percent: >= PayPart.Usual, ShortIn: > 0 } && !Grows(chest))
         {
             findings.Add(NoticeKind.ChestFalls, Severity.Warning, chest.ShortIn, Markets(world));
         }
@@ -23,6 +23,9 @@ internal static class CoinNotices
             findings.Add(NoticeKind.ChestFull, Severity.Info, 1, Markets(world));
         }
     }
+
+    // The forecast repeats the last days. When the season turns, it can be wrong, and a chest that grows is no reason to worry.
+    private static bool Grows(Chest chest) => chest.Past.Items is [.., var before, _] && chest.Coins > before.Chest;
 
     /// <summary>The markets of the first city. All words about the coins point there.</summary>
     internal static int[] Markets(World world) =>

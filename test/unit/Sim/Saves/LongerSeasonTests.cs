@@ -86,7 +86,9 @@ public sealed class LongerSeasonTests
             world.Tick();
         }
         Assert.All(people, person => Assert.True(world.Has<Needs>(person)));
-        Assert.All(Ages().Zip(ages), age => Assert.InRange(age.First - age.Second, 0, (2 * Day / Calendar.TicksPerAge) + 1));
+
+        // A child grows three times faster than an adult.
+        Assert.All(Ages().Zip(ages), age => Assert.InRange(age.First - age.Second, 0, (3 * 2 * Day / Calendar.TicksPerAge) + 1));
     }
 
     [Fact]
