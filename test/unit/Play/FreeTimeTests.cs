@@ -137,8 +137,8 @@ public sealed class FreeTimeTests
 
     [Theory]
     [InlineData(0, false, true)]
-    [InlineData(3 * Calendar.TicksPerDay, false, false)]
-    [InlineData(3 * Calendar.TicksPerDay, true, true)]
+    [InlineData(3 * Calendar.TicksPerSeason, false, false)]
+    [InlineData(3 * Calendar.TicksPerSeason, true, true)]
     public void A_led_body_sits_only_at_a_real_fire_and_in_winter_that_takes_a_log(int now, bool isLit, bool sits)
     {
         _town.Run(now + 10);

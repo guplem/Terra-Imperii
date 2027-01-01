@@ -9,12 +9,17 @@ function runGodot(): number | null {
   return Bun.spawnSync(command, { stdout: 2, stderr: "inherit", env: toolEnvironment() }).exitCode;
 }
 
-// Godot converts the pictures, models and sounds to its own format. It can crash while it closes,
-// after good work. The second run keeps that work, so a real error fails two times.
+// On Windows, Godot crashes now and then: between two fonts, or while it closes after good work. Once, both came in one
+// build. Each run keeps what the one before made, so the third has nearly nothing to do, and a real error fails each time.
+const mostRuns = 3;
+
+// Godot converts the pictures, models and sounds to its own format.
 export function importAssets(run: () => number | null = runGodot): void {
-  const first = run();
-  if (first === 0) return;
-  console.warn(`WARNING: the import of Godot ended with code ${first}. It runs again.`);
-  const second = run();
-  if (second !== 0) throw new Error(`The import of Godot failed two times, with code ${second}.`);
+  let code: number | null = null;
+  for (let i = 1; i <= mostRuns; i++) {
+    code = run();
+    if (code === 0) return;
+    console.warn(`WARNING: run ${i} of the import of Godot ended with code ${code}.`);
+  }
+  throw new Error(`The import of Godot failed ${mostRuns} times, with code ${code}.`);
 }

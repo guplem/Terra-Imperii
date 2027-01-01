@@ -142,7 +142,7 @@ public static class Supply
 
     // The wood of one winter. It is not a wish of the player, because people die without it.
     private static int ForHomes(World world, int city, Good good) =>
-        Ownership.All<Household>(world, city).Count * (good == Good.Wood ? Pantry.LogsPerWinterDay : good == Good.Stone ? 1 : 0);
+        Ownership.All<Household>(world, city).Count * (good == Good.Wood ? Pantry.LogsPerWinter : good == Good.Stone ? 1 : 0);
 
     /// <summary>There is more wood than two winters need, so a log can become a tool. A field without a tool is slow, but a cold home kills.</summary>
     internal static bool HasLogForATool(World world, int city) => Spare(world, city, Good.Wood) > 2 * ForHomes(world, city, Good.Wood);

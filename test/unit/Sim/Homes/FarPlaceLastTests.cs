@@ -89,15 +89,16 @@ public sealed class FarPlaceLastTests
     [Theory]
     [InlineData(0, 7_000, StoreHelp.Morning)]
     [InlineData(3, 3_000, StoreHelp.Spring)]
-    public void A_store_says_what_its_people_wait_for(int day, int at, StoreHelp help)
+    public void A_store_says_what_its_people_wait_for(int season, int at, StoreHelp help)
     {
         var far = new FarPlace(at == 3_000 ? 400 : 200, (Good.Bread, 400), (Good.Wood, 100));
         far.World.Set(far.FarStore, new Stock(Amounts.Of((Good.Bread, 60), (Good.Wood, 30))));
+        far.Town.Run((int)((Calendar.TicksPerSeason * season) + at - far.World.Now - 600));
         var (_, couple) = far.Settle(3);
         far.Give(new AssignJob(couple.Man.Id, far.FarStore.Id));
-        far.Town.Run((int)((Calendar.TicksPerDay * day) + at - far.World.Now));
+        far.Town.Run(600);
         far.World.Set(far.Store, new Stock(Amounts.Of((Good.Bread, 400))));
-        far.World.Set(far.FarStore, new Stock(Amounts.Of((Good.Bread, day == 3 ? 40 : 6), (Good.Wood, 30))));
+        far.World.Set(far.FarStore, new Stock(Amounts.Of((Good.Bread, season == 3 ? 40 : 6), (Good.Wood, 30))));
         far.Town.Run(100);
         Assert.Equal(help, LongHaul.Help(far.World, far.FarStore));
     }

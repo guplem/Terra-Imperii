@@ -168,13 +168,13 @@ public sealed class PlainFoodTests
     {
         (Good, int)[] goods = [(Good.Grain, 80), (Good.Bread, 80)];
         var town = Town(goods);
-        for (var i = 0; i < 12; i++)
-        {
-            town.Town.Tree(24 + (i * 2), 26);
-        }
         while (Clock.SeasonOf(town.World.Now) != Season.Autumn)
         {
             Run(town, 100, 0, goods);
+        }
+        for (var i = 0; i < 12; i++)
+        {
+            town.Town.Tree(24 + (i * 2), 26);
         }
         var cuts = false;
         for (var i = 0; i < 10 && !cuts; i++)
@@ -244,13 +244,15 @@ public sealed class PlainFoodTests
     {
         (Good, int)[] goods = [(Good.Grain, 80), (Good.Bread, 80), (Good.Berries, 80), (Good.Meat, 80), (Good.Wood, 80), (Good.Pot, 20)];
         var town = Town(goods);
-        while (Clock.SeasonOf(town.World.Now) != Season.Autumn)
+
+        // From the evening before the winter to the next one. Nobody moves to another home in this time.
+        while (town.World.Now < (3 * Calendar.TicksPerSeason) - (Calendar.TicksPerDay / 3))
         {
             Run(town, 100, 0, goods);
         }
         town.World.Set(Home(town, 0), Stock.Empty);
         var (food, warmth) = (Needs.Full, Needs.Full);
-        while (Clock.SeasonOf(town.World.Now) >= Season.Autumn)
+        while (town.World.Now < (3 * Calendar.TicksPerSeason) + Calendar.TicksPerDay)
         {
             Run(town, 100, 0, goods);
             foreach (var person in (Entity[])[town.Couples[0].Wife, town.Couples[0].Man])

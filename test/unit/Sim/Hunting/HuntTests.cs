@@ -98,6 +98,9 @@ public class HuntTests
     [Fact]
     public void The_people_of_a_camp_bring_meat_and_leave_a_pair_and_the_young()
     {
+        // In summer no more young are born, and the herds that came by themselves go away.
+        _town.Run(Calendar.FourDays + 1);
+        World.All<WildHerd>().ToList().ForEach(item => World.Destroy(item.Entity));
         var store = _town.Building(BuildingType.Store, 20, 20, 0, (Good.StoneSpear, 2));
         var camp = _town.Building(BuildingType.HuntersCamp, 34, 34);
         var herd = Herd(HerdType.Deer, 56, 56, 4, 2);

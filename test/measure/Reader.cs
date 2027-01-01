@@ -70,7 +70,7 @@ internal sealed class Reader(World world, bool isDeaf)
         var world = NewGame.Create(GameChoices.Land(land), GameRules.Systems());
         var reader = new Reader(world, isDeaf);
         var (first, cold, missing) = (People(world), 0L, 0);
-        while (world.Now < (long)years * Calendar.TicksPerYear)
+        while (world.Now < (long)years * Calendar.FourDays)
         {
             if (world.Now % Pause == 0)
             {
@@ -79,7 +79,7 @@ internal sealed class Reader(World world, bool isDeaf)
             builder?.Tick(world);
             world.Tick();
             cold += world.Now % Look == 0 ? Look * Ownership.All<Needs>(world, Ownership.FirstCity).Count(item => item.Component.Warmth == 0) : 0;
-            missing = world.Now == 3 * Calendar.TicksPerDay ? Math.Max(0, Pantry.MissingFuel(world)) : missing;
+            missing = world.Now == 3 * Calendar.TicksPerSeason ? Math.Max(0, Pantry.MissingFuel(world)) : missing;
         }
         return new(land, first, People(world), CityLog.Of(world), cold, missing, reader.Diary);
     }

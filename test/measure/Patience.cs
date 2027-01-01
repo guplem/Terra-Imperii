@@ -31,7 +31,7 @@ internal static class Patience
         Console.WriteLine("| --- | --- | --- | --: | --: |");
         foreach (var group in games.SelectMany(game => game).GroupBy(item => item.Key, item => item.Value).OrderByDescending(group => group.Max()).Take(hasAll ? int.MaxValue : 12))
         {
-            Console.WriteLine($"| {group.Key.Way} | {group.Key.Type} | {group.Key.Good} | {InYears(group.Max())} | {group.Count(ticks => ticks > Calendar.TicksPerYear)} |");
+            Console.WriteLine($"| {group.Key.Way} | {group.Key.Type} | {group.Key.Good} | {InYears(group.Max())} | {group.Count(ticks => ticks > Calendar.FourDays)} |");
         }
         Console.WriteLine();
         foreach (var (land, city) in cities.Index())
@@ -40,7 +40,7 @@ internal static class Patience
         }
     }
 
-    private static string InYears(long ticks) => ((double)ticks / Calendar.TicksPerYear).ToString("0.00", CultureInfo.InvariantCulture);
+    private static string InYears(long ticks) => ((double)ticks / Calendar.FourDays).ToString("0.00", CultureInfo.InvariantCulture);
 
     private static (Dictionary<(string, BuildingType, Good), long> Longest, string City) Play(ulong land, int years)
     {
@@ -48,7 +48,7 @@ internal static class Patience
         var player = new Player(true);
         Dictionary<(int, string, BuildingType, Good), long> since = [];
         Dictionary<(string, BuildingType, Good), long> longest = [];
-        while (world.Now < (long)years * Calendar.TicksPerYear)
+        while (world.Now < (long)years * Calendar.FourDays)
         {
             player.Tick(world);
             world.Tick();

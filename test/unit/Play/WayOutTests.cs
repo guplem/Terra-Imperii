@@ -33,8 +33,8 @@ public sealed class WayOutTests
     // A village on a warm morning of summer, with food and nearly no wood.
     internal static (SmallTown Town, Entity Store) Village(int day = 1, int logs = 0, int bread = 80, int couples = 3)
     {
-        var (town, store) = Hamlet(2, couples, (Good.Bread, 80), (Good.Wood, 60));
-        town.WaitUntil(day * Day);
+        var (town, store) = Hamlet(2, couples, (Good.Bread, 80 * Math.Max(1, day)), (Good.Wood, 60));
+        town.WaitUntil(day * Calendar.TicksPerSeason);
         foreach (var (home, _) in town.World.All<Household>())
         {
             town.World.Set(home, new Stock(Amounts.Empty));
@@ -107,15 +107,15 @@ public sealed class WayOutTests
         Assert.Contains("beside a forest", row.Text, StringComparison.Ordinal);
     }
 
-    // Seven homes want 35 logs for the winter and the city wants 75. With 30, the work is not urgent for the rules, so the player decides.
+    // Seven homes still want 35 logs for the winter and the city wants 75. With 30, the work is not urgent for the rules, so the player decides.
     private static (SmallTown Town, Entity Camp) BigVillage()
     {
         var (town, store) = Hamlet(7, 4, (Good.Bread, 200), (Good.Wood, 60));
-        town.WaitUntil(Day);
+        town.WaitUntil(Calendar.TicksPerSeason);
         town.World.Set(store, new Stock(Amounts.Of((Good.Bread, 200), (Good.Wood, 30))));
         foreach (var (home, _) in town.World.All<Household>())
         {
-            town.World.Set(home, new Stock(Amounts.Empty));
+            town.World.Set(home, new Stock(Amounts.Of((Good.Wood, Pantry.LogsPerWinter - 5))));
         }
         var camp = Camp(town);
         var people = town.World.All<Needs>().Select(item => item.Entity).Where(person => Body.IsAdult(town.World.Get<Citizen>(person), town.World.Now)).ToArray();
@@ -184,7 +184,7 @@ public sealed class WayOutTests
     public void A_full_place_gets_one_more()
     {
         var (town, _) = Village(day: 2);
-        town.WaitUntil((3 * Day) - 1_000);
+        town.WaitUntil((3 * Calendar.TicksPerSeason) - 1_000);
         FillCamp(town, Camp(town));
         var (row, step) = Look(town, Fuel);
         Assert.Equal((StepKind.Build, BuildingType.ChoppingPlace), (step!.Kind, step.Build));
@@ -330,8 +330,9 @@ public sealed class WayOutTests
             var town = new SmallTown(stage: 0);
             town.Building(BuildingType.Shelter, 30, 30);
             town.Building(BuildingType.Hut, 22, 38, 2);
+            town.WaitUntil((2 * Calendar.TicksPerSeason) - (2 * Day));
             town.Couple(28, 35);
-            town.WaitUntil(Day);
+            town.WaitUntil((2 * Calendar.TicksPerSeason) - Day);
             var step = Look(town, key).Step!;
             Assert.True(StageRules.IsOpen(town.World, step.Build!.Value), $"{step.Build}");
         }

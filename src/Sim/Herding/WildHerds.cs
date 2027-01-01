@@ -73,7 +73,7 @@ public static class WildHerds
     internal static WildHerd Wake(WildHerd herd, int today, int taken = 0)
     {
         var next = herd with { Day = today };
-        if (!herd.Life.Births.Contains((Season)(today % Calendar.DaysPerYear)))
+        if (!herd.Life.Births.Contains(Clock.SeasonOf((long)today * Calendar.TicksPerDay)))
         {
             return next;
         }

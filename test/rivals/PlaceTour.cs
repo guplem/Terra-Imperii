@@ -55,7 +55,7 @@ internal static class PlaceTour
         var home = Cell.Of(world.All<Land>()[0].Component.Start);
         var messengers = 0;
         HashSet<int> waiting = [];
-        while (world.Now < (long)years * Calendar.TicksPerYear)
+        while (world.Now < (long)years * Calendar.FourDays)
         {
             world.Tick();
             if (world.Now % Look != 0)

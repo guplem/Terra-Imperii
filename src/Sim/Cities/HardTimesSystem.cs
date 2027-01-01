@@ -15,11 +15,11 @@ public sealed class HardTimesSystem : ISystem
     /// <summary>In percent, each year, for each of the two.</summary>
     private const int Chance = 20;
     private const int EnoughFood = 400;
-    private const int EnoughFuel = 220;
+    private const int EnoughFuel = 220 * Calendar.DaysPerSeason;
 
     public void Tick(World world)
     {
-        if (Clock.TimeOfDay(world.Now) != 0 || world.Now < Calendar.TicksPerYear)
+        if (Clock.TimeOfSeason(world.Now) != 0 || world.Now < Calendar.TicksPerYear)
         {
             return;
         }

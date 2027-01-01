@@ -22,10 +22,10 @@ public class WildHerdTests
         var town = new SmallTown(96);
         var (deer, rabbits) = (WildHerds.Add(town.World, HerdType.Deer, SmallTown.At(30, 30), 2, 0), WildHerds.Add(town.World, HerdType.Rabbits, SmallTown.At(70, 70), 2, 0));
         int Count(Entity herd) => Herds.Count(town.World.Get<WildHerd>(herd));
-        town.WaitUntil(Calendar.TicksPerDay + 100);
-        Assert.Equal((2, 3), (Count(deer), Count(rabbits)));
+        town.WaitUntil(Calendar.TicksPerSeason + 100);
+        Assert.Equal((4, 5), (Count(deer), Count(rabbits)));
         town.WaitUntil(Year + 100);
-        Assert.Equal(3, Count(deer));
+        Assert.Equal(5, Count(deer));
         Assert.InRange(Count(rabbits), 4, HerdKinds.Of(HerdType.Rabbits).Most);
 
         // They never fill the land.
@@ -35,13 +35,13 @@ public class WildHerdTests
     }
 
     [Fact]
-    public void A_land_with_no_animals_gets_new_ones_from_the_edge_of_the_map_in_spring()
+    public void A_land_with_no_animals_gets_new_ones_from_the_edge_of_the_map()
     {
         var town = new SmallTown(96);
         town.Tree(40, 40);
-        town.WaitUntil(Year - 100);
+        town.WaitUntil(Calendar.FourDays - 100);
         Assert.Empty(town.World.All<WildHerd>());
-        town.WaitUntil(Year + 10);
+        town.WaitUntil(Calendar.FourDays + 10);
         Assert.Equal([HerdType.Deer, HerdType.Rabbits, HerdType.WildPigs], town.World.All<WildHerd>().Select(item => item.Component.Type).Order());
         Assert.All(town.World.All<WildHerd>(), item =>
         {

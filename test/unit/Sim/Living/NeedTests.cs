@@ -179,12 +179,12 @@ public sealed class NeedTests
     public void In_winter_people_burn_the_wood_of_the_home_and_stay_warm()
     {
         var (town, _) = Hamlet(1, 1, (Good.Bread, 80), (Good.Wood, 20));
-        town.WaitUntil((3 * Day) - 10);
+        town.WaitUntil((3 * Calendar.TicksPerSeason) - 10);
         Assert.Equal(20, town.Total(Good.Wood));
         // Autumn is the time to fill the wood store of the home.
         var home = town.World.All<Household>().Single().Entity;
         Assert.Equal(Pantry.WinterLogs, town.Stored(home, Good.Wood));
-        town.WaitUntil((4 * Day) - 10);
+        town.WaitUntil((3 * Calendar.TicksPerSeason) + Day - 10);
         Assert.InRange(town.Total(Good.Wood), 12, 18);
         Assert.All(town.World.All<Needs>(), item => Assert.True(item.Component.Warmth > 600, $"{item}"));
         Assert.True(Hearth.IsLit(town.World, home));
@@ -195,7 +195,7 @@ public sealed class NeedTests
     {
         var town = new SmallTown();
         var home = town.Building(BuildingType.Hut, 20, 20, 0, (Good.Wood, 6));
-        town.WaitUntil((3 * Day) + Clock.NightStart + 300);
+        town.WaitUntil((3 * Calendar.TicksPerSeason) + Clock.NightStart + 300);
         for (var i = 0; i < 4; i++)
         {
             town.World.Set(town.Settler(20 + i, 23), new Resident(home.Id));
@@ -207,13 +207,13 @@ public sealed class NeedTests
     [Fact]
     public void Without_wood_the_winter_kills_the_weak_and_not_before_the_night()
     {
-        var (town, _) = Hamlet(1, 2, (Good.Bread, 80));
+        var (town, _) = Hamlet(1, 2, (Good.Bread, 200));
         var (woman, man) = (town.World.All<Needs>()[0].Entity, town.World.All<Needs>()[1].Entity);
         town.World.Set(woman, town.World.Get<Citizen>(woman) with { Fitness = 15 });
         town.World.Set(man, town.World.Get<Citizen>(man) with { Fitness = 80 });
-        town.WaitUntil((3 * Day) + Clock.NightStart);
+        town.WaitUntil((3 * Calendar.TicksPerSeason) + Clock.NightStart);
         Assert.Equal(0, CityLog.Of(town.World).DiedOfCold);
-        town.WaitUntil(4 * Day);
+        town.WaitUntil(Calendar.TicksPerYear);
         Assert.False(town.World.Has<Needs>(woman));
         Assert.True(town.World.Has<Needs>(man));
         Assert.True(CityLog.Of(town.World).DiedOfCold > 0);
@@ -225,9 +225,9 @@ public sealed class NeedTests
         var town = new SmallTown();
         var farm = town.Farm(30, 30, 6);
         var plot = town.World.Get<Farming.Field>(farm).Plot(0);
-        town.WaitUntil((3 * Day) - 100);
+        town.WaitUntil((3 * Calendar.TicksPerSeason) - 100);
         town.World.Set(plot, town.World.Get<Farming.Plot>(plot) with { SownAt = town.World.Now });
-        town.WaitUntil((4 * Day) - 100);
+        town.WaitUntil(Calendar.TicksPerYear - 100);
         var farmer = town.Person(30, 34);
         town.World.Set(farmer, new Job(farm.Id, true));
         town.World.Set(farmer, town.World.Get<Position>(new(plot.Id + 1)));

@@ -16,8 +16,8 @@ internal static class LifeBook
     /// <summary>A person with so much practice more can show the work to a beginner.</summary>
     internal const int Ahead = 3_000;
 
-    // A trade of a year is worth more than a loss of long ago. A shorter one was only some help.
-    private const int RealTrade = Calendar.DaysPerYear;
+    // A trade of four days is worth more than a loss of long ago. A shorter one was only some help.
+    private const int RealTrade = 4;
 
     public static void Came(World world, Entity person) => world.Set(person, new Life(new([new(LifeEvent.Came, world.Now)])));
 

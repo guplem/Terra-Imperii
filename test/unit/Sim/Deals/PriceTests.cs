@@ -146,7 +146,7 @@ public sealed class PriceTests
         DealRules.Forget(town.World, town.World.All<Promise>().First(item => item.Component.Part.Kind == DealKind.Goods).Entity);
         Assert.True(town.IsNews(NoticeKind.PartLapsed));
         Assert.Single(town.World.All<Deal>());
-        town.Run(Day * 9 / 2);
+        town.Run(Calendar.TicksPerYear + (Day / 2));
         Assert.Empty(town.World.All<Deal>());
         Assert.Equal(0, town.Feels.Points(RelationCause.KeptDeal));
     }

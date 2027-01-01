@@ -212,7 +212,7 @@ internal static class PeopleProblems
             .OrderBy(item => item.Component.LowSince).ThenBy(item => item.Entity.Id).ToArray();
         if (unhappy.Length > 0)
         {
-            var isUrgent = world.Now - unhappy[0].Component.LowSince >= MigrationSystem.Patience * 3 / 4;
+            var isUrgent = MigrationSystem.Waited(world.Now, unhappy[0].Component.LowSince) >= MigrationSystem.Patience * 3 / 4;
             findings.Add(NoticeKind.Unhappy, isUrgent ? Severity.Danger : Severity.Warning, unhappy.Length, [.. unhappy.Select(item => item.Entity.Id)]);
         }
     }

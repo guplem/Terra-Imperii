@@ -22,7 +22,7 @@ public sealed class WinterTests
         var hut = town.Building(BuildingType.Hut, 20, 20);
         var place = town.Building(type, 20 + (metres / 2), 20);
         town.Building(BuildingType.Well, 26, 26);
-        town.WaitUntil((3 * Day) + hour);
+        town.WaitUntil((3 * Calendar.TicksPerSeason) + hour);
         var person = town.Settler(21, 25, age, needs);
         town.World.Set(person, new Resident(hut.Id));
         town.World.Set(hut, new Stock(Amounts.Of((Good.Wood, 20), (Good.Bread, 20))));

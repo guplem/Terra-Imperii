@@ -335,7 +335,7 @@ public sealed class WishListTests
     // The first moment after the first half hour, which is the first autumn.
     private static SmallTown Autumn(int wood = 200)
     {
-        var town = PeopleWishTests.Quarter(4, from: 30 * Minute);
+        var town = PeopleWishTests.Quarter(4, from: 2 * Calendar.TicksPerSeason);
         if (wood > 0)
         {
             town.Building(BuildingType.Store, 38, 38, 0, (Good.Wood, wood));

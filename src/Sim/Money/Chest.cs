@@ -41,8 +41,8 @@ public sealed record CoinDay(long Made, long Carried, long Built, long Food, lon
 /// <summary>The last days of the chest, the oldest first. The list has a text of its own, so that the state hash sees it.</summary>
 public sealed class CoinDays(IEnumerable<CoinDay> items)
 {
-    /// <summary>Eight years.</summary>
-    public const int Most = 8 * Calendar.DaysPerYear;
+    /// <summary>32 days.</summary>
+    public const int Most = 8 * Budget.Days;
 
     // An array, because a save can keep it.
     private readonly CoinDay[] _items = [.. items];
@@ -82,7 +82,7 @@ public sealed record Chest(int City, long Coins, long PaySince = -1, long SaleSi
     /// <summary>The evening of the last or the next feast, or -1.</summary>
     public long FeastAt { get; init; } = -1;
 
-    /// <summary>In so many days all earn less, when the next year is like the last one. It is 0 when the coins last for a year.</summary>
+    /// <summary>In so many days all earn less, when the next four days are like the last ones. It is 0 when the coins last longer.</summary>
     public int ShortIn { get; init; }
 
     /// <summary>All coins that the city ever struck.</summary>
@@ -162,7 +162,7 @@ public sealed class PurseDays(IEnumerable<PurseDay> items)
 
     // After a gap, the days between were empty.
     internal PurseDays With(PurseDay day, long empty) =>
-        new(_items.Append(day).Concat(Enumerable.Repeat(PurseDay.None, (int)Math.Min(empty, Calendar.DaysPerYear))).TakeLast(Calendar.DaysPerYear));
+        new(_items.Append(day).Concat(Enumerable.Repeat(PurseDay.None, (int)Math.Min(empty, Budget.Days))).TakeLast(Budget.Days));
 
     public override string ToString() => string.Join(' ', Items);
 }
@@ -176,11 +176,11 @@ public sealed record Purse(long Coins, long Number, PurseDay Today, PurseDay Bef
     /// <summary>What happened since this sunrise.</summary>
     public PurseDay Now(long now) => Days.Of(now) == Number ? Today : PurseDay.None;
 
-    /// <summary>The pay of a whole year does not cover the food and the firewood at the normal prices. A family with less days says nothing.</summary>
-    public bool EarnsTooLittle => Past.Items.Count >= Calendar.DaysPerYear
-        && Past.Items.TakeLast(Calendar.DaysPerYear).Sum(day => day.Earned) < Past.Items.TakeLast(Calendar.DaysPerYear).Sum(day => day.Food + day.Fuel);
+    /// <summary>The pay of four days does not cover the food and the firewood at the normal prices. A family with less days says nothing.</summary>
+    public bool EarnsTooLittle => Past.Items.Count >= Budget.Days
+        && Past.Items.TakeLast(Budget.Days).Sum(day => day.Earned) < Past.Items.TakeLast(Budget.Days).Sum(day => day.Food + day.Fuel);
 
-    /// <summary>The whole days of the last year.</summary>
+    /// <summary>The last whole days, at most four.</summary>
     public PurseDays Past { get; init; } = PurseDays.None;
 
     internal Purse At(long now) => Days.Of(now) == Number ? this

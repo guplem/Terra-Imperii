@@ -15,7 +15,9 @@ internal static class Outcomes
 {
     /// <summary>After a no, the city waits this long before it offers something again.</summary>
     internal const int OfferPause = 3 * Calendar.TicksPerDay;
-    private const int HelpPause = 4 * Calendar.TicksPerDay;
+
+    /// <summary>After a question for help, the city waits this long before the next one.</summary>
+    internal const int HelpPause = 4 * Calendar.TicksPerDay;
     private const int MostMissed = 3;
 
     /// <summary>What a load of a deal adds to the patience of a city. A deal of ten loads is worth as much as a trade of a year was.</summary>
@@ -304,7 +306,7 @@ internal static class Outcomes
         {
             // Nobody walks each day to a city that does not answer.
             var unanswered = journey.Answer == Choice.None ? relation.Unanswered + 1 : 0;
-            var pause = journey.Answer == yes ? NeedOffers.Season : OfferPause << Math.Clamp(unanswered - 1, 0, 3);
+            var pause = journey.Answer == yes ? NeedOffers.Pause : OfferPause << Math.Clamp(unanswered - 1, 0, 3);
             return relation with { NextOffer = world.Now + pause, Unanswered = unanswered };
         });
 

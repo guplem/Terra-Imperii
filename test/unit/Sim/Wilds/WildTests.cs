@@ -13,7 +13,7 @@ namespace Terra.Sim.Tests.Wilds;
 
 public class WildTests
 {
-    private const long Summer = Calendar.TicksPerDay;
+    private const long Summer = Calendar.TicksPerSeason;
     private const long Autumn = 2 * Summer;
     private const long Winter = 3 * Summer;
     private const long Year = Calendar.TicksPerYear;
@@ -32,13 +32,32 @@ public class WildTests
     }
 
     [Fact]
-    public void An_empty_bush_is_full_again_in_the_next_summer()
+    public void An_empty_bush_gives_as_often_in_a_year_as_a_season_has_days()
     {
+        // Berries have two seasons, so a harvest needs two days.
+        const long two = 2 * Calendar.TicksPerDay;
         var bush = new Wild(WildType.BerryBush, 1000, 0, 0, Summer + 500);
-        Assert.Equal(0, WildRules.Left(bush, Autumn));
+        Assert.Equal((0, 4), (WildRules.Left(bush, Summer + two - 1), WildRules.Left(bush, Summer + two)));
+        Assert.Equal(Summer + two, WildRules.NextHarvest(bush, Summer + 600));
+        Assert.InRange(WildRules.Fullness(bush, Summer + (two / 2)), 400, 600);
+        var harvests = 0;
+        for (var now = 0L; now < Year; now += 500)
+        {
+            if (WildRules.Left(bush, now) > 0 || now == Summer)
+            {
+                (harvests, bush) = (harvests + 1, bush with { Picked = now });
+            }
+        }
+        Assert.Equal(Calendar.DaysPerSeason, harvests);
+    }
+
+    [Fact]
+    public void After_the_last_harvest_a_bush_is_full_again_in_the_next_summer()
+    {
+        var bush = new Wild(WildType.BerryBush, 1000, 0, 0, Winter - 500);
         Assert.Equal(0, WildRules.Left(bush, Year));
         Assert.Equal(4, WildRules.Left(bush, Year + Summer));
-        Assert.Equal(Year + Summer, WildRules.NextHarvest(bush, Autumn));
+        Assert.Equal(Year + Summer, WildRules.NextHarvest(bush, Winter));
         Assert.Null(WildRules.NextHarvest(bush, Year + Summer));
         Assert.InRange(WildRules.Fullness(bush, Year + (Summer / 2)), 400, 600);
     }
@@ -47,9 +66,9 @@ public class WildTests
     public void Straw_grows_again_in_one_day_and_the_winter_does_not_count()
     {
         var grass = new Wild(WildType.HighGrass, 1000, 0, 0, Summer);
-        Assert.Equal(0, WildRules.Left(grass, Autumn - 1));
-        Assert.Equal(4, WildRules.Left(grass, Autumn));
-        Assert.Equal(Autumn, WildRules.NextHarvest(grass, Summer + 10));
+        Assert.Equal(0, WildRules.Left(grass, Summer + Calendar.TicksPerDay - 1));
+        Assert.Equal(4, WildRules.Left(grass, Summer + Calendar.TicksPerDay));
+        Assert.Equal(Summer + Calendar.TicksPerDay, WildRules.NextHarvest(grass, Summer + 10));
 
         var late = grass with { Picked = Winter - (Calendar.TicksPerDay / 6) };
         Assert.Equal(0, WildRules.Left(late, Year));

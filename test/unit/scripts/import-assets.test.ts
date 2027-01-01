@@ -15,6 +15,10 @@ test("one crash of Godot does not stop the build", () => {
   expect(importWith(5, 0)).toBe(2);
 });
 
-test("a second failure stops the build", () => {
-  expect(() => importWith(5, 5)).toThrow(/code 5/);
+test("a crash in the work and a crash at the end do not stop the build", () => {
+  expect(importWith(5, 5, 0)).toBe(3);
+});
+
+test("a third failure stops the build", () => {
+  expect(() => importWith(5, 5, 5)).toThrow(/code 5/);
 });

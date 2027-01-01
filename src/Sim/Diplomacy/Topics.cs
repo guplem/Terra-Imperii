@@ -11,7 +11,7 @@ namespace Terra.Sim.Diplomacy;
 internal static class Topics
 {
     private const int GoodHarvest = 500;
-    internal const int EnoughFuel = 150;
+    internal const int EnoughFuel = 150 * Calendar.DaysPerSeason;
     private const int StartPeople = 14;
 
     /// <summary>In cells. Nearer than this, the next building can stand on their land.</summary>
@@ -29,7 +29,7 @@ internal static class Topics
         {
             all.Add(Topic.Harvest);
         }
-        if (Ownership.All<Citizen>(world, city).Any(item => world.Now - item.Component.Born < Calendar.TicksPerYear))
+        if (Ownership.All<Citizen>(world, city).Any(item => world.Now - item.Component.Born < Calendar.FourDays))
         {
             all.Add(Topic.Newborn);
         }

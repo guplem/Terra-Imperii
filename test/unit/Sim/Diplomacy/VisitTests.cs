@@ -11,11 +11,11 @@ using Xunit;
 
 namespace Terra.Sim.Tests.Diplomacy;
 
-// What the visitors say in three years, on the real land where a player heard the same words two times.
+// What the visitors say in twelve days, on the real land where a player heard the same words two times.
 public sealed class VisitTests
 {
     private const int Seeds = 4;
-    private const int Time = 3 * Calendar.TicksPerYear;
+    private const int Time = 3 * Calendar.FourDays;
     private const int Look = 100;
 
     [Fact, Trait("Time", "Long")]

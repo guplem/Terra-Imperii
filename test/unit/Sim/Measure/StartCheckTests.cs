@@ -56,12 +56,12 @@ public sealed class StartCheckTests
     }
 
     [Fact, Trait("Time", "Long")]
-    public void The_village_of_the_game_lives_a_year_with_no_orders()
+    public void The_village_of_the_game_lives_its_first_four_days_with_no_orders()
     {
         var world = StartCheck.Village(1);
         var life = StartCheck.Live(world, 1, years: 1);
         Assert.Empty(StartCheck.Faults([life]));
-        Assert.Equal(Calendar.TicksPerYear, world.Now);
+        Assert.Equal(Calendar.FourDays, world.Now);
         Assert.True(life.Last >= life.First, $"{life.Last} people of {life.First}.");
         Assert.Empty(world.All<Site>());
     }

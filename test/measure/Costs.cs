@@ -58,7 +58,7 @@ internal static class Costs
         var player = new Player(isGood);
         List<Item> items = [];
         HashSet<int> known = [];
-        while (world.Now < (long)years * Calendar.TicksPerYear)
+        while (world.Now < (long)years * Calendar.FourDays)
         {
             player.Tick(world);
             world.Tick();

@@ -5,6 +5,7 @@ using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Homes;
 using Terra.Sim.Money;
 using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
@@ -144,8 +145,14 @@ public sealed class LowPayTests
                 Town.World.Set(Town.Store, new Stock(Town.World.Get<Stock>(Town.Store).Held.With(Good.Wood, 10 - Town.Town.Stored(Town.Store, Good.Wood))));
                 Town.World.Set(Camp, new Stock(Amounts.Empty));
 
-                // Two families work so little that their chest would soon pay more. This is about the way to the trees.
-                CoinRules.Change(Town.World, 0, chest => chest with { Past = CoinDays.None });
+                // In autumn, the man would cut for his own fire, and that is no pay.
+                foreach (var home in Town.Homes)
+                {
+                    Town.World.Set(home, new Stock(Town.World.Get<Stock>(home).Held.With(Good.Wood, Pantry.WinterLogs - Town.Town.Stored(home, Good.Wood))));
+                }
+
+                // Two families work so little that their chest would soon pay more, or less in a season that sells no wood. This is about the way to the trees.
+                CoinRules.Change(Town.World, 0, chest => chest with { Coins = 400_000, Past = CoinDays.None });
                 Town.Town.Run(Calendar.TicksPerDay / 4);
             }
             Earned = Income.Yesterday(Town.World, Man);

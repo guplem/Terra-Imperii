@@ -15,13 +15,13 @@ namespace Terra.Sim.Deals;
 internal static class NeedOffers
 {
     /// <summary>At most one such offer in this time to each city.</summary>
-    internal const int Season = Calendar.TicksPerYear / 4;
+    internal const int Pause = Calendar.TicksPerDay;
 
     /// <summary>In hundredths of a day. After a bad harvest, a city acts before its people starve.</summary>
     internal const int HungryCity = 220;
 
     /// <summary>In hundredths of a day of winter.</summary>
-    internal const int ColdCity = 150;
+    internal const int ColdCity = 150 * Calendar.DaysPerSeason;
 
     /// <summary>So long before the winter, a cold city buys wood.</summary>
     private const int DaysForWood = 2 * Calendar.TicksPerDay;

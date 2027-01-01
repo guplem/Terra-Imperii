@@ -112,9 +112,9 @@ public sealed class StableTests
     public void With_no_straw_in_winter_they_are_hungry_and_slow_but_they_live()
     {
         var (town, _, _, donkey, oxen) = Yard(0, 0);
-        town.Until(() => Beasts.IsHungry(town.World, oxen), 5 * Calendar.TicksPerDay);
+        town.Until(() => Beasts.IsHungry(town.World, oxen), 4 * Calendar.TicksPerSeason);
         Assert.Equal(Season.Winter, Clock.SeasonOf(town.World.Now));
-        town.Until(() => !Beasts.IsHungry(town.World, oxen) && !Beasts.IsHungry(town.World, donkey), 2 * Calendar.TicksPerDay);
+        town.Until(() => !Beasts.IsHungry(town.World, oxen) && !Beasts.IsHungry(town.World, donkey), Calendar.TicksPerSeason + Calendar.TicksPerDay);
     }
 
     [Fact]

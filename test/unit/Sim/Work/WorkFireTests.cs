@@ -56,13 +56,13 @@ public sealed class WorkFireTests
 
         // In autumn, the homes get the next logs. In winter, they also get the ones of the oven.
         var autumn = new SmallTown();
-        autumn.Run(2 * Calendar.TicksPerDay);
+        autumn.Run(2 * Calendar.TicksPerSeason);
         var cold = autumn.Building(BuildingType.Oven, 20, 20, 0, [.. Dough, (Good.Wood, 2)]);
         var hut = autumn.Building(BuildingType.Hut, 30, 30);
         autumn.World.Set(hut, new Household(4, false, 10, false, false));
         Assert.False(Storage.Wants(autumn.World, cold, Good.Wood));
         Assert.True(Storage.CanCraft(autumn.World, cold));
-        autumn.Run(Calendar.TicksPerDay);
+        autumn.Run(Calendar.TicksPerSeason);
         autumn.World.Set(hut, new Household(4, false, 10, false, false));
         autumn.World.Set(cold, new Stock(Amounts.Of([.. Dough, (Good.Wood, 2)])));
         Assert.True(Storage.Offers(autumn.World, cold, Good.Wood));
@@ -78,7 +78,7 @@ public sealed class WorkFireTests
         Assert.Equal(before + WorkFire.LogsPerDay, Supply.Usual(town.World, Ownership.FirstCity, Good.Wood));
     }
 
-    // Six logs in the next home keep nobody warm here. The sum of the whole city said that nothing is missing.
+    // Many logs in the next home keep nobody warm here. The sum of the whole city said that nothing is missing.
     [Theory]
     [InlineData(BuildingType.Oven, Good.Flour)]
     [InlineData(BuildingType.Potter, Good.Clay)]
@@ -86,9 +86,9 @@ public sealed class WorkFireTests
     public void In_winter_a_cold_home_gets_the_logs_of_a_fire_also_when_other_homes_have_plenty(BuildingType type, Good good)
     {
         var town = new SmallTown();
-        town.Run(3 * Calendar.TicksPerDay);
+        town.Run(3 * Calendar.TicksPerSeason);
         var fire = town.Building(type, 20, 20, 0, (good, 4), (Good.Water, 4), (Good.Wood, 3));
-        var homes = Enumerable.Range(0, 3).Select(i => (Logs: i < 2 ? 6 : 0, i)).Select(home => town.Building(BuildingType.Hut, 30 + (10 * home.i), 30, 0, (Good.Wood, home.Logs), (Good.Bread, 6))).ToArray();
+        var homes = Enumerable.Range(0, 3).Select(i => (Logs: i < 2 ? Pantry.WinterLogs : 0, i)).Select(home => town.Building(BuildingType.Hut, 30 + (10 * home.i), 30, 0, (Good.Wood, home.Logs), (Good.Bread, 6))).ToArray();
         for (var i = 0; i < 9; i++)
         {
             var person = town.Settler(30 + (10 * (i / 3)), 38);
@@ -114,7 +114,7 @@ public sealed class WorkFireTests
         var pit = town.Building(BuildingType.ClayPit, 20, 54);
         var oven = town.Building(BuildingType.Oven, 6, 20, 0, Dough);
         var store = town.Building(BuildingType.Store, 6, 40, 0, (Good.Bread, 60));
-        town.Run(2 * Calendar.TicksPerDay);
+        town.Run(2 * Calendar.TicksPerSeason);
         var home = town.Building(BuildingType.Hut, 20, 30);
         for (var i = 0; i < 3; i++)
         {

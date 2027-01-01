@@ -37,8 +37,23 @@ public sealed class CityWordTests
     public void The_date_goes_through_the_seasons()
     {
         Assert.Equal("Spring, year 1", CityWords.Date(English, 0));
-        Assert.Equal("Winter, year 2", CityWords.Date(English, Calendar.TicksPerYear + (3 * Calendar.TicksPerDay)));
-        Assert.Equal(0.5f, CityWords.SeasonShare(Calendar.TicksPerDay / 2));
+        Assert.Equal("Winter, year 2", CityWords.Date(English, Calendar.TicksPerYear + (3 * Calendar.TicksPerSeason)));
+    }
+
+    [Fact]
+    public void A_pill_for_each_day_shows_how_far_the_season_is()
+    {
+        // The middle of the second day of the first summer: one day is over, one is half over, and all others are still to come.
+        var now = Calendar.TicksPerSeason + (Calendar.TicksPerDay * 3 / 2);
+        var days = CityWords.SeasonDays(now);
+        Assert.Equal(Calendar.DaysPerSeason, days.Count);
+        Assert.Equal([1f, 0.5f], days.Take(2));
+        Assert.All(days.Skip(2), day => Assert.Equal(0, day));
+
+        Assert.Equal($"Day 2 of {Calendar.DaysPerSeason}. The winter comes in {(2 * Calendar.DaysPerSeason) - 1} days.", CityWords.DayOfSeason(English, now));
+        Assert.Equal($"Day {Calendar.DaysPerSeason} of {Calendar.DaysPerSeason}. The winter comes in 1 day.", CityWords.DayOfSeason(English, (3 * Calendar.TicksPerSeason) - 10));
+        Assert.Equal($"Day 1 of {Calendar.DaysPerSeason}. The spring comes in {Calendar.DaysPerSeason} days.", CityWords.DayOfSeason(English, 3 * Calendar.TicksPerSeason));
+        Assert.Equal("Summer, day 2, year 1", CityWords.Day(English, now));
     }
 
     [Fact]

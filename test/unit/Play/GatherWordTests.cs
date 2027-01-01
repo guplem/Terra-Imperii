@@ -20,7 +20,7 @@ namespace Terra.Play.Tests;
 // What the player reads and gives for a bush, for high grass and for small stones.
 public sealed class GatherWordTests
 {
-    private const int Season = Calendar.TicksPerDay;
+    private const int Season = Calendar.TicksPerSeason;
 
     private static readonly Texts English = Texts.Load("en");
     private static readonly Texts Spanish = Texts.Load("es");
@@ -101,7 +101,7 @@ public sealed class GatherWordTests
         Assert.StartsWith("Dry enough", WildWords.State(World, English, grass.Id), StringComparison.Ordinal);
         World.Set(grass, World.Get<Wild>(grass)! with { Left = 0, Picked = 0 });
         Assert.Matches("^It grows again. That takes [0-9.]+ (days|hours)[.]$", WildWords.State(World, English, grass.Id));
-        _town.WaitUntil(Season - 100);
+        _town.WaitUntil(Settlers.Day - 100);
         Assert.Equal("It is soon high enough again.", WildWords.State(World, English, grass.Id));
         Assert.Equal("", WildWords.State(World, English, 999));
     }

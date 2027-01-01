@@ -26,7 +26,7 @@ internal static class OldWeddings
         saved.AddField(Log, "Married", log =>
         {
             // Who left took the wedding along, and an old life forgets lines. Then nobody can say that the next one is the first.
-            var isUnsure = saved.Now >= Core.Calendar.TicksPerYear || (long)log["Left"]! > 0;
+            var isUnsure = saved.Now >= LongerSeasons.OldYear || (long)log["Left"]! > 0;
             return Math.Max(weddings.GetValueOrDefault(logs.GetValueOrDefault(log)), isUnsure ? 1 : 0);
         });
     }

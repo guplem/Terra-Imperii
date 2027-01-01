@@ -89,9 +89,9 @@ public static class StoryWords
 
     // Such as "in the first winter" or "in the spring of year 3".
     private static string When(Texts texts, long at) =>
-        texts[$"story.in.{CityWords.Seasons[(int)(at / Calendar.TicksPerDay % Calendar.DaysPerYear)]}", (int)(at / Calendar.TicksPerYear) + 1];
+        texts[$"story.in.{CityWords.Seasons[(int)Clock.SeasonOf(at)]}", (int)(at / Calendar.TicksPerYear) + 1];
 
-    // A day is a season. So a number of whole years is never too high.
+    // A number of whole years is never too high.
     private static string Long(Texts texts, int days) =>
-        days < Calendar.DaysPerYear ? texts["story.seasons", days] : texts["story.years", days / Calendar.DaysPerYear];
+        days < Calendar.DaysPerYear ? texts["story.days", days] : texts["story.years", days / Calendar.DaysPerYear];
 }

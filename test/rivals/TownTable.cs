@@ -13,8 +13,8 @@ internal static class TownTable
 
     public static string Of(string name, IReadOnlyList<Story> cities)
     {
-        var marks = Years.Where(year => year * Calendar.DaysPerYear <= cities[0].Days.Count).ToArray();
-        DayNote At(Story city, int year) => city.Days[(year * Calendar.DaysPerYear) - 1];
+        var marks = Years.Where(year => year * Calendar.DaysPerHour <= cities[0].Days.Count).ToArray();
+        DayNote At(Story city, int year) => city.Days[(year * Calendar.DaysPerHour) - 1];
         List<(string Name, Func<int, string> Value)> rows =
         [
             ("People: fewest / mean", year => $"{cities.Min(city => At(city, year).People)} / {Number(cities.Average(city => At(city, year).People))}"),
@@ -32,7 +32,7 @@ internal static class TownTable
         }
         var text = $"The towns of {name}. A building has its mean number and the percent of the cities that have it.\n\n| After so many years | {string.Join(" | ", marks)} |\n| --- |{string.Concat(marks.Select(_ => " ---: |"))}\n";
         text += string.Concat(rows.Select(row => $"| {row.Name} | {string.Join(" | ", marks.Select(row.Value))} |\n"));
-        return text + $"\nThe longest time with less than the usual pay: {Number(cities.Max(Poor) / (double)Calendar.DaysPerYear)} years. Cities with more than two years of it: {cities.Count(city => Poor(city) > 2 * Calendar.DaysPerYear)}.\n";
+        return text + $"\nThe longest time with less than the usual pay: {Number(cities.Max(Poor) / (double)Calendar.DaysPerHour)} years. Cities with more than two years of it: {cities.Count(city => Poor(city) > 2 * Calendar.DaysPerHour)}.\n";
 
         string Percent(Func<Story, bool> isTrue) => Number(100.0 * cities.Count(isTrue) / cities.Count);
     }

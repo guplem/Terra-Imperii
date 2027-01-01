@@ -89,7 +89,7 @@ public sealed class PromiseTests
         Assert.False(Wars.IsOn(town.World, 0, town.City));
         Assert.Equal(Stance.Open, town.Feels.Stance);
         Assert.True(DealRules.HavePeace(town.World, 0, town.City));
-        town.Run(4 * Day);
+        town.Run(Calendar.TicksPerYear);
         Assert.True(DealRules.HavePeace(town.World, 0, town.City));
         town.Run(200);
         Assert.False(DealRules.HavePeace(town.World, 0, town.City));
@@ -153,7 +153,7 @@ public sealed class PromiseTests
         Assert.Null(territory.Host(town.World, house));
         Assert.Equal(town.Side(!isOurs), territory.At(town.World, Cell.Of(place)));
         Assert.Empty(Grievances.Of(town.World, town.City, 0));
-        town.Run((4 * Day) + 200);
+        town.Run(Calendar.TicksPerYear + 200);
         AssertKept(town);
         Assert.Null(territory.Host(town.World, house));
     }
@@ -281,7 +281,7 @@ public sealed class PromiseTests
         Assert.Equal(View.Unknown, Sights.Of(town.World, taker, well));
         town.Run(Day);
         Assert.NotEqual(View.Unknown, Sights.Of(town.World, taker, well));
-        town.Run(3 * Day);
+        town.Run(Calendar.TicksPerYear - Day);
         AssertKept(town);
     }
 
@@ -333,7 +333,7 @@ public sealed class PromiseTests
         {
             town.World.Set(person, new Controlled());
         }
-        town.Run(10 * Day);
+        town.Run(Calendar.TicksPerYear + (6 * Day));
         Assert.Empty(town.World.All<Deal>());
         Assert.False(town.IsNews(NoticeKind.WeBrokeADeal) || town.IsNews(NoticeKind.TheyBrokeADeal));
     }

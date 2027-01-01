@@ -52,7 +52,7 @@ public sealed class GarmentTests
     public void Warm_clothes_keep_the_warmth_outside_but_not_in_a_cold_room()
     {
         var town = new SmallTown();
-        town.WaitUntil(3 * Day);
+        town.WaitUntil(3 * Calendar.TicksPerSeason);
         var (warm, bare) = (town.Settler(10, 10), town.Settler(20, 20));
         town.World.Set(warm, New);
         foreach (var person in new[] { warm, bare })
@@ -81,8 +81,11 @@ public sealed class GarmentTests
         const int villages = 16;
         int Hours(bool hasClothes, int village)
         {
-            var (town, _) = Hamlet(2, 4, (Good.Bread, 200), (Good.Wood, 14), (Good.StoneAxe, 8), (Good.StonePick, 8), (Good.StoneFieldTools, 8));
-            town.WaitUntil((3 * Day) - 200);
+            var (town, store) = Hamlet(2, 4, (Good.Bread, 600), (Good.Wood, 14), (Good.StoneAxe, 8), (Good.StonePick, 8), (Good.StoneFieldTools, 8));
+            town.WaitUntil((3 * Calendar.TicksPerSeason) - 200);
+
+            // The long autumn brought more wood than they need, and then nobody works.
+            town.World.Set(store, new Stock(town.World.Get<Stock>(store).Held.With(Good.Wood, -town.Stored(store, Good.Wood))));
             var camp = town.Building(BuildingType.WoodCamp, 44 + (village % 4), 40, 0, (Good.StoneAxe, 3));
             for (var i = 0; i < 200; i++)
             {

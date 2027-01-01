@@ -188,7 +188,7 @@ public sealed class MoneySystem(Ways ways) : ISystem
     {
         var chest = CoinRules.Of(world, city)!;
         var day = Math.Max(chest.Yesterday.Due, Workers(world, city) * CoinRules.DayPay * CoinRules.Hundred / 4);
-        var percent = PayPart.Next(chest.Percent, chest.Coins, day, PayPart.YearOf(chest));
+        var percent = PayPart.Next(chest.Percent, chest.Coins, day, PayPart.BookOf(chest));
         if (percent == chest.Percent)
         {
             return;

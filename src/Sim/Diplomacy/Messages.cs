@@ -148,7 +148,7 @@ internal static class Messages
         }
         var canTalk = relation.Trust > character.LeastTrust
             && Grievances.Of(world, city, other).All(item => !Grievances.IsOpen(world, item.Grievance));
-        // It comes one time in a year, and the peace of a frightened city must not wait for a load of stone.
+        // It comes one time in four days, and the peace of a frightened city must not wait for a load of stone.
         if (canTalk && isWelcome && Proposals.Choose(world, city, other, relation) is { } proposal)
         {
             return proposal;

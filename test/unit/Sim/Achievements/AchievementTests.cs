@@ -112,9 +112,9 @@ public sealed class AchievementTests
     {
         var world = Empty();
         Person(world);
-        void Wait(int days)
+        void Wait(int seasons)
         {
-            for (var i = 0; i < days * Day; i++)
+            for (var i = 0; i < seasons * Calendar.TicksPerSeason; i++)
             {
                 world.Tick();
             }

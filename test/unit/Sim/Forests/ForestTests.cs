@@ -14,7 +14,7 @@ namespace Terra.Sim.Tests.Forests;
 
 public sealed class ForestTests
 {
-    private const int Year = Calendar.TicksPerYear;
+    private const int FourDays = Calendar.FourDays;
 
     // The tree stands south of the person, so it falls to the south.
     private static Entity Cut(SmallTown town, int c, int r)
@@ -56,7 +56,7 @@ public sealed class ForestTests
         town.Run(Falling.Ticks + 1);
         Assert.Equal(0, Cost(Travel.Wheels));
         Assert.True(Cost(Travel.Feet) > 0);
-        town.Run(Year);
+        town.Run(FourDays);
         Assert.True(town.World.Has<Rotten>(stump));
         Assert.True(Cost(Travel.Wheels) > 0);
     }
@@ -166,14 +166,16 @@ public sealed class ForestTests
         var town = new SmallTown();
         town.Tree(26, 20);
         var tree = Cut(town, 20, 20);
-        town.Run(Year - 100);
+        town.Run(FourDays - 100);
         Assert.True(town.World.Get<Stump>(tree).Stands(town.World.Now));
         town.Run(200);
         Assert.False(town.World.Has<Stump>(tree));
         Assert.True(town.World.Get<Sapling>(tree).Grown(town.World.Now) < 100);
-        town.Run(Year);
+        town.Run(3 * Calendar.TicksPerDay);
         Assert.InRange(town.World.Get<Sapling>(tree).Grown(town.World.Now), 400, 600);
-        town.Run(Year + 100);
+
+        // Three warm days, and perhaps a whole winter between them.
+        town.Run((3 * Calendar.TicksPerDay) + Calendar.TicksPerSeason + 100);
         Assert.False(town.World.Has<Sapling>(tree));
         Assert.InRange(town.World.Get<Tree>(tree).SizePermille, 750, 1250);
     }
@@ -193,12 +195,12 @@ public sealed class ForestTests
             return town;
         }
         var (one, other) = (Play(), Play());
-        one.Run((4 * Year) + 2_000);
-        other.Run((4 * Year) + 2_000);
+        one.Run((4 * FourDays) + 2_000);
+        other.Run((4 * FourDays) + 2_000);
         var part = one.World.All<Tree>().Count;
         Assert.InRange(part, 5, 24);
         Assert.Equal(one.World.StateHash(), other.World.StateHash());
-        one.Run(5 * Year);
+        one.Run(5 * FourDays);
         Assert.Equal(25, one.World.All<Tree>().Count);
     }
 
@@ -210,7 +212,7 @@ public sealed class ForestTests
         var alone = Cut(town, 50, 50);
         var beside = Cut(town, 18, 10);
         town.Building(BuildingType.Well, 20, 10);
-        town.Run(2 * Year);
+        town.Run(2 * FourDays);
         Assert.True(town.World.Has<Stump>(alone));
         Assert.True(town.World.Has<Stump>(beside));
         Assert.Empty(town.World.All<Sapling>());

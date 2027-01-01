@@ -27,10 +27,10 @@ public sealed record CoinReason(Drain Drain, long Coins);
 /// <summary>Why the chest falls. The notice and the page say the same.</summary>
 public static class CoinReasons
 {
-    /// <summary>The largest first. The numbers are the mean of the last days, at most of a year.</summary>
+    /// <summary>The largest first. The numbers are the mean of the last days, at most of four.</summary>
     public static IReadOnlyList<CoinReason> Of(World world)
     {
-        CoinDay[] days = [.. (CoinRules.Of(world)?.Past.Items ?? []).TakeLast(Calendar.DaysPerYear)];
+        CoinDay[] days = [.. (CoinRules.Of(world)?.Past.Items ?? []).TakeLast(Budget.Days)];
         if (days.Length == 0)
         {
             return [];

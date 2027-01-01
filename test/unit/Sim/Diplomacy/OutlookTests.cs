@@ -89,6 +89,10 @@ public sealed class OutlookTests
     public void A_building_that_the_neighbor_cannot_see_changes_nothing_in_its_mind(bool hasFog)
     {
         var games = Enumerable.Range(0, 2).Select(i => Two(hasFog ? Fog : Vision.Absolute, Full, hasHiddenWell: i == 0)).ToArray();
+        foreach (var (town, _) in games)
+        {
+            town.YearLater();
+        }
         ulong State(int game)
         {
             var copy = games[game].Town.World.Copy([]);

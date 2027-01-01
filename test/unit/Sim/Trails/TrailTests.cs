@@ -167,7 +167,7 @@ public sealed class TrailTests
     }
 
     [Fact]
-    public void After_a_year_paths_join_the_homes_with_the_well_and_the_store()
+    public void After_four_days_paths_join_the_homes_with_the_well_and_the_store()
     {
         // Eight people wear only just enough grass. A cart takes some of their walks away.
         var town = new SmallTown();
@@ -179,7 +179,7 @@ public sealed class TrailTests
         {
             town.World.Set(town.Person(20 + (i % 4), 26), Needs.Fresh);
         }
-        town.Run(Calendar.TicksPerYear);
+        town.Run(Calendar.FourDays);
         var reached = Trodden(town, homes[0]);
         Assert.All([homes[1], well, store], place => Assert.Contains(town.World.Get<Building>(place).Entrance, reached));
         Assert.InRange(reached.Count, 20, 300);

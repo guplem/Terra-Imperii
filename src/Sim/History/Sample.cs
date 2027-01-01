@@ -34,10 +34,10 @@ public sealed record Sample(
 public sealed class Samples(IEnumerable<Sample> items)
 {
     /// <summary>The list never has more, however old the city is.</summary>
-    public const int Most = 92;
+    public const int Most = Recent + 60;
 
-    /// <summary>The newest ones all stay: two years.</summary>
-    public const int Recent = 32;
+    /// <summary>The newest ones all stay: the last year and four days more.</summary>
+    public const int Recent = (Calendar.TicksPerYear + Calendar.FourDays) / CityHistory.Interval;
 
     // An array, because a save can keep it.
     private readonly Sample[] _items = [.. items];

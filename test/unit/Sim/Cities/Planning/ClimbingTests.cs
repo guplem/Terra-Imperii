@@ -74,7 +74,7 @@ public sealed class ClimbingTests
     public void A_home_changes_in_the_warm_half_of_the_year(int day, bool changes)
     {
         var town = Town(huts: 6);
-        town.Run(day * Calendar.TicksPerDay);
+        town.Run(day * Calendar.TicksPerSeason);
         Assert.Equal(changes, Builds(town, Climbs(BetterHome)).OfType<Replace>().Any());
     }
 
@@ -223,7 +223,7 @@ public sealed class ClimbingTests
     {
         var town = Town(huts: 1);
         var store = town.World.All<Building>().First(item => item.Component.Role == Role.Store).Entity;
-        town.Run(day * Calendar.TicksPerDay);
+        town.Run(day * Calendar.TicksPerSeason);
         town.World.Set(store, new Stock(town.World.Get<Stock>(store).Held.With(Good.Straw, -12)));
         void Sow(int c, int r)
         {

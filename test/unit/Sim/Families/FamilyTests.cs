@@ -105,7 +105,7 @@ public sealed class FamilyTests
     public void New_people_come_to_a_happy_city_and_not_in_winter(int mood, int day, bool comes)
     {
         var (town, store) = Hamlet(2, 0);
-        town.WaitUntil(day * Day);
+        town.WaitUntil(day * Calendar.TicksPerSeason);
         town.Couple(28, 35);
         town.Couple(30, 35);
         for (var i = 0; i < (day == 0 ? 120 : 18) && CityLog.Of(town.World).Arrived == 0; i++)

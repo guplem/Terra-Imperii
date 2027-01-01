@@ -255,7 +255,7 @@ public sealed class SupplyTests
     }
 
     [Fact, Trait("Time", "Long")]
-    public void A_town_of_ninety_people_without_wood_cuts_what_it_needs_and_leaves_no_pile_for_two_days()
+    public void A_town_of_ninety_people_without_wood_cuts_what_it_needs_and_leaves_no_pile_for_long()
     {
         var world = GrownCity.Create(90);
         foreach (var (entity, stock) in Ownership.All<Stock>(world, Ownership.FirstCity))
@@ -272,8 +272,10 @@ public sealed class SupplyTests
                 oldest = Math.Max(oldest, Ownership.All<Pile>(world, Ownership.FirstCity).Select(item => world.Now - item.Component.Since).DefaultIfEmpty(0).Max());
             }
         }
-        Assert.InRange(most, 100, 150);
-        Assert.InRange(oldest, 1, 2 * Day);
+        // A home wants the logs of three winter days, so the town keeps more than with one.
+        Assert.InRange(most, 100, 300);
+        // Twice as many logs come from the forest as for a winter of one day, so one pile can wait half a day longer.
+        Assert.InRange(oldest, 1, 5 * Day / 2);
     }
 
     // They have no mill and no bakery. The cooks of the market make the food, so they come with the farmers before the wood.

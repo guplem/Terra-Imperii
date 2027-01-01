@@ -34,7 +34,7 @@ internal sealed partial class TopBar : HFlowContainer
     private readonly PlayState _play;
     private readonly GoodsPlate _goods;
     private readonly Label _date = Style.Text("", Style.Name, Style.Ink, true);
-    private readonly SeasonBar _season = new();
+    private readonly SeasonPills _season = new();
     private readonly BarSign _person = new(Sign.Person);
     private readonly Figure _people = new("00");
     private readonly BarSign _bed = new(Sign.Bed);
@@ -90,7 +90,7 @@ internal sealed partial class TopBar : HFlowContainer
     {
         var world = _play.World;
         _date.Text = CityWords.Date(Texts, world.Now);
-        _season.Share = CityWords.SeasonShare(world.Now);
+        _season.Days = CityWords.SeasonDays(world.Now);
         _state = CityState.Of(world);
         _goods.Refresh(_state);
 
@@ -197,7 +197,7 @@ internal sealed partial class TopBar : HFlowContainer
             Add(sign, () => _play.SetSpeed(speed), () => new(Texts[$"speed.{speed}"], Texts["speed.help"]));
         }
         var strip = new SlotStrip(speeds);
-        var row = Style.Row(Style.Near, _date, strip);
+        var row = Style.Row(Style.Near, TipLayer.For(_date, () => new(_date.Text, CityWords.DayOfSeason(Texts, _play.World.Now))), strip);
         if (_play.Party is { } party)
         {
             // Nobody changes the time of a shared city, so the players have the place of its buttons.

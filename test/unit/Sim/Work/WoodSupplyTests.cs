@@ -38,12 +38,12 @@ public sealed class WoodSupplyTests
             town.World.Set(store, new Stock(Amounts.Of((Good.Wood, logs))));
             return Supply.Of(town.World, Ownership.FirstCity, BuildingType.WoodCamp);
         }
-        AddHomes(10, 20);
-        Assert.Equal(SupplyLevel.Fine, With(60));
+        AddHomes(3, 20);
+        Assert.Equal(SupplyLevel.Fine, With(55));
         Assert.Equal(Importance.Low, Supply.ImportanceNow(town.World, Ownership.FirstCity, BuildingType.WoodCamp));
-        _ = With(49);
+        _ = With(44);
         Assert.Equal(Importance.Normal, Supply.ImportanceNow(town.World, Ownership.FirstCity, BuildingType.WoodCamp));
-        Assert.Equal(SupplyLevel.Plenty, With(90));
+        Assert.Equal(SupplyLevel.Plenty, With(85));
 
         // A full shelf is no excuse in autumn, while the homes still miss logs.
         while (Clock.SeasonOf(town.World.Now) != Season.Autumn)
@@ -61,17 +61,17 @@ public sealed class WoodSupplyTests
     {
         var town = new SmallTown();
         var store = town.Building(BuildingType.Store, 10, 10, 0, (Good.Wood, 80));
-        var homes = Enumerable.Range(0, 20).Select(i => town.Building(BuildingType.Hut, 5 + (i % 10 * 6), 20 + (i / 10 * 10))).ToArray();
+        var homes = Enumerable.Range(0, 6).Select(i => town.Building(BuildingType.Hut, 5 + (i % 10 * 6), 20 + (i / 10 * 10))).ToArray();
         void Live() => Array.ForEach(homes, home => town.World.Set(home, new Household(4, false, 0, false, false)));
         SupplyLevel Now() => Supply.Of(town.World, Ownership.FirstCity, BuildingType.WoodCamp);
         Live();
         Assert.Equal(SupplyLevel.Plenty, Now());
-        town.WaitUntil(Day);
+        town.WaitUntil(Calendar.TicksPerSeason);
         Live();
         Assert.Equal(SupplyLevel.Fine, Now());
 
         // The homes miss two logs, and then a tree with more of them falls.
-        Piles.Drop(town.World, SmallTown.At(12, 18), Good.Wood, 18);
+        Piles.Drop(town.World, SmallTown.At(12, 18), Good.Wood, 8);
         Assert.Equal(SupplyLevel.Fine, Now());
         Fells.Start(town.World, town.Tree(50, 50), SmallTown.At(50, 49), Ownership.FirstCity);
         Assert.Equal(SupplyLevel.Plenty, Now());
@@ -91,16 +91,16 @@ public sealed class WoodSupplyTests
         {
             town.Site(BuildingType.Hut, 40, 56);
         }
-        town.WaitUntil(Day);
+        town.WaitUntil(Calendar.TicksPerSeason);
         town.World.Set(store, new Stock(Amounts.Of((Good.Wood, 80), (Good.Bread, 80))));
-        for (var i = 0; i < 20; i++)
+        for (var i = 0; i < 6; i++)
         {
             var home = town.Building(BuildingType.Hut, 2 + (i % 10 * 6), 4 + (i / 10 * 8));
             town.World.Set(town.Settler(30 + (i % 10), 24 + (i / 10)), new Resident(home.Id));
         }
         town.Run(Day / 2);
         Assert.Equal(80, town.Stored(store, Good.Wood));
-        Assert.InRange(town.Total(Good.Wood), 100, 120);
+        Assert.InRange(town.Total(Good.Wood), 90, 110);
     }
 
     // Four logs lie beside the camp, and four homes miss more. In autumn the homes themselves take them.

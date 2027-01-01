@@ -64,7 +64,7 @@ public sealed class NeedOfferTests
         town.Until(() => town.Messenger(Purpose.Propose) != 0, 2 * Day);
         var first = town.World.Now;
         town.Answer(Purpose.Propose, answer);
-        while (town.World.Now < first + NeedOffers.Season - (Day / 2))
+        while (town.World.Now < first + NeedOffers.Pause - (Day / 2))
         {
             town.Run(50);
             Assert.DoesNotContain(town.World.All<Journey>(), item => NeedOffers.IsNeed(item.Component));
@@ -152,7 +152,7 @@ public sealed class NeedOfferTests
         town.World.Set(town.Building(BuildingType.Hut, 86, 66).For(town, deals.City), new Household(4, false, 0, false, false));
         deals.Run(200);
         Relations.Change(town.World, deals.City, Ownership.FirstCity, relation => relation with { NextOffer = 0 });
-        deals.Until(() => town.Messenger(Purpose.Propose) != 0, 3 * Day);
+        deals.Until(() => town.Messenger(Purpose.Propose) != 0, 3 * Calendar.TicksPerSeason);
         Assert.Equal(Topic.Cold, town.Visitor()!.Topic);
         town.Answer(Purpose.Propose, Choice.Accept);
         deals.Until(() => Clock.IsWinter(town.World.Now), 3 * Day);

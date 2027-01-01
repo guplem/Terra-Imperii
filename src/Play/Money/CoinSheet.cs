@@ -206,7 +206,7 @@ public sealed record CoinSheet(
         var why = CityFeast.Check(world);
         var isOn = isAsked || CityFeast.Next(world) is not null || CityFeast.IsNow(world);
         var help = texts["feast.help", CoinWords.Name(world, texts, CityFeast.ForFamily * CoinRules.Hundred), CoinWords.Name(world, texts, CityFeast.Cost(world))];
-        return new(why, isOn, CityFeast.IsNow(world) ? texts["feast.now"] : isOn ? texts["feast.comes", CityWords.Date(texts, CityFeast.Next(world) ?? world.Now)] : why switch
+        return new(why, isOn, CityFeast.IsNow(world) ? texts["feast.now"] : isOn ? texts["feast.comes", CityWords.Day(texts, CityFeast.Next(world) ?? world.Now)] : why switch
         {
             Refusal.None => help,
             Refusal.NotEnoughCoins => $"{help}\n{texts["feast.needs", CoinWords.Name(world, texts, CityFeast.Wanted(world)), Whole(chest.Coins)]}",
@@ -246,7 +246,7 @@ public sealed record CoinSheet(
         {
             yield return texts["drain.Fed.families", fed];
         }
-        if (chest.Past.Items.TakeLast(Calendar.DaysPerYear).Sum(day => day.Struck) is > 0 and var struck)
+        if (chest.Past.Items.TakeLast(Budget.Days).Sum(day => day.Struck) is > 0 and var struck)
         {
             yield return texts["budget.struck", CoinWords.Name(world, texts, struck)];
         }

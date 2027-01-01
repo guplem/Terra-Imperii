@@ -22,10 +22,23 @@ public static class CityWords
 
     /// <summary>Such as "Spring, year 1".</summary>
     public static string Date(Texts texts, long now) =>
-        texts["date", texts[$"season.{Seasons[(int)(now / Calendar.TicksPerDay % Calendar.DaysPerYear)]}"], (now / Calendar.TicksPerYear) + 1];
+        texts["date", texts[$"season.{Seasons[(int)Clock.SeasonOf(now)]}"], (now / Calendar.TicksPerYear) + 1];
 
-    /// <summary>The part of the season that is over, from 0 to 1.</summary>
-    public static float SeasonShare(long now) => now % Calendar.TicksPerDay / (float)Calendar.TicksPerDay;
+    /// <summary>Such as "Spring, day 2, year 1", for a time that somebody waits for and that has no pills beside it.</summary>
+    public static string Day(Texts texts, long now) =>
+        texts["date.day", texts[$"season.{Seasons[(int)Clock.SeasonOf(now)]}"], Clock.DayOfSeason(now) + 1, (now / Calendar.TicksPerYear) + 1];
+
+    /// <summary>The part of each day of this season that is over, from 0 to 1.</summary>
+    public static IReadOnlyList<float> SeasonDays(long now) =>
+        [.. Enumerable.Range(0, Calendar.DaysPerSeason).Select(day => Math.Clamp((Clock.TimeOfSeason(now) / (float)Calendar.TicksPerDay) - day, 0, 1))];
+
+    /// <summary>Such as "Day 2 of 3. The winter comes in 5 days.". The day of now counts as a whole one.</summary>
+    public static string DayOfSeason(Texts texts, long now)
+    {
+        var day = texts["date.of", Clock.DayOfSeason(now) + 1, Calendar.DaysPerSeason];
+        var toWinter = (((int)Season.Winter - (int)Clock.SeasonOf(now)) * Calendar.DaysPerSeason) - Clock.DayOfSeason(now);
+        return $"{day} {(Clock.IsWinter(now) ? texts["date.to-spring", toWinter + Calendar.DaysPerSeason] : texts["date.to-winter", toWinter])}";
+    }
 
     /// <summary>The adults with no workplace. They carry and build.</summary>
     public static IReadOnlyList<int> Free(World world) => [.. Everybody(world).Where(id => Idleness.IsFree(world, new(id)))];
