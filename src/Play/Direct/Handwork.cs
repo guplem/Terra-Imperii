@@ -39,6 +39,8 @@ public sealed partial class Handwork(World world, Texts texts, int person)
     private const float Beside = 0.7f;
     private const float AtDoor = 1.2f;
 
+    private const float Hold = 0.08f;
+
     private const int All = 1_000;
 
     private readonly Entity _me = new(person);
@@ -52,6 +54,7 @@ public sealed partial class Handwork(World world, Texts texts, int person)
     // The work that lacked its tool. In the store, this tool comes first.
     private ToolUse _lacks;
     private Position _at = new(0, 0);
+    private Entity _thing;
 
     private Hands Hands => world.Get<Hands>(_me);
 
@@ -69,18 +72,8 @@ public sealed partial class Handwork(World world, Texts texts, int person)
         _led = Carriers.Led(world, _me);
         var around = Around(front).ToArray();
         _body.Look(at, around);
-        _choices.AddRange(_body.Urgent);
-        foreach (var thing in around)
-        {
-            if (Reach.At(world, at, thing) || IsAtPoles(thing))
-            {
-                See(thing);
-            }
-            else if (_why.Length == 0)
-            {
-                _why = texts["hand.closer"];
-            }
-        }
+        _thing = Choose(at, around);
+        _choices.InsertRange(0, _body.Urgent.Where(IsOfThing));
         if (_why.Length == 0 && _choices.Count == 0)
         {
             _why = world.All<Falling>().Any(tree => Reach.Near(at, world.Get<Position>(tree.Entity), Fall)) ? texts["hand.falls"] : ToDoor();
@@ -89,7 +82,7 @@ public sealed partial class Handwork(World world, Texts texts, int person)
         {
             Hunt(front);
         }
-        _choices.AddRange(_body.Later);
+        _choices.AddRange(_body.Later.Where(IsOfThing));
         if (_choices.Count == 0 && _company.Near(at, front) is { } talk)
         {
             _choices.Add(talk);
@@ -114,7 +107,8 @@ public sealed partial class Handwork(World world, Texts texts, int person)
         {
             _choices.Add(ground);
         }
-        return new([.. _choices], _why, isSure, _tip);
+        var name = _thing == default ? "" : NameOf(_thing);
+        return new([.. _choices], _why, isSure, _tip, name, _thing.Id);
     }
 
     // Deep water is before the feet, and this body cannot swim.
@@ -148,6 +142,39 @@ public sealed partial class Handwork(World world, Texts texts, int person)
         };
     }
 
+    // Only one thing counts: the first one in view that this person can do something with, or that says whose it is.
+    // When none does, the nearest one with a reason gives it.
+    private Entity Choose(Position at, Entity[] around)
+    {
+        var (mute, muteWhy, closer) = (default(Entity), "", false);
+        foreach (var thing in around)
+        {
+            if (!Reach.At(world, at, thing) && !IsAtPoles(thing))
+            {
+                closer = true;
+                continue;
+            }
+            var (count, before) = (_choices.Count, _why);
+            _why = "";
+            See(thing);
+            var others = OthersHome(thing);
+            if (_choices.Count > count || others.Length > 0 || _body.Urgent.Concat(_body.Later).Any(choice => choice.Act.Target == thing.Id))
+            {
+                _why = others.Length > 0 ? others : _why.Length > 0 ? _why : before;
+                return thing;
+            }
+            if (muteWhy.Length == 0 && _why.Length > 0)
+            {
+                (mute, muteWhy) = (thing, _why);
+            }
+            _why = before;
+        }
+        _why = muteWhy.Length > 0 ? muteWhy : closer && _why.Length == 0 ? texts["hand.closer"] : _why;
+        return mute;
+    }
+
+    private bool IsOfThing(Choice choice) => choice.Act.Target == 0 || choice.Act.Target == _thing.Id;
+
     // The things near the body, with the one in the middle of the picture first.
     private IEnumerable<Entity> Around(Vector2 front)
     {
@@ -160,7 +187,8 @@ public sealed partial class Handwork(World world, Texts texts, int person)
             var ahead = apart < 0.01f ? 1 : Vector2.Dot(way / apart, front);
             if (apart < Beside || (apart < Seen && ahead > 0.3f))
             {
-                near.Add(((apart * (2 - ahead)) + later, thing));
+                // The thing of the last look stays, until another one is clearly nearer to the middle.
+                near.Add(((apart * (2 - ahead)) + later - (thing == _thing ? Hold : 0), thing));
             }
         }
         foreach (var (entity, _) in world.All<Tree>())
@@ -190,7 +218,7 @@ public sealed partial class Handwork(World world, Texts texts, int person)
         {
             if (Reach.At(world, _at, entity) && (!building.Kind.Open || world.Has<Site>(entity)))
             {
-                near.Add((AtDoor, entity));
+                near.Add((AtDoor - (entity == _thing ? Hold : 0), entity));
             }
         }
         return near.OrderBy(item => item.Score).ThenBy(item => item.Thing.Id).Select(item => item.Thing);
