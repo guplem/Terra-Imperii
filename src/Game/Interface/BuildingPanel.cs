@@ -41,15 +41,19 @@ internal sealed partial class SelectionPanel
         }
         else
         {
+            ShelfList? shelves = null;
+
             // Behind the arrow, a store shows all of its goods. They take the place of the fullest ones.
             if (_play.ShelvesOf(entity).Count > 0 && !(ShowsMore(id) && Storage.IsStore(World, entity)))
             {
-                parts.Add(Shelves(entity, false));
+                // An open order hides the column, and an open price the list in it.
+                parts.Add(Style.Column(0, shelves = Shelves(entity, false)));
             }
             var order = Asks(parts, entity, PlaceParts.WorkPlaces(World, entity) > 0);
             parts.Add(Reasons(() => Problems(entity)));
             parts.Add(Pay(entity));
             parts.Add(Coins(entity));
+            parts.Add(Prices(entity, shelves));
             if (building.Kind.Jobs > 0 && building.Role is not (Role.Tools or Role.Square))
             {
                 var importance = new ImportancePicker(_play, kind.Type);
@@ -142,6 +146,23 @@ internal sealed partial class SelectionPanel
         Step Of(string word, bool sells) => new(Texts[$"shop.{word}"], () => _play.Sell(place.Id, sells), $"Sell{word}", () => new(Texts[$"shop.{word}"], Texts[$"shop.{word}.help"]));
     }
 
+    // What families pay here. A place that does not sell shows nothing.
+    private PricePart Prices(Entity place, ShelfList? shelves)
+    {
+        var prices = new PricePart(_play, _studio, Wide);
+        _live.Add(() =>
+        {
+            prices.Show(_play.PricesOf(place));
+
+            // On a small screen, both would fill the whole height.
+            if (shelves is not null && shelves.Visible == prices.IsOpen)
+            {
+                shelves.Visible = !prices.IsOpen;
+            }
+        });
+        return prices;
+    }
+
     // What the player asked this place for. The panel stands on its lower edge, so the lines stay under the mouse when the
     // meters above them go away. The way to a new order stands beside the title of the workers, or alone when nobody works here.
     private WordButton? Asks(List<Control> parts, Entity place, bool hasWorkers)
@@ -216,6 +237,10 @@ internal sealed partial class SelectionPanel
         {
             problems.Add((land.Brief, land.Text, false));
         }
+        if (_play.PricesOf(place).FirstOrDefault(row => row.IsTooDear) is { } dear)
+        {
+            problems.Add((Texts["price.dear", dear.Name], Texts["price.dear.help"], false));
+        }
         LowPayCause[] poor = [.. _play.LowPays.Where(item => World.TryGet<Job>(item.Person, out var job) && job.Workplace == place.Id).Select(item => item.Cause)];
         if (poor.Length > 0)
         {
@@ -274,6 +299,6 @@ internal sealed partial class SelectionPanel
         _live.Add(list.Refresh);
         return list;
 
-        string Price(Good good) => Sim.Money.Shops.Sells(World, building) ? CoinWords.Price(World, Texts, good) : "";
+        string Price(Good good) => Sim.Money.Shops.Sells(World, building) ? CoinWords.Price(World, Texts, good, building) : "";
     }
 }

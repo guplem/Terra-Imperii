@@ -36,29 +36,44 @@ internal sealed partial class PlayState
         IsChestOpen = true;
     }
 
-    public CoinSheet Coins => CoinSheet.Of(world, texts, clock.Waiting);
+    public CoinSheet Coins => CoinSheet.Of(world, texts, WaitingMoney);
 
-    /// <summary>What this step of a control would change.</summary>
-    public string MoreOf(CoinLever lever, int step) => CoinSheet.StepMore(world, texts, clock.Waiting, lever, step);
+    /// <summary>What this step of the tax would change.</summary>
+    public string TaxMore(int step) => CoinSheet.TaxMore(world, texts, WaitingMoney, step);
 
-    public void Choose(CoinLever lever, int step)
+    public void ChooseTax(int step)
     {
-        if (CoinSheet.BudgetOf(world, clock.Waiting)[lever] != step)
+        if (CoinSheet.BudgetOf(world, WaitingMoney).Tax != step)
         {
-            Give([new ChooseCoins(lever, step)]);
+            GiveMoney(new ChooseTax(step));
         }
     }
 
+    /// <summary>What families pay in this store, or nothing when it does not sell.</summary>
+    public IReadOnlyList<PriceRow> PricesOf(Entity store)
+    {
+        // The panel asks in each picture, and the answer looks at all families.
+        var (now, orders) = (Godot.Time.GetTicksMsec(), WaitingMoney.Count);
+        if (_priced.Store != store || _priced.Orders != orders || now - _priced.At > MillisecondsToKeep)
+        {
+            _priced = (store, orders, now, PriceSheet.Of(world, texts, WaitingMoney, store));
+        }
+        return _priced.Rows;
+    }
+
+    /// <summary>What this price would mean, before the player lets go of it.</summary>
+    public IReadOnlyList<string> MeaningOf(PriceRow row, int coins) => PriceSheet.Meaning(world, texts, WaitingMoney, row, coins);
+
     /// <summary>What this place pays, with the orders that still wait, or null.</summary>
-    public PayRow? PayOf(Entity place) => PaySheet.Of(world, WaitingPays, place);
+    public PayRow? PayOf(Entity place) => PaySheet.Of(world, WaitingMoney, place);
 
     /// <summary>What the city pays for each work that it has.</summary>
-    public IReadOnlyList<PayRow> Pays => PaySheet.City(world, WaitingPays);
+    public IReadOnlyList<PayRow> Pays => PaySheet.City(world, WaitingMoney);
 
-    public void Pay(PayRow row) => GivePay(PaySheet.OrderOf(row));
+    public void Pay(PayRow row) => GiveMoney(PaySheet.OrderOf(row));
 
     /// <summary>The place gets the numbers of the city back, or it keeps the numbers of now.</summary>
-    public void TurnPay(PayRow row) => GivePay(row.IsOwn ? new ChooseOwnPay(row.Place, null) : PaySheet.OrderOf(row));
+    public void TurnPay(PayRow row) => GiveMoney(row.IsOwn ? new ChooseOwnPay(row.Place, null) : PaySheet.OrderOf(row));
 
     /// <summary>This place pays for each thing or for the day, with the same worth.</summary>
     public void TurnWay(Entity place, PayWay way)
@@ -70,18 +85,18 @@ internal sealed partial class PlayState
     }
 
     // The rules need a few pictures for an order. A second click in that time must know the first one, or it puts the old number back.
-    private IReadOnlyList<Order> WaitingPays
+    private IReadOnlyList<Order> WaitingMoney
     {
         get
         {
-            _givenPays.RemoveAll(given => Godot.Time.GetTicksMsec() - given.At > MillisecondsToArrive);
-            return [.. clock.Waiting, .. _givenPays.Select(given => given.Order)];
+            _givenMoney.RemoveAll(given => Godot.Time.GetTicksMsec() - given.At > MillisecondsToArrive);
+            return [.. clock.Waiting, .. _givenMoney.Select(given => given.Order)];
         }
     }
 
-    private void GivePay(Order order)
+    public void GiveMoney(Order order)
     {
-        _givenPays.Add((order, Godot.Time.GetTicksMsec()));
+        _givenMoney.Add((order, Godot.Time.GetTicksMsec()));
         Give([order]);
     }
 
@@ -102,7 +117,9 @@ internal sealed partial class PlayState
 
     private const int LowStays = 5 * Terra.Sim.Core.World.TicksPerSecond;
     private const ulong MillisecondsToArrive = 1_000;
-    private readonly List<(Order Order, ulong At)> _givenPays = [];
+    private const ulong MillisecondsToKeep = 500;
+    private (Entity Store, int Orders, ulong At, IReadOnlyList<PriceRow> Rows) _priced;
+    private readonly List<(Order Order, ulong At)> _givenMoney = [];
     private long _lowAt = -1;
     private IReadOnlyList<(Entity Person, LowPayCause Cause)> _low = [];
 

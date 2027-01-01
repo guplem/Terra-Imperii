@@ -18,6 +18,7 @@ using System.Globalization;
 using Terra.Measure;
 using Terra.Play.Sight;
 using Terra.Sim;
+using Terra.Sim.Money;
 using Terra.Sim.Core;
 using Terra.Sim.Saves;
 

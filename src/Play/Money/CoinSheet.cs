@@ -20,12 +20,16 @@ namespace Terra.Play.Money;
 /// <param name="Struck">New coins. They are no income.</param>
 public sealed record CoinRing(int Chest, int Homes, int Pay, int Sales, int Tax, int Struck);
 
-/// <summary>One control of the budget.</summary>
+/// <summary>The control of the tax.</summary>
 /// <param name="Name">What it changes.</param>
-/// <param name="Steps">The word of each step: a price in coins, or a share.</param>
+/// <param name="Steps">The word of each step: a share of the savings.</param>
 /// <param name="Chosen">The step that is on.</param>
-/// <param name="HasCoins">The steps are coins, so the sign of the coin stands before them.</param>
-public sealed record LeverRow(CoinLever Lever, string Name, IReadOnlyList<string> Steps, int Chosen, bool HasCoins);
+public sealed record TaxRow(string Name, IReadOnlyList<string> Steps, int Chosen);
+
+/// <summary>What the families paid yesterday, for the food, the firewood and the comforts.</summary>
+/// <param name="Words">All of it, or nothing when nobody paid.</param>
+/// <param name="More">Each of the three.</param>
+public sealed record SaleRow(string Words, string More);
 
 /// <summary>A place that sells, with its last day.</summary>
 public sealed record ShopRow(int Place, string Name, CoinCount Coins, bool IsClosed);
@@ -45,31 +49,25 @@ public sealed record FeastOffer(Refusal Why, bool IsOn, string More);
 
 /// <summary>Everything on the page of the chest. Who reads only the first line knows if something is wrong.</summary>
 /// <param name="Now">The chest lasts, or not.</param>
+/// <param name="Prices">The price of each good in the city.</param>
+/// <param name="Sale">What the sale of yesterday brought.</param>
+/// <param name="Tax">The tax.</param>
 /// <param name="Outlook">How the money stands in one year.</param>
 /// <param name="Slow">Why a choice shows its result so late.</param>
 /// <param name="Elsewhere">What families paid outside the places of the list, or nothing.</param>
 /// <param name="More">Lines behind the arrow: where the coins go, and the new coins.</param>
 public sealed record CoinSheet(
-    CoinRing Ring, PageNow Now, IReadOnlyList<LeverRow> Levers, string Outlook, string Slow, FarHomes Far, FeastOffer Feast,
+    CoinRing Ring, PageNow Now, IReadOnlyList<PriceRow> Prices, SaleRow Sale, TaxRow Tax, string Outlook, string Slow, FarHomes Far, FeastOffer Feast,
     IReadOnlyList<ShopRow> Shops, string Elsewhere, IReadOnlyList<string> More)
 {
     // In one year, a smaller change of the chest is no change, in percent.
     private const int Steady = 5;
     private const int Fast = 33;
 
-    // The forecast is not better than this part of all coins, in percent.
-    private const int Known = 1;
-
-    // In hundredths of the mood of a person.
-    private const int SomeMood = 50;
-    private const int MuchMood = 500;
-
-    private static readonly CoinLever[] Always = [CoinLever.Food, CoinLever.Fuel, CoinLever.Comfort, CoinLever.Tax];
-
     /// <param name="world">The world.</param>
     /// <param name="texts">The words.</param>
     /// <param name="waiting">The orders of the player that the rules did not do yet. Each of them counts at once.</param>
-    public static CoinSheet Of(World world, Texts texts, IEnumerable<Order> waiting)
+    public static CoinSheet Of(World world, Texts texts, IReadOnlyList<Order> waiting)
     {
         texts = CoinWords.Own(world, texts);
         var chest = CoinRules.Of(world) ?? new Chest(Ownership.FirstCity, 0);
@@ -79,7 +77,9 @@ public sealed record CoinSheet(
         return new(
             new(Whole(chest.Coins), Whole(Purses(world)), Whole(day.Paid + day.Feast), Whole(day.Sold), Whole(day.Tax), Whole(day.Struck)),
             State(world, texts, chest, outlook),
-            [.. Always.Where(lever => lever != CoinLever.Comfort || budget.Comfort != Budget.Normal.Comfort || HasComforts(world)).Select(lever => Row(texts, lever, budget))],
+            PriceSheet.City(world, texts, waiting),
+            SaleOf(world, texts, day),
+            new(texts["budget.Tax"], [.. Budget.Taxes.Select((percent, step) => step == 0 ? texts["budget.none"] : $"{percent} %")], budget.Tax),
             outlook is null ? texts["budget.unknown"] : texts["budget.year", outlook.Left, outlook.Families, CoinWords.Name(world, texts, outlook.Chest)],
             texts["budget.slow"],
             FarOf(world, texts),
@@ -90,66 +90,39 @@ public sealed record CoinSheet(
     }
 
     /// <summary>What the player chose, also when the order still waits.</summary>
-    public static Budget BudgetOf(World world, IEnumerable<Order> waiting) =>
-        waiting.OfType<ChooseCoins>().Aggregate(CoinRules.BudgetOf(world), (budget, order) => budget.With(order.Lever, order.Step));
+    public static Budget BudgetOf(World world, IEnumerable<Order> waiting) => waiting.Aggregate(CoinRules.BudgetOf(world), (budget, order) => order switch
+    {
+        ChooseTax tax => budget with { Tax = tax.Step },
+        ChoosePrice price => budget.With(price.Good, price.Coins),
+        _ => budget,
+    });
 
-    /// <summary>What a step does, and how the city stands with it in one year. The page asks only for the step below the mouse.</summary>
-    public static string StepMore(World world, Texts texts, IEnumerable<Order> waiting, CoinLever lever, int step)
+    /// <summary>What a step of the tax does, and how the city stands with it after four days. The page asks only for the step below the mouse.</summary>
+    public static string TaxMore(World world, Texts texts, IReadOnlyList<Order> waiting, int step)
     {
         texts = CoinWords.Own(world, texts);
         var budget = BudgetOf(world, waiting);
         var year = CoinYear.Of(world);
-        var (now, then) = (year.With(budget), year.With(budget.With(lever, step)));
-        List<string> lines = [Meaning(world, texts, budget.With(lever, step), lever, then)];
+        var next = budget with { Tax = step };
+        var (now, then) = (year.With(budget), year.With(next));
+        var meaning = step == 0 ? texts["budget.Tax.none"]
+            : texts["budget.Tax.of", next.TaxPercent, CoinWords.Name(world, texts, then?.Tax ?? Purses(world) * next.TaxPercent / 100)];
         if (now is null || then is null)
         {
-            return $"{lines[0]}\n{texts["budget.unknown"]}";
+            return $"{meaning}\n{texts["budget.unknown"]}";
         }
-        var isSame = budget[lever] == step;
-        lines.Add(texts["budget.families", then.Left, then.Families] + Change(then.Left - now.Left));
-        var more = Math.Abs(then.Chest - now.Chest) * 100 > CoinRules.All(world) * Known ? Whole(then.Chest) - Whole(now.Chest) : 0;
-        lines.Add(texts["budget.chest", CoinWords.Name(world, texts, then.Chest)] + Change(more));
-        if (then.Percent < 100 || then.ShortIn > 0)
-        {
-            lines.Add(texts["budget.short"]);
-        }
-        if (!isSame)
-        {
-            lines.Add(texts[$"budget.mood.{Mood(then.Mood - now.Mood)}"]);
-        }
-        return string.Join('\n', lines);
+        var result = PriceSheet.Result(world, texts, now, then);
+        return string.Join('\n', [meaning, texts["budget.families", then.Left, then.Families] + Change(then.Left - now.Left), .. budget.Tax == step ? result.SkipLast(1) : result]);
     }
-
-    /// <summary>The good whose price stands on the steps.</summary>
-    public static Good Sample(CoinLever lever) => lever switch { CoinLever.Food => Good.Bread, CoinLever.Fuel => Good.Wood, CoinLever.Comfort => Good.Pot, _ => Good.None };
 
     private static int Whole(long hundredths) => CoinWords.Whole(hundredths);
 
     private static long Purses(World world) => CoinRules.All(world) - (CoinRules.Of(world)?.Coins ?? 0);
 
-    private static string Change(int more) => more == 0 ? "" : $" ({(more > 0 ? "+" : "−")}{Math.Abs(more)})";
+    internal static string Change(int more) => more == 0 ? "" : $" ({(more > 0 ? "+" : "−")}{Math.Abs(more)})";
 
-    // The player reads no number of the mood.
-    private static int Mood(int change) => Math.Sign(change) * (Math.Abs(change) >= MuchMood ? 2 : Math.Abs(change) >= SomeMood ? 1 : 0);
-
-    private static LeverRow Row(Texts texts, CoinLever lever, Budget budget)
-    {
-        var steps = Enumerable.Range(0, Sim.Money.Levers.Percents(lever).Length);
-        return new(lever, texts[$"budget.{lever}"], [.. steps.Select(Word)], budget[lever], lever != CoinLever.Tax);
-
-        string Word(int step) => lever switch
-        {
-            CoinLever.Tax => step == 0 ? texts["budget.none"] : $"{budget.With(lever, step).Percent(lever)} %",
-            _ => $"{Whole(CoinRules.Price(Sample(lever), budget.With(lever, step)))}",
-        };
-    }
-
-    private static string Meaning(World world, Texts texts, Budget budget, CoinLever lever, CoinOutlook? then) => lever switch
-    {
-        CoinLever.Tax when budget.Tax == 0 => texts["budget.Tax.none"],
-        CoinLever.Tax => texts["budget.Tax.of", budget.Percent(lever), CoinWords.Name(world, texts, then?.Tax ?? Purses(world) * budget.Percent(lever) / 100)],
-        _ => texts[$"budget.{lever}.is", CoinWords.Name(world, texts, CoinRules.Price(Sample(lever), budget))],
-    };
+    private static SaleRow SaleOf(World world, Texts texts, CoinDay day) => Whole(day.Sold) == 0 ? new("", "")
+        : new(texts["sale.day", CoinWords.Name(world, texts, day.Sold)], texts["sale.day.more", Whole(day.Food), Whole(day.Fuel), Whole(day.Comfort)]);
 
     private static PageNow State(World world, Texts texts, Chest chest, CoinOutlook? outlook)
     {
@@ -234,10 +207,6 @@ public sealed record CoinSheet(
         {
             yield return part;
         }
-        if (chest.Yesterday.Comfort >= CoinRules.Hundred)
-        {
-            yield return texts["budget.comforts", CoinWords.Name(world, texts, chest.Yesterday.Comfort)];
-        }
         foreach (var reason in CoinReasons.Of(world))
         {
             yield return CoinReasons.Say(world, texts, reason);
@@ -251,8 +220,4 @@ public sealed record CoinSheet(
             yield return texts["budget.struck", CoinWords.Name(world, texts, struck)];
         }
     }
-
-    private static bool HasComforts(World world) =>
-        world.Ours<Stock>().Any(item => GoodKinds.All.Any(good => GoodKinds.Of(good).IsComfort && item.Component.Held[good] > 0))
-        || world.Ours<Building>().Any(item => Storage.IsReady(world, item.Entity) && Comforts.Of(world).Any(good => Storage.IsMade(world, item.Entity, good)));
 }

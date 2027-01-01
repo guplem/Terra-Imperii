@@ -216,9 +216,9 @@ public static class CoinWords
     /// <summary>What the work at this place pays.</summary>
     public static string Job(World world, Texts texts, Entity place) => !HasCoins(world) || !world.Has<Building>(place) ? "" : PayWords.Say(world, texts, place);
 
-    /// <summary>What a family pays for one unit, or nothing when nobody sells it to a family.</summary>
-    public static string Price(World world, Texts texts, Good good) =>
-        !HasCoins(world) || CoinRules.Price(good, CoinRules.BudgetOf(world)) is not (> 0 and var price) ? "" : texts["good.price", Name(world, texts, price)];
+    /// <summary>What a family pays for one unit in this place, or nothing when nobody sells it to a family.</summary>
+    public static string Price(World world, Texts texts, Good good, Entity place) =>
+        !HasCoins(world) || PriceRules.Usual(good) == 0 ? "" : PriceRules.At(world, place, good, Ownership.FirstCity).Coins is var price && price == 0 ? texts["price.free"] : texts["good.price", Name(world, texts, price)];
 
     // Nothing came and nothing went, so there is nothing to say.
     private static string Day(long came, long went) => Whole(came) == 0 && Whole(went) == 0 ? "" : $"+{Whole(came)} −{Whole(went)}";

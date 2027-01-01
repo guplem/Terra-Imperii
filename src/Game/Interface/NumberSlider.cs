@@ -34,7 +34,8 @@ internal sealed partial class NumberSlider : HBoxContainer
     /// <param name="number">The number of now.</param>
     /// <param name="most">The highest one.</param>
     /// <param name="chosen">The player chose another number.</param>
-    public NumberSlider(string name, Control title, int number, int most, Action<int> chosen)
+    /// <param name="usual">The usual number has a small mark below the line.</param>
+    public NumberSlider(string name, Control title, int number, int most, Action<int> chosen, int? usual = null)
     {
         (_number, _most, _chosen) = (number, most, chosen);
         Style.Quiet(this);
@@ -42,7 +43,7 @@ internal sealed partial class NumberSlider : HBoxContainer
         SizeFlagsHorizontal = SizeFlags.ExpandFill;
         title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         title.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-        _slider = new StoneSlider(name, number, most, 1, SliderWide) { Name = $"{name}Slider", SizeFlagsHorizontal = SizeFlags.ShrinkEnd };
+        _slider = new StoneSlider(name, number, most, 1, SliderWide) { Name = $"{name}Slider", SizeFlagsHorizontal = SizeFlags.ShrinkEnd, Mark = usual };
         _field = Style.Field($"{number}", 4, FieldWide);
         (_field.Name, _field.Alignment, _field.CustomMinimumSize, _field.SizeFlagsVertical) = (name, HorizontalAlignment.Center, new(FieldWide, FieldHigh), SizeFlags.ShrinkCenter);
         _field.AddThemeFontSizeOverride("font_size", Style.Body);
@@ -65,6 +66,7 @@ internal sealed partial class NumberSlider : HBoxContainer
         _slider.ValueChanged += value =>
         {
             _field.Text = $"{(int)value}";
+            Moved?.Invoke((int)value);
             if (!_isHeld)
             {
                 _wait.Start();
@@ -77,6 +79,10 @@ internal sealed partial class NumberSlider : HBoxContainer
                 _field.Text = digits;
                 _field.CaretColumn = digits.Length;
             }
+            if (ExactNumber.Of(_field.Text, _most) is { } written)
+            {
+                Moved?.Invoke(written);
+            }
         };
         _field.TextSubmitted += _ => _field.ReleaseFocus();
         _field.FocusExited += () =>
@@ -85,6 +91,9 @@ internal sealed partial class NumberSlider : HBoxContainer
             Send();
         };
     }
+
+    /// <summary>The number below the finger or in the field, before it counts. So a panel can say what it would mean.</summary>
+    public event Action<int>? Moved;
 
     /// <summary>The player moves the knob or writes now, so nothing may make this control again.</summary>
     public bool IsBusy => _isHeld || !_wait.IsStopped() || _field.HasFocus();

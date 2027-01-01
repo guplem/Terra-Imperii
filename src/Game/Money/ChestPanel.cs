@@ -33,6 +33,9 @@ internal sealed partial class ChestPanel : PageFrame
     private int[] _selected = [];
     private readonly List<NumberSlider> _numbers = [];
 
+    // It stays when the rest of the page is made again, so an open price does not close.
+    private PricePart? _prices;
+
     // Once for each look, because all numbers of the page ask for it.
     private IReadOnlyList<PayRow> _pays = [];
 
@@ -76,14 +79,14 @@ internal sealed partial class ChestPanel : PageFrame
     protected override void Again()
     {
         // A new part would go away below the finger, or below the number that the player writes.
-        if ((Input.IsMouseButtonPressed(MouseButton.Left) || _numbers.Any(number => IsInstanceValid(number) && number.IsBusy)) && _shape.Length > 0)
+        if ((Input.IsMouseButtonPressed(MouseButton.Left) || _numbers.Any(number => IsInstanceValid(number) && number.IsBusy) || _prices is { IsBusy: true }) && _shape.Length > 0)
         {
             return;
         }
         _looked = Time.GetTicksMsec();
         _sites.Look(_play.World, site => _work.Left(_play.World, site));
         (var sheet, _pays) = (_play.Coins, _play.Pays);
-        var shape = $"{HasRest}{string.Join(',', sheet.Levers.Select(row => row.Lever))}{string.Join(',', sheet.Shops.Select(shop => $"{shop.Place}{shop.IsClosed}"))}{sheet.More.Count}{sheet.Elsewhere.Length > 0}{string.Join(',', _pays.Select(row => $"{row.Work}{row.Type}{row.Rate.Way}{row.ShowsBring}"))}{CoinChart.Of(_play.World, Texts) is null}";
+        var shape = $"{HasRest}{string.Join(',', sheet.Shops.Select(shop => $"{shop.Place}{shop.IsClosed}"))}{sheet.More.Count}{sheet.Elsewhere.Length > 0}{string.Join(',', _pays.Select(row => $"{row.Work}{row.Type}{row.Rate.Way}{row.ShowsBring}"))}{CoinChart.Of(_play.World, Texts) is null}";
         if (shape != _shape)
         {
             _shape = shape;
@@ -97,6 +100,8 @@ internal sealed partial class ChestPanel : PageFrame
 
     private void Build(CoinSheet sheet)
     {
+        _prices ??= new PricePart(_play, _studio, Wide);
+        _prices.GetParent()?.RemoveChild(_prices);
         Style.Clear(this);
         _live.Clear();
         _numbers.Clear();
@@ -109,7 +114,7 @@ internal sealed partial class ChestPanel : PageFrame
             ring.Show(next.Ring, coins => CoinWords.Name(_play.World, Texts, (long)coins * CoinRules.Hundred));
         });
         var parts = Style.Column(6, Head(new Glyph(Sign.Coin, 28, Style.TerracottaDark), Texts["budget.title"], now, _play.ToggleChest, _play.ChestKey),
-            new PartLine(), ring, Levers(sheet), Live(next => next.Outlook, () => Texts["budget.slow"], "Outlook"), Needs());
+            new PartLine(), ring, _prices, Sale(), Tax(sheet), Outlook(), Needs());
         if (HasRest)
         {
             parts.AddChild(Rest(More(sheet)));
@@ -119,29 +124,33 @@ internal sealed partial class ChestPanel : PageFrame
         AddChild(parts);
     }
 
-    // Two short controls share a line, and a long one has its own.
-    private VBoxContainer Levers(CoinSheet sheet)
+    // What families paid yesterday, for all goods. It is away when nobody paid.
+    private Label Sale()
     {
-        var rows = Style.Column(4);
-        HBoxContainer? half = null;
-        foreach (var row in sheet.Levers)
+        var more = "";
+        var line = Style.Text("", Style.Small, Style.SoftInk);
+        line.Name = "Sale";
+        _live.Add(next =>
         {
-            var view = new LeverView(_play, row, Again);
-            _live.Add(next => view.Show(next.Levers.FirstOrDefault(item => item.Lever == row.Lever) ?? row));
-            if (!row.HasCoins)
-            {
-                rows.AddChild(view);
-                continue;
-            }
-            if (half is null)
-            {
-                rows.AddChild(half = Style.Row(8, view));
-                continue;
-            }
-            half.AddChild(view);
-            half = null;
-        }
-        return rows;
+            (line.Text, more, line.Visible) = (next.Sale.Words, next.Sale.More, next.Sale.Words.Length > 0);
+            _prices?.Show(next.Prices);
+        });
+        return TipLayer.For(line, () => new(line.Text, more));
+    }
+
+    // An open price says the same for its own number.
+    private Label Outlook()
+    {
+        var line = Live(next => next.Outlook, () => Texts["budget.slow"], "Outlook");
+        _live.Add(_ => line.Visible = _prices is not { IsOpen: true });
+        return line;
+    }
+
+    private TaxView Tax(CoinSheet sheet)
+    {
+        var view = new TaxView(_play, sheet.Tax, Again);
+        _live.Add(next => view.Show(next.Tax));
+        return view;
     }
 
     // What the open sites take, and the homes that cannot buy. Both are away when there is nothing to say.

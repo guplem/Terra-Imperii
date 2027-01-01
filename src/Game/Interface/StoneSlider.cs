@@ -48,12 +48,20 @@ internal sealed partial class StoneSlider : HSlider
 
     public string Key { get; }
 
+    /// <summary>A number with a small mark below the line, such as the usual price.</summary>
+    public int? Mark { get; init; }
+
     public override void _Draw()
     {
         var middle = Size.Y / 2;
         var at = Knob + ((Size.X - (Knob * 2)) * (float)(Value / MaxValue));
         DrawStyleBox(Style.Box(Style.HollowDark, Style.HollowDark, 2, 0), new Rect2(0, middle - 2, Size.X, 4));
         DrawStyleBox(Style.Box(Style.Terracotta, Style.Terracotta, 2, 0), new Rect2(0, middle - 2, Mathf.Max(at, 4), 4));
+        if (Mark is { } mark)
+        {
+            var there = Knob + ((Size.X - (Knob * 2)) * (float)(mark / MaxValue));
+            DrawStyleBox(Style.Box(Style.SoftInk, Style.SoftInk, 1, 0), new Rect2(there - 1, middle + Knob + 1, 2, 4));
+        }
         DrawCircle(new(at, middle + 1.5f), Knob, new Color(Style.Shadow, 0.25f), true, -1, true);
         DrawCircle(new(at, middle), Knob, HasFocus(true) ? Style.BronzeDark : Style.Terracotta, true, -1, true);
         DrawCircle(new(at, middle), Knob - (HasFocus(true) ? 3 : 2), Style.StoneLight, true, -1, true);

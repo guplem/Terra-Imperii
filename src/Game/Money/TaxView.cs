@@ -2,15 +2,13 @@ using Godot;
 using Terra.Game.Interface;
 using Terra.Game.Play;
 using Terra.Play.Money;
-using Terra.Sim.Money;
 
 namespace Terra.Game.Money;
 
-/// <summary>One control of the budget: its name at the left, and its steps at the right.</summary>
-internal sealed partial class LeverView : HBoxContainer
+/// <summary>The control of the tax: its name at the left, and its steps at the right.</summary>
+internal sealed partial class TaxView : HBoxContainer
 {
-    private const float NameWide = 74;
-    private const float CoinSide = 16;
+    private const float NameWide = 98;
 
     // The tip asks in each picture, and the look into the future takes a moment.
     private const ulong Fresh = 700;
@@ -23,26 +21,25 @@ internal sealed partial class LeverView : HBoxContainer
     /// <param name="play">It gives the order.</param>
     /// <param name="row">The control.</param>
     /// <param name="chosen">The page shows the new step at once.</param>
-    public LeverView(PlayState play, LeverRow row, Action chosen)
+    public TaxView(PlayState play, TaxRow row, Action chosen)
     {
         (_play, _chosen) = (play, chosen);
-        Name = $"Lever{row.Lever}";
+        Name = "TaxSteps";
         AddThemeConstantOverride("separation", 5);
         SizeFlagsHorizontal = SizeFlags.ExpandFill;
         var name = Style.Text(row.Name, Style.Body);
         name.CustomMinimumSize = new(NameWide, 0);
         AddChild(name);
-        AddChild(new Glyph(row.HasCoins ? Sign.Coin : Sign.None, CoinSide, Style.SoftInk) { CustomMinimumSize = new(row.HasCoins ? CoinSide : 0, CoinSide) });
         AddChild(_steps);
         Show(row);
     }
 
-    public LeverView()
-        : this(null!, new(default, "", [], 0, false), () => { })
+    public TaxView()
+        : this(null!, new("", [], 0), () => { })
     {
     }
 
-    public void Show(LeverRow row)
+    public void Show(TaxRow row)
     {
         if (row.Chosen == _shown)
         {
@@ -50,21 +47,21 @@ internal sealed partial class LeverView : HBoxContainer
         }
         _shown = row.Chosen;
         (_more, AccessibilityName) = ((-1, 0, ""), $"{row.Name}: {row.Steps.ElementAtOrDefault(row.Chosen)}");
-        _steps.Set([.. row.Steps.Select((word, step) => new Step(word, () => Choose(row.Lever, step), $"{row.Lever}{step}", () => new($"{row.Name}: {word}", MoreOf(row, step))))], row.Chosen);
+        _steps.Set([.. row.Steps.Select((word, step) => new Step(word, () => Choose(step), $"Tax{step}", () => new($"{row.Name}: {word}", MoreOf(step))))], row.Chosen);
     }
 
     // The buttons are made again, so the click ends first.
-    private void Choose(CoinLever lever, int step)
+    private void Choose(int step)
     {
-        _play.Choose(lever, step);
+        _play.ChooseTax(step);
         Callable.From(_chosen).CallDeferred();
     }
 
-    private string MoreOf(LeverRow row, int step)
+    private string MoreOf(int step)
     {
         if (_more.Step != step || Time.GetTicksMsec() - _more.At > Fresh)
         {
-            _more = (step, Time.GetTicksMsec(), _play.MoreOf(row.Lever, step));
+            _more = (step, Time.GetTicksMsec(), _play.TaxMore(step));
         }
         return _more.Text;
     }

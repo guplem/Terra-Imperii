@@ -11,19 +11,34 @@ expect money:0
 click part:OpenChest
 until money:1 3
 expect part:Ring
-expect part:Food1
+expect part:PriceBread
 expect part:Tax3
 shot chest-page.png
 speed 30
 wait 60
+until part:Sale 60
 speed 1
 move part:Tax2
 wait 1
 shot chest-tip.png
 click part:Tax2
-until budget:Tax:2 5
-click part:Food2
-until budget:Food:2 5
+until tax:2 5
+
+# A click on the bread opens its exact price. The player writes 7, and then moves the knob.
+click part:PriceBread
+until part:PriceBreadCoins 3
+expect part:PriceMeaning
+click part:PriceBreadCoins
+key Ctrl+A
+key 7
+wait 1
+shot chest-price.png
+key Enter
+until price:Bread:7 5
+click part:PriceBreadCoinsSlider
+until price:Bread:10 5
+click part:PriceBread
+until part:PriceBreadCoins:0 3
 click part:PageMore
 until part:CoinChart 3
 

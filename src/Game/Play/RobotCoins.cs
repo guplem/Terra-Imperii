@@ -1,8 +1,10 @@
 using Terra.Play.Cities;
 using Terra.Play.Money;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Goods;
 using Terra.Sim.Money;
 
 namespace Terra.Game.Play;
@@ -12,7 +14,7 @@ internal sealed partial class Robot
 {
     // `day` (the sun is up), `pays` (the city pays for work), `wages:3` (so many families have coins from their work), `sells` (families pay in the market),
     // `bought:3` (so many families paid there), `chest:500` (so many coins lie in it) `sells-here:Store`, `money` (the page of the chest),
-    // `budget:Tax:2` (the step of a control), `feast` (one comes),
+    // `tax:2` (its step), `price:Bread:7` (of the city), `own-price:Store:Bread:3` (one of them has this price of its own), `feast` (one comes),
     // `pay:Quarry:9` (the number of the city), `own-pay:Quarry:12` (one of them has its own number, and 0: none has one),
     // and `coin:pay` or `coin:sale` (one is on the screen now).
     private bool? Coins(string[] parts, int number) => parts[0] switch
@@ -26,7 +28,9 @@ internal sealed partial class Robot
         "coin" => GetParent().GetChildren().OfType<Goods.CoinsView>().Single().Shows(parts[1] == "pay"),
         "chest" => (CoinRules.Of(play.World)?.Coins ?? 0) >= (long)number * CoinRules.Hundred,
         "money" => play.IsChestOpen == (number != 0),
-        "budget" => CoinRules.BudgetOf(play.World)[Enum.Parse<CoinLever>(parts[1])] == number,
+        "tax" => CoinRules.BudgetOf(play.World).Tax == number,
+        "price" => CoinRules.BudgetOf(play.World).Coins(Enum.Parse<Good>(parts[1])) == number,
+        "own-price" => play.World.Ours<Building>().Any(item => $"{item.Component.Type}" == parts[1] && PriceRules.IsOwn(play.World, item.Entity, Enum.Parse<Good>(parts[2])) && PriceRules.At(play.World, item.Entity, Enum.Parse<Good>(parts[2]), Ownership.FirstCity).Coins == number * CoinRules.Hundred),
         "pay" => PaySheet.City(play.World, []).Any(row => PayWords.Key(row) == parts[1] && (row.HasCoins ? row.Rate.Coins : row.Rate.Bring) == number),
         "own-pay" => play.World.Ours<Building>().Where(item => $"{item.Component.Type}" == parts[1]).Select(item => PaySheet.Of(play.World, [], item.Entity)).Any(row => row is { IsOwn: true } && (number == 0 || row.Rate.Coins == number)) == (number != 0),
         "feast" => CityFeast.Next(play.World) is not null == (number != 0),
