@@ -1,6 +1,7 @@
 using Terra.Sim.Actions;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
+using Terra.Sim.Deals;
 using Terra.Sim.Living;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
@@ -15,7 +16,7 @@ public enum Departure : byte
     /// <summary>At the next sunrise, or shortly before it.</summary>
     Morning,
 
-    /// <summary>In the next evening, because the city is far away.</summary>
+    /// <summary>In the next night, because the city is far away.</summary>
     Night,
 
     /// <summary>Nobody is on the way in winter.</summary>
@@ -24,7 +25,7 @@ public enum Departure : byte
 
 /// <summary>
 /// The hours of everybody who walks to another city. They arrive in the light, and start for home while the light is long
-/// enough. Who lives too far for that leaves in the evening before. Only who searches for an unknown city has other hours.
+/// enough. Who lives too far for that leaves in the night before. Only who searches for an unknown city has other hours.
 /// </summary>
 internal static class DayTrip
 {
@@ -53,7 +54,10 @@ internal static class DayTrip
     private const int Window = 1_200;
 
     /// <summary>A rule that looks only from time to time still finds the moment.</summary>
-    private const int LeastWindow = 400;
+    private const int LeastWindow = 200;
+
+    /// <summary>People sleep for half of the night first, when the way allows it.</summary>
+    private const int Earliest = -Night / 2;
 
     /// <summary>When somebody of this city can leave for the other one.</summary>
     /// <param name="world">The world.</param>
@@ -81,7 +85,7 @@ internal static class DayTrip
         var sunrise = world.Now - time + (isNow && now >= 0 ? 0 : Day);
         return Clock.IsWinter(sunrise) ? Departure.Spring
             : isNow ? Departure.Now
-            : hours.First < -Night / 2 ? Departure.Night : Departure.Morning;
+            : hours.First < Earliest ? Departure.Night : Departure.Morning;
     }
 
     /// <summary>The first and the last moment of the start, in ticks after the sunrise. It is negative before it.</summary>
@@ -95,12 +99,28 @@ internal static class DayTrip
         var hasWords = Journey.ChoicesOf(purpose).Count > 0;
         var way = apart * (isOneWay ? WalkOfFamily : Walk);
         var back = isOneWay ? 0 : apart * (hasWords || purpose is Purpose.Look or Purpose.Teach ? Walk : WalkWithLoad);
-        var stay = isOneWay ? 0 : !(hasWords && isPlayer) ? Stop : isAnswer ? ShortTalk : Talk;
-        var last = Clock.NightStart - Margin - back - stay - way;
-        // Nobody comes before the sunrise, when most of the city sleeps. A short way takes less time than the one that we count with.
-        var first = Math.Max(-Night, Math.Max(-way * 5 / 6, Math.Min(0, last - Window)));
-        return (first, Math.Max(last, first + LeastWindow));
+        var light = Clock.NightStart - Margin - (isOneWay ? 0 : Stay(purpose, isPlayer, isAnswer));
+        var last = light - way - back;
+        if (last >= Earliest + LeastWindow)
+        {
+            // Nobody comes before the sunrise, when most of the city sleeps. A short way takes less time than the one that we count with.
+            return (Math.Max(Earliest, Math.Max(-way * 5 / 6, Math.Min(0, last - Window))), last);
+        }
+        // Only a good way is still short enough. Who cannot sleep for half of the night starts as late as possible, and not before dusk.
+        last = light - ((way + back) * 8 / 9);
+        if (last < LeastWindow - Night)
+        {
+            // No start brings this person home in the light, so the sleep comes first. Only the talk must still fit into the day.
+            last = light - (way * 8 / 9);
+        }
+        last = Math.Clamp(last, LeastWindow - Night, LeastWindow + Earliest);
+        return (last - LeastWindow, last);
     }
+
+    private static int Stay(Purpose purpose, bool isPlayer, bool isAnswer) => !isPlayer || Journey.ChoicesOf(purpose).Count == 0 ? Stop : isAnswer ? ShortTalk : Talk;
+
+    /// <summary>The sunrise of the trip that starts now. Before it, a city already thinks of the seasons of that day.</summary>
+    public static long Sunrise(World world) => Clock.IsNight(world.Now) ? world.Now - Clock.TimeOfDay(world.Now) + Day : world.Now;
 
     /// <summary>The tick when a guest who just arrived goes home, also with no answer. The goods of the answer make the way slower.</summary>
     public static long Leaves(World world, Ways ways, Entity person, Journey journey)
@@ -111,8 +131,9 @@ internal static class DayTrip
         // In the last half of the night, the guest is early. Before that, late.
         var now = time >= Clock.NightStart + (Night / 2) ? time - Day : time;
         var light = Clock.NightStart - Margin - (way / 10) - way - now;
+        var least = Stay(journey.Purpose, journey.Host == Ownership.FirstCity, world.TryGet<Deal>(new(journey.Subject), out var deal) && deal.IsAnswer);
         // From very far, nobody is home in the light. Then the player still has time for an answer, but not at night.
-        return world.Now + (light >= Stop ? light : Math.Clamp(Clock.NightStart - now, Stop, Talk));
+        return world.Now + (light >= least ? light : Math.Clamp(Clock.NightStart - now, Stop, Talk));
     }
 
     /// <summary>

@@ -203,7 +203,10 @@ public static class DealTalks
         foreach (var (entity, offer) in world.All<OwnOffer>())
         {
             var isOver = world.Now - offer.At > OfferLasts || !Ownership.HasPeople(world, offer.From) || !Ownership.HasPeople(world, offer.To);
-            if (!isOver && (IsVisiting(world, offer) || DayTrip.When(world, offer.From, offer.To, Purpose.Propose, true) != Departure.Now))
+            var leaves = isOver ? Departure.Now : DayTrip.When(world, offer.From, offer.To, Purpose.Propose, true);
+            // In spring, the prices of the autumn are wrong. The no said the truth already.
+            isOver |= leaves == Departure.Spring;
+            if (!isOver && (leaves != Departure.Now || IsVisiting(world, offer)))
             {
                 // One messenger of a city talks at a time. The offer comes after the visit, and on the next morning when the light is too short.
                 world.Set(entity, offer with { At = offer.At + DealSystem.Interval });

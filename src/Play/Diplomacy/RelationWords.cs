@@ -62,7 +62,7 @@ public static class RelationWords
     private static readonly string[] AboutDeals = ["notice.DealAgreed", "notice.DealRefused", "notice.DealLapsed", "notice.PartLapsed", "notice.WeBrokeADeal", "notice.TheyBrokeADeal", "notice.PeaceEnded"];
 
     // The page of the relation answers these.
-    private static readonly string[] OnThePage = ["notice.TradeWaits", "notice.TradeStopped", "notice.TradeMissed", "notice.NoWayThere", "notice.NoWayHome", "notice.DoorsClosed", "notice.DoorsOpened", "notice.NoFamilies", "notice.ViewShared", "notice.ViewEnded", "notice.SoldiersGather", "notice.SoldiersCome", "notice.SoldiersLeft",
+    private static readonly string[] OnThePage = ["notice.TradeWaits", "notice.TradeStopped", "notice.TradeMissed", "notice.NoWayThere", "notice.NoWayHome", "notice.NobodyThere", "notice.DoorsClosed", "notice.DoorsOpened", "notice.NoFamilies", "notice.ViewShared", "notice.ViewEnded", "notice.SoldiersGather", "notice.SoldiersCome", "notice.SoldiersLeft",
         .. AboutDeals];
 
     /// <summary>The page shows the last answer and what goes on.</summary>

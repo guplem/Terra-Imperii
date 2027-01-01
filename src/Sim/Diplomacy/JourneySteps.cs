@@ -49,9 +49,11 @@ internal static class JourneySteps
                     TurnBack(world, person, journey);
                     continue;
                 }
-                // The way home is closed, so the person looks for food and water there and comes when it is open again.
-                NoWays.End(world, person, journey);
-                break;
+                if (journey.Stage == Stage.Load)
+                {
+                    world.Remove<Journey>(person);
+                    break;
+                }
             }
             if (IsForNothing(world, journey))
             {
@@ -116,6 +118,7 @@ internal static class JourneySteps
         world.TryGet<Journey>(person, out var journey) && journey.Host == owner && journey.Stage switch
         {
             Stage.Deliver => act.Deed == Deed.Put && act.Good == journey.Gives.Good,
+            Stage.Return => NoWays.MayEat(world, person, act),
             Stage.Collect => act.Deed == Deed.Take && act.Good == journey.Gets.Good && act.Amount <= journey.Gets.Amount
                 && (!world.TryGet<Gathered>(new(act.Target), out _) || (journey.Purpose == Purpose.Fetch && act.Amount <= HeldFor(world, journey))),
             _ => false,
@@ -299,7 +302,7 @@ internal static class JourneySteps
 
     // A guest can drink at the well of the city, if the walk costs no more than `most`. Without this, carriers who went
     // each day died of thirst.
-    private static Act? Drink(World world, Ways ways, Springs springs, Entity person, Journey journey, int most = int.MaxValue, bool isOwn = false)
+    internal static Act? Drink(World world, Ways ways, Springs springs, Entity person, Journey journey, int most = int.MaxValue, bool isOwn = false)
     {
         var (at, city) = (Cell.Of(world.Get<Position>(person)), Ownership.Of(world, person));
         if (!world.TryGet<Needs>(person, out var needs) || needs.Water >= Thirsty || (isOwn ? springs.Nearest(world, at, city) : springs.Nearest(world, at, journey.Host, city)) is not { } water
@@ -348,13 +351,18 @@ internal static class JourneySteps
         var city = Ownership.Of(world, person);
         if (Center(world, city) is { } home && ErrandSteps.GoTo(world, ways, person, home) is { } walk)
         {
+            if (walk.Target == 0)
+            {
+                return NoWays.Stay(world, ways, springs, person, journey);
+            }
             // Not from the middle of the way: the own water is nearer then.
-            var toHome = walk.Target == 0 ? 0 : ways.Distance(world, Cell.Of(world.Get<Position>(person)), Reach.Goal(world, home));
+            var toHome = ways.Distance(world, Cell.Of(world.Get<Position>(person)), Reach.Goal(world, home));
             return Drink(world, ways, springs, person, journey, toHome) ?? walk;
         }
         Money.Wages.Trip(world, person);
         world.Remove<Journey>(person);
         world.Remove<Lookout>(person);
+        NoWays.Forget(world, city, journey);
         Outcomes.Home(world, city, person, journey);
         return null;
     }

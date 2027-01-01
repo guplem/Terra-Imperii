@@ -175,6 +175,9 @@ public enum NoticeKind : byte
 
     /// <summary>Somebody of ours stands far from home, and the way back is closed.</summary>
     NoWayHome,
+
+    /// <summary>All people of a neighbor are gone, and with them our deal.</summary>
+    NobodyThere,
 }
 
 public enum Severity : byte

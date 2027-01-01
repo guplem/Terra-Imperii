@@ -1360,6 +1360,7 @@ enum Terra.Sim.Notices.NoticeKind
   NoTrees
   NoWayHome
   NoWayThere
+  NobodyThere
   NothingLeftToDig
   OnForeignLand
   PartLapsed

@@ -86,7 +86,6 @@ public sealed class NewsTests
     [Theory]
     [InlineData("control")]
     [InlineData("duty")]
-    [InlineData("a day without an end")]
     public void A_traveller_who_gets_other_work_far_away_tells_about_the_way_only_at_home(string interruption)
     {
         var (town, city, _) = Two(Explore);
@@ -105,10 +104,6 @@ public sealed class NewsTests
                 break;
             case "duty":
                 town.Order(new StartDuty(person.Id, DutyKind.Defend, 0, new([Cell.Of(town.World.Get<Position>(person))])));
-                break;
-            default:
-                town.World.Set(person, town.World.Get<Journey>(person) with { Since = left - Day - 1 });
-                town.World.Remove<Doing>(person);
                 break;
         }
         town.Run(3 * SightSystem.Round);

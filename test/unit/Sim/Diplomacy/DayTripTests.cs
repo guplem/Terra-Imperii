@@ -24,24 +24,33 @@ public sealed class DayTripTests
     private const int Minute = 60 * World.TicksPerSecond;
     private static readonly (Good, int)[] Full = [(Good.Wood, 60), (Good.Bread, 60), (Good.Grain, 30)];
 
-    // The distance of the usual neighbor on a small land, on a large one and on a very large one.
+    // The distance of the usual neighbor on a small land, on a large one and on a very large one. From farther away, nobody is home in the light.
     [Theory]
-    [InlineData(115)]
-    [InlineData(240)]
-    [InlineData(330)]
-    public void A_guest_comes_in_the_light_waits_and_is_home_before_dark_and_healthy(int apart)
+    [InlineData(115, true)]
+    [InlineData(200, true)]
+    [InlineData(240, true)]
+    [InlineData(300, true)]
+    [InlineData(350, false)]
+    [InlineData(380, false)]
+    [InlineData(390, false)]
+    [InlineData(600, false)]
+    public void A_guest_sleeps_first_comes_in_the_light_waits_four_minutes_and_is_home_healthy(int apart, bool isLight)
     {
         var (town, city) = Far(apart);
-        town.Until(() => town.Messenger(Purpose.Greet) != 0, 3 * Day);
+        town.Until(() => town.World.All<Journey>().Count > 0, 3 * Day);
+        var left = Clock.TimeOfDay(town.World.Now);
+        Assert.True(apart is 300 or 600 || left is < Clock.NightStart or >= Day - (Day / 6), $"{left}");
+        town.Until(() => town.Messenger(Purpose.Greet) != 0, Day);
         var person = new Entity(town.Messenger(Purpose.Greet));
         var came = town.World.Now;
         Assert.False(Clock.IsNight(came));
+        Assert.True(apart == 600 || town.NeedsOf(person).Sleep > 200, $"{town.NeedsOf(person)}");
         town.Until(() => town.World.Get<Journey>(person).Stage == Stage.Return, Day);
-        var waited = town.World.Now - came;
-        Assert.True(waited >= (apart > 300 ? 2 : 4) * Minute, $"{waited}");
+        Assert.True(town.World.Now - came >= 4 * Minute, $"{town.World.Now - came}");
+        Assert.False(Clock.IsNight(town.World.Now));
         town.Until(() => !town.World.Has<Journey>(person), Day);
-        Assert.False(Clock.IsNight(town.World.Now), $"{Clock.TimeOfDay(town.World.Now)}");
-        Assert.True(town.NeedsOf(person).Health >= 950);
+        Assert.Equal(isLight, !Clock.IsNight(town.World.Now));
+        Assert.True(town.NeedsOf(person) is { Health: >= 950 }, $"left {left}, came {came}, home {town.World.Now}: {town.NeedsOf(person)}");
         Assert.Equal((0, 1), (town.Feels(city).Trust, town.Feels(city).Ignored));
         Assert.Equal(came / Day, town.World.Now / Day);
     }
@@ -51,27 +60,13 @@ public sealed class DayTripTests
     [InlineData(Purpose.BringGift, false)]
     [InlineData(Purpose.Settle, false)]
     [InlineData(Purpose.Greet, true)]
-    public void A_start_is_possible_on_each_distance_and_a_far_one_is_earlier(Purpose purpose, bool isPlayer)
+    public void A_start_is_possible_on_each_distance_and_never_before_dusk(Purpose purpose, bool isPlayer)
     {
-        var before = int.MaxValue;
         for (var apart = 20; apart < 1_000; apart += 20)
         {
             var (first, last) = DayTrip.Hours(apart, purpose, isPlayer, false);
-            Assert.True(first <= 0 && first >= Clock.NightStart - Day && last >= first + 400 && last <= before, $"{apart}: {first} to {last}");
-            before = last;
+            Assert.True(first <= 0 && first >= Clock.NightStart - Day && last >= first + 200, $"{apart}: {first} to {last}");
         }
-    }
-
-    [Fact]
-    public void From_farther_than_the_light_of_a_day_somebody_still_comes_and_goes_home()
-    {
-        var (town, city) = Far(500);
-        town.Until(() => town.Messenger(Purpose.Greet) != 0, 3 * Day);
-        var person = new Entity(town.Messenger(Purpose.Greet));
-        Assert.False(Clock.IsNight(town.World.Now));
-        town.Until(() => !town.World.Has<Journey>(person), Day);
-        Assert.Equal(1, town.Feels(city).Ignored);
-        Assert.True(town.NeedsOf(person).Health >= 950);
     }
 
     [Fact]
@@ -118,6 +113,61 @@ public sealed class DayTripTests
         town.Until(() => !town.World.Has<Journey>(person), Minute * 2);
         Assert.Equal((DealState.Refused, Objection.NoWay), (town.World.Get<Deal>(deal).State, town.World.Get<Deal>(deal).Why));
         Assert.Equal(0, town.Feels.Ignored);
+    }
+
+    [Fact]
+    public void When_the_way_home_closes_the_player_reads_it_at_once_and_the_guest_drinks_and_eats_until_it_is_open()
+    {
+        var town = new DealTown(height: (c, r) => c is > 48 and < 54 && (r < 48 || r > 51) ? 60_000 : 5_000);
+        var (person, _) = Sent(town);
+        town.Until(() => town.World.Get<Journey>(person).Stage == Stage.Return, Day);
+        var wall = town.Town.Building(BuildingType.Store, 48, 46);
+        bool IsTold() => town.World.All<Notice>().Any(item => item.Component.Kind == NoticeKind.NoWayHome && item.Component.City == town.City);
+        town.Town.Until(IsTold, Minute);
+        town.Town.Run(3 * Day);
+        Assert.True(town.Town.NeedsOf(person) is { Health: >= 950, Water: > 200, Food: > 200 }, $"{town.Town.NeedsOf(person)}");
+        Assert.Single(town.World.All<Notice>(), item => item.Component.Kind == NoticeKind.NoWayHome);
+        town.World.Destroy(wall);
+        town.Town.Until(() => !town.World.Has<Journey>(person), Day);
+        Assert.False(IsTold());
+    }
+
+    [Fact]
+    public void Before_the_sunrise_a_city_already_thinks_of_the_wood_of_that_day()
+    {
+        var town = new DealTown(ours: [], theirs: []);
+        town.Town.Building(BuildingType.Hut, 88, 62).For(town.Town, town.City);
+        Move(town, (7 * Day) - 400);
+        var stores = StoreNews.Look(town.World, town.City, town.City);
+        Assert.True(NeedOffers.IsCold(town.World, stores));
+        Move(town, (7 * Day) - Clock.NightStart);
+        Assert.False(NeedOffers.IsCold(town.World, stores));
+    }
+
+    [Fact]
+    public void An_own_offer_of_the_last_autumn_day_does_not_come_in_spring()
+    {
+        var town = new DealTown();
+        Move(town, (9 * Day) - Clock.NightStart + 2_000);
+        var offer = town.World.Create();
+        town.World.Set(offer, new OwnOffer(town.City, 0, new([DealPart.Goods(Good.Stone, 1)]), new([DealPart.Goods(Good.Wood, 1)]), town.World.Now));
+        town.Run(DealSystem.Interval + 1);
+        Assert.False(town.World.Has<OwnOffer>(offer));
+        Assert.Empty(town.World.All<Journey>());
+    }
+
+    [Fact]
+    public void When_the_other_city_dies_out_the_player_reads_why_the_deal_is_over()
+    {
+        var town = new DealTown();
+        var (_, deal) = Sent(town);
+        foreach (var (person, _) in Ownership.All<Needs>(town.World, town.City))
+        {
+            town.World.Destroy(person);
+        }
+        town.Run(DealSystem.Interval + 1);
+        Assert.False(town.World.Has<Deal>(deal));
+        Assert.Equal(town.City, town.World.All<Notice>().Single(item => item.Component.Kind == NoticeKind.NobodyThere).Component.City);
     }
 
     [Fact]
@@ -185,6 +235,8 @@ public sealed class DayTripTests
         town.Until(() => !town.World.Has<Journey>(person), Day);
         Assert.False(Clock.IsNight(town.World.Now));
     }
+
+    private static void Move(DealTown town, long tick) => typeof(World).GetProperty(nameof(World.Now))!.SetValue(town.World, tick);
 
     // Our order waits until somebody takes it.
     private static (Entity Person, Entity Deal) Sent(DealTown town)
