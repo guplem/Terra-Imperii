@@ -38,6 +38,9 @@ internal sealed partial class Marks : Node3D
     private const float TheirsWide = 0.3f;
     private const float Lift = 0.13f;
 
+    // The mark of the thing in front of a led body is weaker than the one of a selection.
+    private const float Soft = 0.5f;
+
     // A cat that lies is only a hand high, so its ring lies lower. Else it would cut through the body.
     private const float PetLift = 0.03f;
     private const float AnswerSeconds = 0.9f;
@@ -52,6 +55,7 @@ internal sealed partial class Marks : Node3D
     private readonly ShaderMaterial _band = new() { Shader = GD.Load<Shader>("res://Play/mark.gdshader") };
     private readonly MultiMesh _rings = new() { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, Mesh = Quad(), InstanceCount = 512 };
     private readonly Dictionary<int, MeshInstance3D> _outlines = [];
+    private readonly GoalLine _goal;
 
     public Marks(PlayState play, LandView land, PeopleView people, CartsView carts, PetsView pets, WildHerdsView herds)
     {
@@ -63,7 +67,7 @@ internal sealed partial class Marks : Node3D
             MaterialOverride = _ring,
             CustomAabb = new Aabb(new(-500, -200, -500), new(2500, 900, 2500)),
         });
-        AddChild(new GoalLine(play, land, people));
+        AddChild(_goal = new GoalLine(play, land, people));
         play.Answered += Close;
     }
 
@@ -75,8 +79,14 @@ internal sealed partial class Marks : Node3D
 
     public override void _Process(double delta)
     {
-        // Rings on the ground belong to the view from above.
-        Visible = _play.Mode != Mode.Leading;
+        // A led body sees one mark alone: the thing that its key acts on. The others belong to the view from above.
+        var isLed = _play.Mode == Mode.Leading;
+        _goal.Visible = !isLed;
+        if (isLed)
+        {
+            MarkOffered(_play.LedTarget);
+            return;
+        }
         var world = _play.World;
         var count = 0;
         void Ring(Vector3 place, float radius, Color color) => Put(OnGround(place, radius), color);
@@ -147,16 +157,30 @@ internal sealed partial class Marks : Node3D
             }
         }
         _rings.VisibleInstanceCount = count;
-        Outlines(active);
+        var doomed = Terra.Play.Build.Waiting.Demolitions(_play.Clock.Waiting);
+        Outlines(active, _play.Selection.Items.Append(Hover).Concat(Touched).Concat(doomed), doomed);
+    }
+
+    // A soft line around a building, or a soft ring under another thing. It does not move and does not blink.
+    private void MarkOffered(int id)
+    {
+        var isBuilding = _play.City.Views.ContainsKey(id) || _play.City.Bridges.ContainsKey(id);
+        _rings.VisibleInstanceCount = 0;
+        if (id != 0 && !isBuilding && _play.World.TryGet<Position>(new(id), out var at))
+        {
+            _rings.SetInstanceTransform(0, OnGround(new(at.X / 1000f, 0, at.Z / 1000f), 1));
+            _rings.SetInstanceColor(0, Selected with { A = Soft });
+            _rings.VisibleInstanceCount = 1;
+        }
+        Outlines([], [id], [], Soft);
     }
 
     // The color of the city that owns a thing. Null for ours.
     private Color? Theirs(int id) => NeighborNews.FlagOfThing(_play.World, id) is { } flag ? new Color(flag.Border) { A = _play.Selection.Has(id) ? 1 : TheirsHovered } : null;
 
-    private void Outlines(HashSet<int> active)
+    private void Outlines(HashSet<int> active, IEnumerable<int> marked, IEnumerable<int> doomed, float soft = 1)
     {
-        var doomed = Terra.Play.Build.Waiting.Demolitions(_play.Clock.Waiting);
-        var wanted = _play.Selection.Items.Append(Hover).Concat(Touched).Concat(doomed).Where(id => _play.City.Views.ContainsKey(id) || _play.City.Bridges.ContainsKey(id)).ToHashSet();
+        var wanted = marked.Where(id => _play.City.Views.ContainsKey(id) || _play.City.Bridges.ContainsKey(id)).ToHashSet();
         foreach (var gone in _outlines.Keys.Where(id => !wanted.Contains(id)).ToList())
         {
             _outlines[gone].QueueFree();
@@ -174,7 +198,7 @@ internal sealed partial class Marks : Node3D
             outline.SetInstanceShaderParameter("tint", doomed.Contains(id) ? Refused : Theirs(id) ?? (isSelected ? Selected : Hovered));
             // Two tones: a green line alone is hard to see on the grass, and a player who sees colors badly needs the contrast.
             outline.SetInstanceShaderParameter("rim", !doomed.Contains(id) && NeighborNews.FlagOfThing(_play.World, id) is { } flag ? new Color(flag.Cloth).Darkened(0.35f) : new Color(0, 0, 0, 0));
-            outline.SetInstanceShaderParameter("strength", !isSelected || active.Contains(id) ? 1f : 0.4f);
+            outline.SetInstanceShaderParameter("strength", soft < 1 ? soft : !isSelected || active.Contains(id) ? 1f : 0.4f);
         }
     }
 
