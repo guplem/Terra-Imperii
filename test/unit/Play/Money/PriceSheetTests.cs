@@ -39,7 +39,7 @@ public sealed class PriceSheetTests
     {
         foreach (var (head, purse) in World.All<Purse>())
         {
-            World.Set(head, purse with { Coins = coins * CoinRules.Hundred });
+            World.Set(head, purse with { Coins = coins * CoinRules.Hundred, Today = PurseDay.None, Before = PurseDay.None });
         }
     }
 
@@ -87,6 +87,10 @@ public sealed class PriceSheetTests
         Assert.Equal($"{all - 1} of {all} families can pay a day of it", Says(City(Good.Bread), 10));
         Assert.Equal($"0 of {all} families can pay a day of it", Says(City(Good.Bread), 11));
         Assert.Equal($"0 of {all} families can pay a winter day of it", Says(City(Good.Wood), 40));
+
+        // The pay of yesterday counts too, because a family buys a part of its bread in the evening.
+        World.Set(World.All<Purse>()[0].Entity, World.All<Purse>()[0].Component with { Number = World.Now / Calendar.TicksPerDay, Before = PurseDay.None with { Earned = 8_000 } });
+        Assert.Equal($"{all} of {all} families can pay a day of it", Says(City(Good.Bread), 10));
         Assert.Equal("Families get it for nothing", Says(City(Good.Bread), 0));
         Assert.StartsWith("Near here: ", Says(Store(Good.Bread), 10), StringComparison.Ordinal);
     }
@@ -110,8 +114,9 @@ public sealed class PriceSheetTests
     {
         _town.Days(2);
         var lines = PriceSheet.Meaning(World, English, [], City(Good.Bread), 8);
-        Assert.Contains(lines, line => line.StartsWith("The chest then has", StringComparison.Ordinal) && line.Contains('+', StringComparison.Ordinal));
-        Assert.Contains(English["budget.mood.-2"], lines);
+        Assert.StartsWith("The chest then has", lines[1], StringComparison.Ordinal);
+        Assert.Contains("(+", lines[1], StringComparison.Ordinal);
+        Assert.EndsWith(English["budget.mood.-2"], lines[1], StringComparison.Ordinal);
         Assert.Single(PriceSheet.Meaning(World, English, [], Store(Good.Bread), 8));
     }
 }

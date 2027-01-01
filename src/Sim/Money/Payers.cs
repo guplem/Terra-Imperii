@@ -9,8 +9,9 @@ using Terra.Sim.Living;
 namespace Terra.Sim.Money;
 
 /// <summary>
-/// How many families could live with a price now. The screen asks before the player sets it. A purse must be enough for the food of a day, or for
-/// the firewood of a winter day, and the savings for one comfort. One meal alone would say too little: a family can pay nearly each price one time.
+/// How many families could live with a price now. The screen asks before the player sets it. The purse and the pay of a day must be
+/// enough for the food of a day, or for the firewood of a winter day, and the savings for one comfort. One meal alone would say too little: a family
+/// can pay nearly each price one time.
 /// </summary>
 public sealed class Payers
 {
@@ -24,7 +25,7 @@ public sealed class Payers
             if (!world.Has<Leaving>(head) && world.TryGet<Resident>(head, out var resident))
             {
                 var people = terms.PeopleOf(head);
-                _families.Add((purse.Coins, purse.Coins - terms.Kept(head, people), people, world.TryGet<NearShops>(new(resident.Home), out var near) ? near : null));
+                _families.Add((purse.Coins + purse.Yesterday(world.Now).Earned, purse.Coins - terms.Kept(head, people), people, world.TryGet<NearShops>(new(resident.Home), out var near) ? near : null));
             }
         }
     }
