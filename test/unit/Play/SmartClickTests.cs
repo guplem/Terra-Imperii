@@ -183,6 +183,11 @@ public sealed class SmartClickTests
         _town.World.Set(new(people[1]), new Hands(Good.Wood, 2, Good.None));
         Assert.Equal([new FixJob(people[0], false)], Holds.Turn(_town.World, [], people));
         Assert.Equal([new Perform(people[1], Act.Drop(Good.Wood, 2))], CommandOrders.Of(_town.World, Command.PutDown, people));
+
+        // Nobody puts the bowl of a supper on the ground.
+        _town.World.Set(new(people[1]), new Hands(Good.Stew, 2, Good.None));
+        Assert.Empty(CommandOrders.Of(_town.World, Command.PutDown, people));
+        Assert.DoesNotContain(Command.PutDown, Commands.Shared(_town.World, people));
         var site = _town.Site(BuildingType.Hut, 40, 40);
         Assert.Equal([new CancelSite(site.Id)], CommandOrders.Of(_town.World, Command.CancelSite, [site.Id, camp.Id]));
         Assert.Empty(CommandOrders.Of(_town.World, Command.Center, people));
