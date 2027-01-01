@@ -46,9 +46,17 @@ internal static class NoWays
     /// <summary>A hungry guest takes one meal out of a store.</summary>
     public static bool MayEat(World world, Entity person, Act act) => act.Deed == Deed.Take && IsHungry(world, person, out var needs) && act.Amount <= needs.Appetite(act.Good);
 
-    /// <summary>The last drink is enough until home.</summary>
-    public static bool HasWater(World world, Ways ways, Entity person, Entity home) => world.TryGet<Needs>(person, out var needs)
-        && WayTime.Ticks(world, ways, person, Terrain.Cell.Of(world.Get<Position>(person)), Reach.Goal(world, home)) is { } way && needs.Water - (way * NeedSystem.Thirst / NeedSystem.Interval) > 0;
+    /// <summary>
+    /// The longest walk to water on the way home. Nobody turns back in the middle: the own water is nearer then, or the last drink is enough.
+    /// </summary>
+    public static int MostForWater(World world, Ways ways, Entity person, Entity home, int detour)
+    {
+        var (here, goal) = (Terrain.Cell.Of(world.Get<Position>(person)), Reach.Goal(world, home));
+        var half = ways.Distance(world, here, goal) / 2;
+        var isEnough = world.TryGet<Needs>(person, out var needs) && WayTime.Ticks(world, ways, person, here, goal) is { } way
+            && needs.Water > way * NeedSystem.Thirst / NeedSystem.Interval;
+        return isEnough ? Math.Min(half, detour) : half;
+    }
 
     /// <summary>Somebody came home from there, so the way is open.</summary>
     public static void Forget(World world, int city, Journey journey) => News.TakeBack(world, NoticeKind.NoWayHome, city, journey.Host);
