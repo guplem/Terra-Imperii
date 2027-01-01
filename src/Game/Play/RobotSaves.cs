@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Sim.Cheats;
 using Terra.Game.Curtains;
 using Terra.Game.Achievements;
 using Terra.Game.Audio;
@@ -84,6 +85,8 @@ internal sealed partial class Robot
         "waiting-for" => (play.Party?.WaitingFor.Count ?? 0) == number,
         "passages" => Passage.Count == number,
         "curtains" => Passage.Curtains == number,
+        "writing" => Shell.Keyboard.IsWriting == (number > 0),
+        "cheated" => (CheatRules.Of(play.World) is not null) == (number > 0),
         "skipped" => Session.Folder.HidesNewer == (number > 0),
         "key-of" => play.Texts.KeyOf(KeyActions.Named(key.Split('=')[0])!) == key.Split('=')[1],
         "letters" => Letters.Choice.ToString() == key,

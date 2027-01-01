@@ -191,6 +191,22 @@ record Terra.Sim.Buildings.Slant
   Degrees Number
   East Number
   South Number
+enum Terra.Sim.Cheats.CheatKind
+  Build
+  Coins
+  Food
+  Knowledge
+  Map
+  Stone
+  Wood
+record Terra.Sim.Cheats.CheatNews
+  By Text
+  Kind Name Terra.Sim.Cheats.CheatKind
+  Tick Number
+record Terra.Sim.Cheats.CheatedCity
+  City Number
+  SeesAll Number
+  Since Number
 record Terra.Sim.Cities.City
   Middle Thing Terra.Sim.Core.Position
   Name Text
@@ -323,6 +339,7 @@ enum Terra.Sim.Core.Refusal
   NeedsSpear
   NeedsSquare
   NeedsStone
+  NoCheats
   NoGroundWater
   NoJobs
   NoOpenMarket
@@ -1376,6 +1393,9 @@ record Terra.Sim.Orders.AssignJob
   Workplace Number
 record Terra.Sim.Orders.CancelSite
   Site Number
+record Terra.Sim.Orders.Cheat
+  By Text
+  Kind Name Terra.Sim.Cheats.CheatKind
 record Terra.Sim.Orders.ChooseCoins
   Lever Name Terra.Sim.Money.CoinLever
   Step Number
@@ -1564,6 +1584,7 @@ record Terra.Sim.Terrain.Cell
 record Terra.Sim.Terrain.CellList
   _cells List Thing Terra.Sim.Terrain.Cell
 record Terra.Sim.Terrain.GameChoices
+  Cheats Number
   Materials Name Terra.Sim.Deposits.Materials
   Neighbors Thing Terra.Sim.Terrain.NeighborList
   Number Number
@@ -1708,6 +1729,11 @@ record Terra.Sim.Work.Job
   IsFixed Number
   Until Number
   Workplace Number
+record Terra.Sim.Work.Lack
+  Good Name Terra.Sim.Goods.Good
+  IsSite Number
+  Place Number
+  Since Number
 enum Terra.Sim.Work.OwnReason
   EmptyPurse
   None

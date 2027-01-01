@@ -1,6 +1,7 @@
 using Terra.Sim.Actions;
 using Terra.Sim.Asks;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cheats;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Combat;
 using Terra.Sim.Core;
@@ -161,6 +162,10 @@ internal static class OrderFormat
             case ChooseOwnPay own:
                 Start(to, 41, own.Place, own.Rate is null ? 0 : 1, (int)(own.Rate?.Way ?? default), own.Rate?.Coins ?? 0, own.Rate?.Bring ?? 0);
                 break;
+            case Cheat cheat:
+                Start(to, 44, (int)cheat.Kind);
+                to.Text(cheat.By);
+                break;
             case HoldFeast:
                 Start(to, 39);
                 break;
@@ -215,6 +220,7 @@ internal static class OrderFormat
             41 => new ChooseOwnPay(from.Int(), from.Count(1) == 1 ? Rate(from) : NoRate(from)),
             42 => new CloseDeal(from.Int()),
             43 => new MoveHome(from.Int(), from.Int()),
+            44 => new Cheat(Known<CheatKind>(from), from.Text(Cheat.LongestName * 4)),
             _ => throw new DamagedException($"The order {kind} is not known."),
         };
     }

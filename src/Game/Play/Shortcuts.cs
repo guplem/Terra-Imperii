@@ -26,7 +26,7 @@ internal sealed partial class Shortcuts(PlayState play, Placer placer, Controls 
         {
             placer.LetGo();
         }
-        if (@event is InputEventKey { Pressed: true, Echo: false } key && Use(key))
+        if (@event is InputEventKey { Pressed: true, Echo: false } key && !Keyboard.IsWriting && Use(key))
         {
             GetViewport().SetInputAsHandled();
         }

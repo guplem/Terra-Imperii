@@ -33,7 +33,7 @@ internal static class LongerSeasons
     private static readonly string[] Lengths =
     [
         "Actions.Doing.Since", "Actions.Doing.Until", "Actions.Stay.Until", "Buildings.Demolition.Since", "Buildings.FirstSite.Since",
-        "Buildings.Site.Since", "Cities.Planning.CityPlan.NoPlaceUntil", "Cities.Planning.CityPlan.Since",
+        "Buildings.Site.Since", "Cheats.CheatNews.Tick", "Cheats.CheatedCity.Since", "Cities.Planning.CityPlan.NoPlaceUntil", "Cities.Planning.CityPlan.Since",
         "Combat.Aggressor.Last", "Combat.Duty.Seen", "Combat.Duty.Since", "Combat.Fighter.At", "Combat.Fighter.BusyUntil", "Combat.Flight.Since", "Combat.Wound.Since",
         "Deals.Deal.Since", "Deals.LastProposal.At", "Deals.OwnOffer.At", "Deals.SaidNo.Until", "Deals.Silence.Until",
         "Diplomacy.Agreement.Next", "Diplomacy.Agreement.Until", "Diplomacy.Grievance.Asked", "Diplomacy.Grievance.Since", "Diplomacy.Journey.Since", "Diplomacy.Raid.Since",
@@ -46,7 +46,7 @@ internal static class LongerSeasons
         "Lives.Farewell.Since", "Money.Chest.PaySince", "Money.Chest.SaleSince", "Money.Chest.ShopsSince", "Money.Dream.Since", "Money.NearShops.Asked",
         "Money.Pay.At", "Money.Stint.Since", "Moods.Mood.IdleSince", "Moods.Mood.LowSince", "Notices.HeardOf.Since", "Notices.Notice.Since", "Notices.Notice.Until",
         "Orders.PendingOrder.Tick", "Orders.RefusedOrder.Tick", "Pastimes.Joy.At", "Paths.Detour.Since", "Paths.WayNews.Tick", "Swimming.Wet.Until", "Transport.Beast.FedUntil",
-        "Work.Full.Since", "Work.Idled.Until", "Work.Job.Until", "Work.StoreCall.Since", "Work.Waits.Since",
+        "Work.Full.Since", "Work.Idled.Until", "Work.Job.Until", "Work.Lack.Since", "Work.StoreCall.Since", "Work.Waits.Since",
     ];
 
     // The same for what can have begun before the first day of the game. Its time is then below zero.

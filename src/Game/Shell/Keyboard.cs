@@ -11,8 +11,11 @@ internal static class Keyboard
 
     public static KeyChoice Choice { get; private set; } = KeyChoice.Read(name => Settings.Text(Section, name));
 
+    /// <summary>The player writes into the line, so no held key moves anything.</summary>
+    public static bool IsWriting { get; set; }
+
     /// <summary>The arrows always move, also after a change of the keys. Y is back.</summary>
-    public static Vector2 Arrows => new(
+    public static Vector2 Arrows => IsWriting ? Vector2.Zero : new(
         (Input.IsPhysicalKeyPressed(Key.Right) ? 1 : 0) - (Input.IsPhysicalKeyPressed(Key.Left) ? 1 : 0),
         (Input.IsPhysicalKeyPressed(Key.Down) ? 1 : 0) - (Input.IsPhysicalKeyPressed(Key.Up) ? 1 : 0));
 
@@ -98,6 +101,10 @@ internal static class Keyboard
 
     private static bool IsHeld(KeyAction action)
     {
+        if (IsWriting)
+        {
+            return false;
+        }
         var name = Choice[action];
         if (name == KeyNames.Dot && IsDotOnLetter)
         {

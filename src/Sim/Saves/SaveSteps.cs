@@ -370,7 +370,9 @@ internal static class SaveSteps
         LastingKnowledge.Keep,
         // 53: a piece of knowledge comes from one number, and no bar, idea or load brings it.
         CountedKnowledge.Begin,
-        // 54: a season has three days. Before, it was one day.
+        // 54: a game can allow cheats. No older game does.
+        saved => Add(saved, "Terra.Sim.Terrain.GameChoices", "Cheats", 0L),
+        // 55: a season has three days. Before, it was one day.
         LongerSeasons.Begin,
     ];
 

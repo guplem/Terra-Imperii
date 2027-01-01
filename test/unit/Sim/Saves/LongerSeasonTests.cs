@@ -14,7 +14,7 @@ using Xunit;
 
 namespace Terra.Sim.Tests.Saves;
 
-// Before format 54, a season had one day of 9,000 ticks.
+// Before format 55, a season had one day of 9,000 ticks.
 public sealed class LongerSeasonTests
 {
     private const int Day = 9_000;
@@ -79,11 +79,11 @@ public sealed class LongerSeasonTests
         Assert.Equal(25_000 * 1000 / 54_000, After(new Sapling(TreeKind.Pine, 900, 0, since)).Grown(Now));
     }
 
-    // A time that a later version adds is in its own calendar, so only the fields of format 53 count.
+    // A time that a later version adds is in its own calendar, so only the fields of format 54 count.
     [Fact]
     public void The_step_knows_each_number_that_can_be_a_time()
     {
-        var old = NameList.Read(File.ReadAllLines(Path.Combine(SaveTests.Here(), "format-53-names.txt")));
+        var old = NameList.Read(File.ReadAllLines(Path.Combine(SaveTests.Here(), "format-54-names.txt")));
         string Short(Type type) => type.FullName!["Terra.Sim.".Length..];
         var fields = SaveTests.Records.SelectMany(type => type.GetFields(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
                 .Where(field => field.FieldType == typeof(long)).Select(field => (Kind: type.FullName!, Field: field.Name.Split('>')[0].Trim('<'), Name: $"{Short(type)}.{field.Name.Split('>')[0].Trim('<')}")))
