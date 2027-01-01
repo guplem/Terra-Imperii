@@ -55,6 +55,14 @@ def build(m):
     m.marker("StockMeat_1x1x3", -3.15, 0.45, 0.03)
     m.marker("StockWoodSpear_1x4x4", -4.65, 2.25, 0.03)
     m.marker("StockStoneSpear_1x4x4", -4.65, 1.8, 0.03)
+    # The goods of iron.
+    m.marker("StockOre_1x1x2_each40", -5.40, -4.63, 0.00, 90)
+    m.marker("StockCharcoal_2x1x2_each20", -1.61, -6.30, 0.00, 90)
+    m.marker("StockMetal_1x1x3_each27", -4.03, -6.75, 0.00)
+    m.marker("StockMetalAxe_1x1x3_each6", -5.40, -3.73, 0.03, 90)
+    m.marker("StockMetalPick_1x1x6_each3", -3.73, -3.57, 0.03)
+    m.marker("StockMetalSpade_1x1x6_each3", -4.03, -5.69, 0.03)
+    m.marker("StockMetalFieldTools_1x1x6_each3", -2.67, -3.57, 0.03)
     _site(m.stages)
 
 

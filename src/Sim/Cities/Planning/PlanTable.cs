@@ -51,5 +51,6 @@ internal static class PlanTable
         new(Good.Clothes, 22) { From = 55 },
         new(Good.Bricks, 26) { From = 30, First = 50 }, // The houses of brick have no wish of their own: they take the place of the older ones.
         new(Role.Stable, 20) { From = 60 },
+        new(Good.Metal, 18) { From = 50 }, // The smithy takes the place of the tool bench then.
     ];
 }

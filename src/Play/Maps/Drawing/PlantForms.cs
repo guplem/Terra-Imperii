@@ -63,7 +63,12 @@ internal static class PlantForms
     public static Box SizeOf(Material material) => material == Material.Clay ? new(-31, -12, 31, 17) : new(-33, -22, 33, 17);
 
     /// <summary>The cut stones of a quarry.</summary>
-    public static void Stones(MapHand hand, Vector2 middle)
+    public static void Stones(MapHand hand, Vector2 middle) => Stones(hand, middle, hand.Look.Rock);
+
+    /// <summary>The same in dark red, for the ore.</summary>
+    public static void Ore(MapHand hand, Vector2 middle) => Stones(hand, middle, Vector3.Lerp(hand.Look.Clay, hand.Look.Ink, 0.4f));
+
+    private static void Stones(MapHand hand, Vector2 middle, Vector3 rock)
     {
         var (sheet, look, isSmall) = (hand.Sheet, hand.Look, hand.Frame.IsSmall);
         var size = hand.Frame.Sign * (isSmall ? 0.8f : 1.35f);
@@ -72,8 +77,8 @@ internal static class PlantForms
         {
             Vector2 At(float x, float y) => middle + ((new Vector2(stone.X, stone.Y) + (new Vector2(x + (SoftNoise.At(stone.X * 7.1f, x * 3, 91) * 0.12f), y) * stone.Z)) * size);
             Vector2[] form = [At(-1, 0.5f), At(-0.85f, -0.25f), At(-0.3f, -0.85f), At(0.45f, -0.8f), At(0.95f, -0.1f), At(0.85f, 0.55f)];
-            sheet.Fill(form, look.Rock, Solid);
-            sheet.Fill([At(0.05f, -0.1f), form[3], form[4], form[5], At(0.1f, 0.55f)], Vector3.Lerp(look.Rock, look.Ink, 0.42f), 0.85f);
+            sheet.Fill(form, rock, Solid);
+            sheet.Fill([At(0.05f, -0.1f), form[3], form[4], form[5], At(0.1f, 0.55f)], Vector3.Lerp(rock, look.Ink, 0.42f), 0.85f);
             sheet.Ink(Lines.Closed(form), isSmall ? 1.2f : 1.85f, look.Ink, 0.95f, 0.25f, 0);
             if (!isSmall)
             {

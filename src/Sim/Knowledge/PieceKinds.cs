@@ -54,6 +54,9 @@ public static class PieceKinds
         {
             Opens = [new(BuildingType.TimberHouse, Civilization.Rome), BuildingType.Store, BuildingType.Granary, BuildingType.Armory, BuildingType.Farm, new(BuildingType.TimberTemple, Civilization.Rome)],
         },
+
+        // It names no inventors, because only a people with these buildings has a use for it.
+        new(Piece.Smelting, Realm.Hands) { Opens = [BuildingType.Mine, BuildingType.CharcoalMound, BuildingType.Smelter, BuildingType.Smithy] },
     ];
 
     public static PieceKind Of(Piece piece) => All[(int)piece - 1];

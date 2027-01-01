@@ -315,6 +315,17 @@ public sealed class CityPlannerTests
         Assert.Equal(BuildingType.Weaver, Placed(town, wish).Type);
     }
 
+    // Without ore, the other three would only take wood and hands.
+    [Fact]
+    public void A_city_with_no_place_for_a_mine_leaves_out_the_whole_chain_of_iron()
+    {
+        var town = Town((Good.Wood, 60), (Good.Stone, 40), (Good.Clay, 40), (Good.Straw, 20));
+        var wish = Plans(new Wish(Good.Metal, 20));
+        Assert.Empty(Decide(town, wish).OfType<PlaceBuilding>());
+        town.Building(BuildingType.Mine, 30, 40);
+        Assert.Contains(Placed(town, wish).Type, (BuildingType[])[BuildingType.CharcoalMound, BuildingType.Smelter]);
+    }
+
     // A new good, such as a tile, needs no wish when a building costs it.
     [Fact]
     public void The_workplaces_of_a_good_come_before_the_building_that_costs_it()

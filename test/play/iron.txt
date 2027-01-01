@@ -1,0 +1,15 @@
+# options: --scene=town --citizens=60 --also=Smithy,CharcoalMound,Smelter,Mine --size=1280x720 --quality=low
+# The four buildings of the iron stand ready in a city. Its pictures show their models in the game.
+wait 1
+expect ready:Smithy
+view Smithy 16 30 45
+shot iron-smithy.png
+expect ready:CharcoalMound
+view CharcoalMound 16 30 45
+shot iron-mound.png
+expect ready:Smelter
+view Smelter 16 30 45
+shot iron-smelter.png
+expect ready:Mine
+view Mine 20 30 45
+shot iron-mine.png

@@ -22,10 +22,13 @@ public static class WorkFire
 
     public static bool IsNeeded(BuildingKind kind) => kind.LogTicks > 0;
 
+    /// <summary>It burns logs, in a fire or as its material, such as a mound of charcoal. So the homes come before it.</summary>
+    public static bool TakesLogs(BuildingKind kind) => IsNeeded(kind) || (kind.Recipe is { Out: not Good.None } recipe && recipe.In[Good.Wood] > 0);
+
     /// <summary>The next work cannot begin, because there is no fire and no log for it.</summary>
     public static bool LacksWood(World world, Entity place) =>
-        IsNeeded(world.Get<Building>(place).Kind) && !Hearth.IsLit(world, place)
-        && (world.Get<Stock>(place).Held[Good.Wood] == 0 || HomesNeedIt(world, Ownership.Of(world, place)));
+        TakesLogs(world.Get<Building>(place).Kind) && !Hearth.IsLit(world, place)
+        && (world.Get<Stock>(place).Held[Good.Wood] < Math.Max(1, world.Get<Building>(place).Kind.In[Good.Wood]) || HomesNeedIt(world, Ownership.Of(world, place)));
 
     /// <summary>In winter, some home has too few logs and no store has them, so no work burns a log.</summary>
     public static bool HomesNeedIt(World world, int city) => Clock.IsWinter(world.Now) && Pantry.LacksFuel(world, city);
@@ -56,7 +59,7 @@ public static class WorkFire
         var (all, sum) = (world.All<Building>(), 0);
         for (var i = 0; i < all.Count; i++)
         {
-            if (IsNeeded(all[i].Component.Kind) && !world.Has<Site>(all[i].Entity) && Ownership.Of(world, all[i].Entity) == city)
+            if (TakesLogs(all[i].Component.Kind) && !world.Has<Site>(all[i].Entity) && Ownership.Of(world, all[i].Entity) == city)
             {
                 sum += world.Get<Stock>(all[i].Entity).Held[Good.Wood];
             }
@@ -71,7 +74,7 @@ public static class WorkFire
         var (all, sum) = (world.All<Building>(), 0);
         for (var i = 0; i < all.Count; i++)
         {
-            if (IsNeeded(all[i].Component.Kind) && Ownership.Of(world, all[i].Entity) == city)
+            if (TakesLogs(all[i].Component.Kind) && Ownership.Of(world, all[i].Entity) == city)
             {
                 sum += LogsPerDay;
             }

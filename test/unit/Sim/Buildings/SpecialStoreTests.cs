@@ -36,7 +36,7 @@ public sealed class SpecialStoreTests
         foreach (var (type, own, most) in new (BuildingType, Good[], int)[]
         {
             (BuildingType.Granary, [Good.Grain, Good.Bread, Good.Flour, Good.Berries, Good.Greens, Good.Meat, Good.Pot], 200),
-            (BuildingType.Yard, [Good.Wood, Good.Stone, Good.Straw, Good.Clay, Good.Block, Good.Bricks], 150),
+            (BuildingType.Yard, [Good.Wood, Good.Stone, Good.Straw, Good.Clay, Good.Block, Good.Bricks, Good.Ore, Good.Charcoal, Good.Metal], 150),
             (BuildingType.Armory, [Good.StoneAxe, Good.StonePick, Good.WoodSpear, Good.Spear, Good.Sling, Good.Shield, Good.HardenedSpear], 40),
         })
         {
@@ -134,6 +134,19 @@ public sealed class SpecialStoreTests
         Assert.Equal((before, true), (Supply.Part(town.World, store, Good.Wood), before > 0));
         var yard = town.Building(BuildingType.Yard, 30, 4);
         Assert.Equal((before / 2, before / 2), (Supply.Part(town.World, store, Good.Wood), Supply.Part(town.World, yard, Good.Wood)));
+    }
+
+    // All homes are near the granary, and both stores with wood lie far away.
+    [Fact]
+    public void A_granary_beside_all_homes_has_no_part_of_the_wood()
+    {
+        var town = new SmallTown();
+        Entity[] yards = [town.Building(BuildingType.Yard, 4, 4), town.Building(BuildingType.Yard, 14, 4)];
+        var granary = town.Building(BuildingType.Granary, 24, 4);
+        var need = new StoreNeed(Amounts.Empty, 5, 1, false, false);
+        town.World.Set(granary, need);
+        Array.ForEach(yards, yard => town.World.Set(yard, need with { People = 0, Homes = 0 }));
+        Assert.Equal(0, Supply.Part(town.World, granary, Good.Wood));
     }
 
     [Fact]

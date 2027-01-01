@@ -2,8 +2,10 @@ using System.Globalization;
 using Terra.Sim;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
+using Terra.Sim.Citizens;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.Goods;
 using Terra.Sim.Terrain;
 using Calendar = Terra.Sim.Core.Calendar;
 
@@ -23,7 +25,8 @@ internal static class Growing
     private static readonly int[] Shown = [16, 18, 20, 22, 25, 30, 35, 40, 45, 50, 55, 60];
 
     // Each one is better than the last one, so this is how fast a town becomes beautiful.
-    private static readonly BuildingType[] Steps = [BuildingType.TimberHouse, BuildingType.School, BuildingType.Kiln, BuildingType.BrickHouse, BuildingType.Well, BuildingType.Warehouse, BuildingType.EstateFarm];
+    private static readonly BuildingType[] Steps = [BuildingType.TimberHouse, BuildingType.School, BuildingType.Kiln, BuildingType.BrickHouse, BuildingType.Well, BuildingType.Warehouse, BuildingType.EstateFarm, BuildingType.Mine, BuildingType.Smelter, BuildingType.Smithy];
+    private const string IronTool = "A tool of metal";
     private static readonly string[] Players = ["good", "careless", "none"];
 
     public static void Print(int lands, int first, int years, bool hasAll)
@@ -52,7 +55,7 @@ internal static class Growing
             Console.WriteLine();
             Console.WriteLine("| The first one that is ready, minute | Mean | Fastest | Middle | Slowest | Never |");
             Console.WriteLine("| --- | --: | --: | --: | --: | --: |");
-            foreach (var type in Steps)
+            foreach (var type in Steps.Select(type => $"{type}").Append(IronTool))
             {
                 int[] all = [.. lives.Select(life => life.First.GetValueOrDefault(type, -1)).Where(at => at >= 0).Order()];
                 Console.WriteLine($"| {type} | {(all.Length == 0 ? " | | | " : $"{Mean(all)} | {all[0]} | {all[(all.Length - 1) / 2]} | {all[^1]}")} | {lands - all.Length} |");
@@ -75,8 +78,8 @@ internal static class Growing
         var player = who == 2 ? null : new Player(who == 0);
         var at = Enumerable.Repeat(-1, 200).ToArray();
         var people = 0;
-        Dictionary<BuildingType, int> first = [];
-        while (world.Now < (long)years * Calendar.FourDays && at[Enough] < 0)
+        Dictionary<string, int> first = [];
+        while (world.Now < (long)years * Calendar.FourDays && (at[Enough] < 0 || (who == 0 && !first.ContainsKey(IronTool))))
         {
             player?.Tick(world);
             world.Tick();
@@ -86,7 +89,11 @@ internal static class Growing
             }
             foreach (var (entity, building) in Ownership.All<Building>(world, Ownership.FirstCity).Where(item => Steps.Contains(item.Component.Type) && Storage.IsReady(world, item.Entity)))
             {
-                first.TryAdd(building.Type, (int)(world.Now / Minute));
+                first.TryAdd($"{building.Type}", (int)(world.Now / Minute));
+            }
+            if (world.All<Hands>().Any(item => GoodKinds.Of(item.Component.Tool).Tool?.From == Good.Metal))
+            {
+                first.TryAdd(IronTool, (int)(world.Now / Minute));
             }
             people = StageRules.People(world, Ownership.FirstCity);
             for (var number = Math.Min(people, at.Length - 1); number >= 0 && at[number] < 0; number--)
@@ -97,5 +104,5 @@ internal static class Growing
         return new(at, people, first);
     }
 
-    private sealed record Life(int[] At, int Last, Dictionary<BuildingType, int> First);
+    private sealed record Life(int[] At, int Last, Dictionary<string, int> First);
 }

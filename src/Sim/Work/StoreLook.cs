@@ -108,6 +108,19 @@ internal sealed class StoreLook
         }
     }
 
+    // Most goods lie in no store at all, and then nobody can bring them from one.
+    private bool IsInAStore(Good good)
+    {
+        foreach (var (store, _) in _stores)
+        {
+            if (Storage.Held(_world, store, good) > 0)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
     // Goods go from store to store when the player asked for it, or when the homes near a store need them.
     private void AddAsked()
     {
@@ -117,6 +130,10 @@ internal sealed class StoreLook
             var isFoodCut = false;
             foreach (var good in GoodKinds.All)
             {
+                if (!IsInAStore(good))
+                {
+                    continue;
+                }
                 var missing = Math.Min(Storage.Room(_world, store, good), Math.Max(AskRules.LeftToBring(_world, store, good), StoreNeeds.Least(_world, store, good) - Storage.Held(_world, store, good)));
                 var isCut = false;
                 for (var i = 0; i < _stores.Count && missing > 0; i++)

@@ -25,6 +25,7 @@ public sealed class BuildMenuTests
         if (hasClay)
         {
             town.Deposit(1, 100, Good.Clay);
+            town.Deposit(2, 100, Good.Ore);
         }
         Culture.Settle(town.World, people);
         town.Run(1);
@@ -40,8 +41,8 @@ public sealed class BuildMenuTests
     [Theory]
     [InlineData(MenuType.Essentials, "Q:Hut W:Shelter E:DugWell R:Yard", "Q:TimberHouse W:Store E:Well R:Yard S:Granary A:BrickHouse", "Q:TimberHouse W:Warehouse E:Well R:Yard S:Granary A:BrickHouse")]
     [InlineData(MenuType.Food, "Q:FieldChest W:GatherersCamp E:HuntersCamp A:Mill S:Oven", "Q:Farm W:GatherersCamp E:HuntersCamp A:Mill S:Bakery", "Q:EstateFarm W:GatherersCamp E:HuntersCamp A:Mill S:Bakery")]
-    [InlineData(MenuType.Materials, "Q:ChoppingPlace W:Quarry E:ClayPit", "Q:WoodCamp W:Quarry E:ClayPit R:Sheepfold S:BlockQuarry", "Q:WoodCamp W:Quarry E:ClayPit R:Sheepfold S:BlockQuarry")]
-    [InlineData(MenuType.Workshops, "Q:ToolBench W:Potter", "Q:ToolBench W:Potter E:Weaver R:Kiln", "Q:ToolBench W:Potter E:Weaver R:Kiln")]
+    [InlineData(MenuType.Materials, "Q:ChoppingPlace W:Quarry E:ClayPit", "Q:WoodCamp W:Quarry E:ClayPit R:Sheepfold S:BlockQuarry", "Q:WoodCamp W:Quarry E:ClayPit R:Sheepfold S:BlockQuarry D:Mine")]
+    [InlineData(MenuType.Workshops, "Q:ToolBench W:Potter", "Q:ToolBench W:Potter E:Weaver R:Kiln", "Q:Smithy W:Potter E:Weaver R:Kiln S:CharcoalMound D:Smelter")]
     [InlineData(MenuType.Ways, "W:Canal E:Footbridge", "Q:Road W:Canal E:Footbridge R:Stable", "Q:Road W:Canal E:Footbridge R:Stable A:StoneBridge")]
     [InlineData(MenuType.Community, "Q:Shrine A:Square", "Q:TimberTemple W:School E:Market A:Square", "Q:Temple W:School E:Market A:Square")]
     [InlineData(MenuType.Military, "Q:TrainingClearing", "Q:TrainingGround W:Armory", "Q:TrainingGround W:Armory")]

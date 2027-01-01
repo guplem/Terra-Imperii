@@ -94,6 +94,10 @@ internal static class Rome
             BuildingType.Kiln,
             BuildingType.Warehouse,
             BuildingType.EstateFarm,
+            BuildingType.Mine,
+            BuildingType.CharcoalMound,
+            BuildingType.Smelter,
+            BuildingType.Smithy,
         },
 
         // Towns that were neighbors of Rome.

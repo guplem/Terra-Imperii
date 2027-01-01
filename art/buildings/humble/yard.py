@@ -36,6 +36,10 @@ def build(m):
     m.marker("StockBricks_3x2x5_each5", -4.5, 0.95, 0)
     m.marker("StockClay_4x2x2_each10", 3.65, -2.75, 0)
     m.marker("SiteWood_3x1x2", 2.9, -6.0, 0)
+    # The goods of iron.
+    m.marker("StockOre_1x1x2_each75", 2.85, 2.00, 0.00, 90)
+    m.marker("StockCharcoal_1x1x2_each75", 2.10, 2.00, 0.00, 90)
+    m.marker("StockMetal_1x1x1_each150", 3.45, 2.30, 0.00)
     _site(m.stages)
 
 

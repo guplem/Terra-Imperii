@@ -142,8 +142,9 @@ public static class AchievementKinds
         Ours<Building>(world).Count(item => item.Component is { Role: Role.Home, Kind.Stage: var stage } && stage < BuildingKinds.Shared(BuildingType.BrickHouse).Stage && !world.Has<Site>(item.Entity));
 
     // A lesson, a drill, a word with a neighbor and a walk with goods are no crafts. A tool bench is empty most of the time.
+    // And not each land has ore, so the work with metal does not count.
     private static Role[] Crafts(PeopleKind people) =>
-        [.. people.Buildings.Where(type => people.Of(type).Jobs > 0).Select(BuildingKinds.RoleOf).Distinct().Where(role => role is not (Role.School or Role.Training or Role.Store or Role.Tools or Role.Square))];
+        [.. people.Buildings.Where(type => people.Of(type) is { Jobs: > 0, LandNeeds: Good.None }).Select(BuildingKinds.RoleOf).Distinct().Where(role => role is not (Role.School or Role.Training or Role.Store or Role.Tools or Role.Square))];
 
     private static Progress Working(World world, IReadOnlyList<Role> roles) => new(roles.Count(role => IsWorking(world, role)), roles.Count);
 

@@ -24,6 +24,8 @@ def build(m):
     m.marker("StockBlock_3x2x2", 0.2, -3.25, 0.02)
     m.marker("StockStonePick_1x1x4", -2.4, -3.3, 0.02)
     m.marker("SiteStone_2x1x2", -3.2, -5.3, 0)
+    # The goods of iron.
+    m.marker("StockMetalPick_1x1x4", -2.44, -3.72, 0.02)
     _site(m.stages)
 
 
@@ -170,7 +172,7 @@ def _beams(b):
         b.beam((x0 - 0.2, y, z), (x1 + 0.2, y, z), 0.14, 0.15, c.WOOD, bevel=0.03)
 
 
-def _shed(m):
+def _shed(m, mason=True):
     x0, x1, y0, y1 = SHED
     b, i = m.body, m.interior
     _posts(b)
@@ -183,9 +185,14 @@ def _shed(m):
         i.box(-4.8 + k * 0.28, -0.85, 0.87, 0.05, 0.3, 0.04, c.IRON, bevel=0.0)
     for k, kind in enumerate(("pick", "pick", "hammer", "shovel")):
         props.tool(i, -3.05 + k * 0.28, -0.55, 0.02, kind, tilt=8, length=1.3)
+    if mason:
+        _mason(b, i)
+    props.basket(i, -4.85, -1.9, 0.02, 0.6, fill=c.ROCK)
+    props.amphora(i, -4.9, -1.35, 0.02, 0.75)
+
+
+def _mason(b, i):
     # A mason cuts a column drum.
     b.lathe(-3.0, -1.85, 0.02, [(0.42, 0), (0.42, 0.62), (0.38, 0.66)], c.BLOCK[0], sides=12)
     i.box(-2.95, -1.9, 0.69, 0.3, 0.1, 0.09, c.WOOD, bevel=0.02)
-    props.basket(i, -4.85, -1.9, 0.02, 0.6, fill=c.ROCK)
-    props.amphora(i, -4.9, -1.35, 0.02, 0.75)
     furniture.stool(i, -2.6, -1.25, 0.02)

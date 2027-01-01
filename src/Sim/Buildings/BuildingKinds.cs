@@ -167,7 +167,7 @@ public static class BuildingKinds
             Stage = 1,
             Jobs = 1,
             Pay = new(2, 7),
-            Recipes = [ToolAtBench(Good.StoneAxe), ToolAtBench(Good.StonePick), ToolAtBench(Good.WoodSpade), ToolAtBench(Good.WoodFieldTools), ToolAtBench(Good.StoneFieldTools), ToolAtBench(Good.WoodSpear), ToolAtBench(Good.StoneSpear)],
+            Recipes = [.. SimpleTools.Select(ToolAtBench)],
             OutputLimit = 4,
         },
         // Stable: an open roof with a stall for a donkey and one for two oxen. It has no job: whoever carries takes the animals.
@@ -326,9 +326,16 @@ public static class BuildingKinds
             MostPlots = 120, // One more person works half as much land again.
             OutputLimit = 60,
         },
+        DigKinds.Mine,
+        SmithKinds.CharcoalMound,
+        SmithKinds.Smelter,
+        SmithKinds.Smithy,
     ];
 
-    private static Recipe ToolAtBench(Good tool) => new(Deed.Carve, Amounts.Of((GoodKinds.Of(tool).Tool!.From, 1)), tool, 1, 40_000);
+    /// <summary>The tools that need no fire.</summary>
+    internal static IEnumerable<Good> SimpleTools => [Good.StoneAxe, Good.StonePick, Good.WoodSpade, Good.WoodFieldTools, Good.StoneFieldTools, Good.WoodSpear, Good.StoneSpear];
+
+    internal static Recipe ToolAtBench(Good tool) => new(Deed.Carve, GoodKinds.Of(tool).Tool!.Materials, tool, 1, 40_000);
 
     /// <summary>The numbers of a building as these people make it.</summary>
     public static BuildingKind Of(BuildingType type, Civilization builders, int length = 0) => PeopleKinds.Of(builders).Of(type, length);

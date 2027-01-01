@@ -39,6 +39,12 @@ public sealed class ToolKind(ToolUse use, Good from, int speed, int days)
 
     public int Days => days;
 
+    /// <summary>It also takes one unit of this good. Without one, the handle is a branch from the ground.</summary>
+    public Good Handle { get; init; }
+
+    /// <summary>What goes into one tool.</summary>
+    public Amounts Materials => Handle == Good.None ? Amounts.Of((From, 1)) : Amounts.Of((From, 1), (Handle, 1));
+
     /// <summary>Any adult makes it alone from what is in the hands. A finer tool needs a bench.</summary>
     public bool IsByHand { get; init; } = true;
 

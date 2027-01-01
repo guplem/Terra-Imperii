@@ -165,7 +165,11 @@ internal sealed class Player(bool isGood)
         // Carpentry comes some time after the town.
         var hasBeams = Knows(world, BuildingType.Farm);
         BuildingType Best(BuildingType better, BuildingType usual) => CanBrick(world, better) ? better : usual;
-        if (buildings.Any(item => !Storage.IsReady(world, item.Entity)))
+        bool IsForIron(BuildingType type) => Culture.PeopleOf(world).Of(type).LandNeeds != Sim.Goods.Good.None;
+        var waiting = buildings.Where(item => !Storage.IsReady(world, item.Entity)).ToArray();
+
+        // A far mine takes long, and the homes go on meanwhile.
+        if (waiting.Any(item => !IsForIron(item.Building.Type)))
         {
             return null;
         }
@@ -197,11 +201,17 @@ internal sealed class Player(bool isGood)
             (BuildingType.BlockQuarry, people > 45 && Has(BuildingType.BlockQuarry) == 0),
             (BuildingType.Temple, people > 45 && Has(BuildingType.Temple) == 0),
             (Best(BuildingType.BrickHouse, hasBeams ? BuildingType.TimberHouse : BuildingType.Hut), beds < Math.Min(MostPeople, people + 5)),
+
+            // Nobody waits for a bed because of iron.
+            (BuildingType.Mine, Has(BuildingType.Mine) == 0),
+            (BuildingType.CharcoalMound, Has(BuildingType.Mine) > 0 && Has(BuildingType.CharcoalMound) == 0),
+            (BuildingType.Smelter, Has(BuildingType.Mine) > 0 && Has(BuildingType.Smelter) == 0),
+            (BuildingType.Smithy, Has(BuildingType.Smelter) > 0 && Has(BuildingType.Smithy) == 0),
             (BuildingType.TimberTemple, people > 40 && Has(BuildingType.TimberTemple) + Has(BuildingType.Temple) == 0),
             (BuildingType.Stable, people > 40 && Has(BuildingType.Stable) == 0),
         ];
         Amounts Cost(BuildingType type) => Culture.PeopleOf(world).Of(type).Cost;
-        var next = wishes.FirstOrDefault(item => item.IsMissing && !_impossible.Contains(item.Type) && HasAllBut(world, Cost(item.Type)) && Knows(world, item.Type));
+        var next = wishes.FirstOrDefault(item => item.IsMissing && !(waiting.Length > 0 && IsForIron(item.Type)) && !_impossible.Contains(item.Type) && HasAllBut(world, Cost(item.Type)) && Knows(world, item.Type));
         return next.IsMissing && Pantry.Wood(world) >= Cost(next.Type)[Sim.Goods.Good.Wood] + Reserve ? next.Type : null;
     }
 
@@ -227,7 +237,7 @@ internal sealed class Player(bool isGood)
         var middle = Cell.Of(Placement.TheLand(world).Start);
         var place = type switch
         {
-            BuildingType.Quarry or BuildingType.BlockQuarry or BuildingType.ClayPit => Dig(world, middle, type),
+            BuildingType.Quarry or BuildingType.BlockQuarry or BuildingType.ClayPit or BuildingType.Mine => Dig(world, middle, type),
             BuildingType.WoodCamp or BuildingType.ChoppingPlace => Forest(world, middle) is { } forest ? GrownCity.Find(world, forest, type) : null,
             _ => GrownCity.Find(world, middle, type),
         };

@@ -31,6 +31,20 @@ public sealed class DigWordTests
         return (town, west);
     }
 
+    // Ore lies far from the start, and the workers walk home for each meal.
+    [Fact]
+    public void A_plan_far_from_the_food_says_how_far_it_is()
+    {
+        var town = new SmallTown(130, (c, _) => c < 16 ? Ground.Ore : Ground.Grass, zones: (c, _) => c < 16 ? (1, 100) : (0, 0));
+        town.Deposit(1, 1_000, Good.Ore);
+        var mine = new Building(BuildingType.Mine, 6, 28, 0);
+        Assert.DoesNotContain("food", DigWords.Ground(town.World, English, mine)!.Value.Text, StringComparison.Ordinal);
+        town.Building(BuildingType.Store, 106, 28);
+        Assert.Matches(@"^Rich ground: [0-9]+% of the usual speed\. The nearest store with food is (190|200) m away$", DigWords.Ground(town.World, English, mine)!.Value.Text);
+        town.Building(BuildingType.Shelter, 24, 28);
+        Assert.DoesNotContain("food", DigWords.Ground(town.World, English, mine)!.Value.Text, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void A_plan_says_how_rich_the_ground_is_and_what_is_left()
     {
