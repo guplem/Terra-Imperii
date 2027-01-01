@@ -172,7 +172,7 @@ public sealed class StackTests
     {
         Good.Wood => new(GoodMeshes.LogLength, Radius * 2, Radius * 2),
         Good.Straw => new(1.1f, 0.31f, 0.33f),
-        Good.Bread or Good.Stone or Good.Clay or Good.Berries or Good.Greens or Good.Meat => new(0.67f, 0.43f, 0.67f),
+        Good.Bread or Good.Stone or Good.Ore or Good.Charcoal or Good.Clay or Good.Berries or Good.Greens or Good.Meat => new(0.67f, 0.43f, 0.67f),
         Good.WoodSpear or Good.StoneSpear or Good.HardenedSpear => new(1.86f, 0.05f, 0.07f),
         _ when GoodKinds.IsTool(good) => new(0.96f, 0.05f, 0.33f),
         Good.Spear => new(1.92f, 0.05f, 0.05f),
@@ -182,6 +182,7 @@ public sealed class StackTests
         Good.Water => new(0.4f, 0.6f, 0.4f),
         Good.Pot => new(0.36f, 0.4f, 0.36f),
         Good.Bricks => new(0.45f, 0.25f, 0.31f),
+        Good.Metal => new(0.46f, 0.085f, 0.14f),
         Good.Block => new(0.5f, 0.29f, 0.33f),
         _ => new(0.48f, 0.5f, 0.4f),
     };

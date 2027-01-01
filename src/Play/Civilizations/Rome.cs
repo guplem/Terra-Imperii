@@ -47,11 +47,10 @@ internal static class Rome
             [BuildingType.Warehouse] = "warehouse",
             [BuildingType.EstateFarm] = "estate-farm",
 
-            // STAND-INS until the models of #356 are ready: docs/plans/iron.md lists them.
-            [BuildingType.Mine] = "quarry",
-            [BuildingType.CharcoalMound] = "humble/oven",
-            [BuildingType.Smelter] = "kiln",
-            [BuildingType.Smithy] = "bakery",
+            [BuildingType.Mine] = "mine",
+            [BuildingType.CharcoalMound] = "charcoal-mound",
+            [BuildingType.Smelter] = "smelter",
+            [BuildingType.Smithy] = "smithy",
 
             // Posts of timber, walls of mud and roofs of straw. The models of brick and stone wait for later stages.
             [BuildingType.TimberHouse] = "timber/house",

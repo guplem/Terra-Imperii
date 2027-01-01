@@ -30,6 +30,14 @@ def build(m):
     m.marker("Door", 0, Y0 - 3.0, 0)
     m.work((0, Y0 - 1.0, FLOOR), (0, 0.9, FLOOR, 180))
     m.marker("Store", 0, 4.6, FLOOR)
+    # The goods of iron.
+    m.marker("StockOre_1x1x2_each70", -5.86, -4.24, 0.00, 90)
+    m.marker("StockCharcoal_1x1x1_each140", -4.04, -2.59, 0.00, 90)
+    m.marker("StockMetal_1x1x3_each47", -5.19, -2.59, 0.00, 90)
+    m.marker("StockMetalAxe_1x1x6_each3", 3.88, -4.40, 0.90)
+    m.marker("StockMetalPick_1x1x6_each3", 3.88, -3.41, 0.02, 90)
+    m.marker("StockMetalSpade_1x1x6_each3", 3.06, -1.76, 0.90, 90)
+    m.marker("StockMetalFieldTools_1x1x6_each3", 3.88, -1.27, 0.90)
     for n, x in enumerate((-2.05, 2.05), 1):
         m.marker(f"Banner{n}", x, Y0 - 0.12, 3.75)
     _places(m)

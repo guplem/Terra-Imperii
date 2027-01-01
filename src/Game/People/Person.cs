@@ -314,7 +314,7 @@ internal sealed partial class Person
         {
             return (walks ? "Carry" : "Hold") + (OnShoulder ? "Shoulder" : "Arms");
         }
-        var longTool = _to.Tool is Tool.Axe or Tool.Pick or Tool.Hoe or Tool.WoodHoe or Tool.Spade or Tool.Spear or Tool.WoodSpear or Tool.StoneSpear;
+        var longTool = _to.Tool is Tool.Axe or Tool.Pick or Tool.Hoe or Tool.WoodHoe or Tool.Spade or Tool.Spear or Tool.WoodSpear or Tool.StoneSpear or Tool.IronAxe or Tool.IronPick or Tool.IronHoe or Tool.IronSpade;
         if (walks)
         {
             return _to.Move == Move.Run ? "Run" : longTool ? "WalkTool" : "Walk";

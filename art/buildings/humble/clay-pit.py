@@ -28,6 +28,8 @@ def build(m):
     m.marker("StockWoodSpade_1x1x2", 3.75, -1.3, 0.3)
     m.marker("SiteWood_2x1x2", -2.4, -4.9, 0)
     m.marker("SiteStraw_2x1x2", 1.9, -4.8, 0)
+    # The goods of iron.
+    m.marker("StockMetalSpade_1x1x1_each2", 3.40, -0.95, 0.30)
     _site(m.stages)
 
 

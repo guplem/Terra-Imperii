@@ -33,9 +33,10 @@ internal static class Doors
         [(BuildingType.EstateFarm, Civilization.Rome)] = 140,
 
         // They follow the stand-in models of #356: docs/plans/iron.md.
-        [(BuildingType.Mine, Civilization.Rome)] = 320,
-        [(BuildingType.Smelter, Civilization.Rome)] = -200,
-        [(BuildingType.Smithy, Civilization.Rome)] = -1_590,
+        [(BuildingType.Mine, Civilization.Rome)] = 200,
+        [(BuildingType.Smelter, Civilization.Rome)] = -300,
+        [(BuildingType.CharcoalMound, Civilization.Rome)] = -400,
+        [(BuildingType.Smithy, Civilization.Rome)] = 100,
 
         [(BuildingType.Hut, Civilization.Egypt)] = 290,
         [(BuildingType.WoodCamp, Civilization.Egypt)] = 450,

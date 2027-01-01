@@ -24,6 +24,8 @@ def build(m):
     m.marker("StockBlock_3x2x2", 0.2, -3.25, 0.02)
     m.marker("StockStonePick_1x1x4", -2.4, -3.3, 0.02)
     m.marker("SiteStone_2x1x2", -3.2, -5.3, 0)
+    # The goods of iron.
+    m.marker("StockMetalPick_1x1x4", -2.44, -3.72, 0.02)
     _site(m.stages)
 
 

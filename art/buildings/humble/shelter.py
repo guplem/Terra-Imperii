@@ -50,6 +50,14 @@ def build(m):
     m.marker("StockStoneSpear_1x2x8", 1.8, 1.5, FLOOR)
     m.marker("SiteWood_3x1x3", 2.9, -4.95, 0)
     m.marker("SiteStraw_2x1x2", -0.9, -4.8, 0)
+    # The goods of iron.
+    m.marker("StockOre_2x1x2_each8", -2.75, -1.40, 0.02)
+    m.marker("StockCharcoal_2x1x2_each8", -2.75, -3.50, 0.02)
+    m.marker("StockMetal_1x1x3_each10", -1.85, -3.20, 0.02)
+    m.marker("StockMetalAxe_1x1x6_each3", 1.60, 0.25, 0.20, 90)
+    m.marker("StockMetalPick_1x1x1_each16", 2.50, 0.25, 0.02)
+    m.marker("StockMetalSpade_1x1x1_each16", 2.80, 0.70, 0.02)
+    m.marker("StockMetalFieldTools_1x1x1_each16", 3.70, 0.25, 0.02)
     for n, tool in enumerate(("StoneAxe", "StonePick", "WoodSpade", "WoodFieldTools", "StoneFieldTools")):
         m.marker(f"Stock{tool}_1x1x16", 2.0 + n * 0.43, 0.2, FLOOR, 90)
     _site(m.stages)

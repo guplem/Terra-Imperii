@@ -19,34 +19,50 @@ internal static class ToolMeshes
     private static readonly Color Cord = new("e2cd9a");
     private static readonly Color Flint = new("8f887c");
     private static readonly Color Edge = new("c9c3b4");
+    private static readonly Color Iron = new("3f4147");
+    private static readonly Color Honed = new("8b929b");
 
     /// <summary>A handle with a broad stone at one side.</summary>
-    public static void Axe(Sculpt sculpt)
+    public static void Axe(Sculpt sculpt) => Axe(sculpt, Flint, Edge);
+
+    public static void IronAxe(Sculpt sculpt) => Axe(sculpt, Iron, Honed);
+
+    private static void Axe(Sculpt sculpt, Color dark, Color light)
     {
         Stick(sculpt, new(-0.46f, 0.1f), new(0.44f, 0.1f));
-        Flat(sculpt, Flint, Edge, [new(0.25f, 0.14f), new(0.2f, -0.13f), new(0.32f, -0.17f), new(0.45f, -0.13f), new(0.4f, 0.14f)]);
+        Flat(sculpt, dark, light, [new(0.25f, 0.14f), new(0.2f, -0.13f), new(0.32f, -0.17f), new(0.45f, -0.13f), new(0.4f, 0.14f)]);
         Bind(sculpt, new(0.325f, 0.1f));
     }
 
     /// <summary>A handle with a long stone across it, and a point at each end.</summary>
-    public static void Pick(Sculpt sculpt)
+    public static void Pick(Sculpt sculpt) => Pick(sculpt, Edge, Flint);
+
+    public static void IronPick(Sculpt sculpt) => Pick(sculpt, Honed, Iron);
+
+    private static void Pick(Sculpt sculpt, Color dark, Color light)
     {
         Stick(sculpt, new(-0.46f, 0), new(0.46f, 0));
-        Flat(sculpt, Edge, Flint, [new(0.43f, 0), new(0.4f, 0.1f), new(0.27f, 0.18f), new(0.31f, 0.07f), new(0.3f, 0), new(0.31f, -0.07f), new(0.27f, -0.18f), new(0.4f, -0.1f)]);
+        Flat(sculpt, dark, light, [new(0.43f, 0), new(0.4f, 0.1f), new(0.27f, 0.18f), new(0.31f, 0.07f), new(0.3f, 0), new(0.31f, -0.07f), new(0.27f, -0.18f), new(0.4f, -0.1f)]);
         Bind(sculpt, new(0.38f, 0));
     }
 
     /// <summary>One board: a handle and a leaf.</summary>
-    public static void Spade(Sculpt sculpt)
+    public static void Spade(Sculpt sculpt) => Spade(sculpt, Pale, Pale.Lightened(0.15f));
+
+    public static void IronSpade(Sculpt sculpt) => Spade(sculpt, Iron, Honed);
+
+    private static void Spade(Sculpt sculpt, Color dark, Color light)
     {
         Stick(sculpt, new(-0.48f, 0), new(0.16f, 0));
         Stick(sculpt, new(-0.48f, -0.08f), new(-0.48f, 0.08f));
-        Flat(sculpt, Pale, Pale.Lightened(0.15f), [new(0.12f, 0.03f), new(0.12f, -0.03f), new(0.2f, -0.11f), new(0.38f, -0.11f), new(0.48f, -0.04f), new(0.48f, 0.04f), new(0.38f, 0.11f), new(0.2f, 0.11f)]);
+        Flat(sculpt, dark, light, [new(0.12f, 0.03f), new(0.12f, -0.03f), new(0.2f, -0.11f), new(0.38f, -0.11f), new(0.48f, -0.04f), new(0.48f, 0.04f), new(0.38f, 0.11f), new(0.2f, 0.11f)]);
     }
 
     public static void WoodField(Sculpt sculpt) => Field(sculpt, Pale, Pale.Lightened(0.15f), null);
 
     public static void StoneField(Sculpt sculpt) => Field(sculpt, Flint, Edge, Edge);
+
+    public static void IronField(Sculpt sculpt) => Field(sculpt, Iron, Honed, Honed);
 
     // A hoe, and the sickle beside it.
     private static void Field(Sculpt sculpt, Color dark, Color light, Color? teeth)
