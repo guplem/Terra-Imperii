@@ -1,5 +1,5 @@
-using Terra.Sim.Citizens;
 using Terra.Sim.Cities;
+using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Families;
 using Terra.Sim.Goods;
@@ -15,7 +15,7 @@ namespace Terra.Sim.Money;
 internal sealed partial class Terms
 {
     private readonly Dictionary<int, CoinWorth> _worth = [];
-    private readonly Dictionary<(int Home, Good Good), int> _least = [];
+    private readonly Dictionary<int, List<(Good Food, int Price)>> _foods = [];
 
     // A test of each price would cost time in a city where all stores have the same ones.
     private readonly bool _hasOwn = PriceRules.HasOwn(world);
@@ -39,16 +39,20 @@ internal sealed partial class Terms
         List<(Entity Shop, int Way, long Price)> all = [];
         foreach (var (id, way) in (ReadOnlySpan<(int, int)>)[(near.First, near.FirstWay), (near.Second, near.SecondWay), (near.Third, near.ThirdWay)])
         {
-            // What other people take away now is no reason to wait.
+            // What other people take away now is no reason to wait, and a closed way is none either.
             var shop = new Entity(id);
-            if (id != 0 && Near(home).Contains(shop) && Shops.ForSale(world, shop, good) > 0 && (available is null || available(shop, good) > 0))
+            if (id != 0 && Near(home).Contains(shop) && Shops.ForSale(world, shop, good) > 0 && (available is null || available(shop, good) > 0) && (canReach is null || canReach(home, shop)))
             {
                 all.Add((shop, way, At(shop, good).Coins));
             }
         }
-        if (all.Count == 0 || all.TrueForAll(item => item.Price == all[0].Price))
+        if (all.Count == 0)
         {
             return nearest;
+        }
+        if (all.TrueForAll(item => item.Price == all[0].Price))
+        {
+            return all[0].Shop;
         }
         if (!_worth.TryGetValue(home.Id, out var worth))
         {
@@ -72,24 +76,52 @@ internal sealed partial class Terms
     // The price of a place that is gone is the one of the first city, and nobody buys there.
     private int CityOf(Entity place) => Ownership.Of(world, place);
 
-    // The lowest price of a good near the home of this person, also when that store is empty now: so nobody is poor for a moment.
-    private int Least(Entity person, Good good)
+    // What one unit costs this home there.
+    private int PriceIn(Entity home, Good good, Entity? from) => from is { } place ? At(place, good).Coins : PriceFor(home, good).Coins;
+
+    /// <summary>
+    /// The family can pay something there, or it gets it for nothing. A farther place can be dearer than each one near the home. A walk to it
+    /// with too few coins would bring nothing.
+    /// </summary>
+    /// <param name="home">The home.</param>
+    /// <param name="from">The place.</param>
+    /// <param name="good">What the family wants there.</param>
+    /// <param name="isNice">It comes from the savings.</param>
+    public bool CanPay(Entity home, Entity from, Good good, bool isNice) => !_hasOwn || good == Good.Wood || IsGiven(home, good)
+        || (isNice ? Enjoys(home, good, 0, from) : Affords(home, good, 0, from)) > 0;
+
+    // The foods that this family can buy near its home now, each one at its lowest price there. When no store near has food, all foods
+    // count, so nobody is poor for a moment. With the usual prices, the cheapest food of the city decides, as before the player chose any.
+    private List<(Good Food, int Price)> Foods(Entity person)
     {
-        var usual = PriceRules.Base(world, Ownership.Of(world, person), good).Coins;
-        if (!_hasOwn || HomeOf(person) is not { } home)
+        var (home, city) = (HomeOf(person)?.Id ?? 0, Ownership.Of(world, person));
+        var key = home == 0 ? -1 - city : home;
+        if (_foods.TryGetValue(key, out var known))
         {
-            return usual;
+            return known;
         }
-        if (!_least.TryGetValue((home.Id, good), out var least))
+        List<(Good Food, int Price)> near = [], all = [];
+        var isChosen = home != 0 && (_hasOwn || CoinRules.BudgetOf(world, city).Prices != Prices.None);
+        foreach (var food in GoodKinds.Foods)
         {
-            least = int.MaxValue;
-            foreach (var shop in Near(home))
+            if (PriceRules.Usual(food) == 0)
             {
-                least = Math.Min(least, At(shop, good).Coins);
+                continue;
             }
-            _least[(home.Id, good)] = least = least == int.MaxValue ? usual : least;
+            var (least, held) = (int.MaxValue, int.MaxValue);
+            foreach (var shop in isChosen ? Near(new(home)) : [])
+            {
+                var price = At(shop, food).Coins;
+                least = Math.Min(least, price);
+                held = Shops.ForSale(world, shop, food) > 0 ? Math.Min(held, price) : held;
+            }
+            all.Add((food, least < int.MaxValue ? least : PriceRules.Base(world, city, food).Coins));
+            if (held < int.MaxValue)
+            {
+                near.Add((food, held));
+            }
         }
-        return least;
+        return _foods[key] = near.Count > 0 ? near : all;
     }
 
     private int Cheapest(int city, Good good)
@@ -105,21 +137,16 @@ internal sealed partial class Terms
     // What is free has no end, also for an empty purse.
     private static int Units(long coins, int price) => price <= 0 ? int.MaxValue : (int)Math.Min(int.MaxValue, Math.Max(0, coins) / price);
 
-    private int Units(long coins, Entity home, Good good) => Units(coins, PriceFor(home, good).Coins);
-
     /// <summary>The coins, in hundredths, that the family of this person keeps for its food: the cheapest one that it can buy.</summary>
     /// <param name="person">Somebody of the family.</param>
     /// <param name="people">The number of people in it.</param>
     public long Kept(Entity person, int people)
     {
-        var least = long.MaxValue;
-        foreach (var food in GoodKinds.Foods)
-        {
-            if (GoodKinds.Of(food) is { HomePrice: > 0, IsComfort: false })
-            {
-                least = Math.Min(least, (long)Least(person, food) * Needs.FoodPerDay * Comforts.DaysLeft * people / Needs.FoodIn(food));
-            }
-        }
-        return least;
+        var foods = Foods(person);
+
+        // Meat is a comfort, so the family keeps coins for it only when there is nothing else.
+        var isNice = foods.TrueForAll(item => GoodKinds.Of(item.Food).IsComfort);
+        return foods.Where(item => isNice || !GoodKinds.Of(item.Food).IsComfort)
+            .Min(item => (long)item.Price * Needs.FoodPerDay * Comforts.DaysLeft * people / Needs.FoodIn(item.Food));
     }
 }

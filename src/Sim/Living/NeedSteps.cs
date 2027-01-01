@@ -53,7 +53,7 @@ internal static class NeedSteps
         var from = new Entity(errand.From);
         var isHome = world.TryGet<Resident>(person, out var resident) && resident.Home == errand.From;
         return (isHome ? GoIn(world, ways, person, from) : ErrandSteps.GoTo(world, ways, person, from))
-            ?? Act.Take(from, errand.Good, errand.Amount);
+            ?? Act.Take(from, errand.Good, Money.Sales.AtShelf(world, person, from, errand.Good, errand.Amount));
     }
 
     private static Act? Dress(World world, Ways ways, Entity person, Errand errand)
@@ -63,7 +63,8 @@ internal static class NeedSteps
             return Garment.IsWarm(world, person) ? null : new Act(Deed.Dress);
         }
         var from = new Entity(errand.From);
-        return errand.From == 0 ? null : ErrandSteps.GoTo(world, ways, person, from) ?? Act.Take(from, errand.Good, 1);
+        return errand.From == 0 ? null : ErrandSteps.GoTo(world, ways, person, from)
+            ?? (Money.Sales.AtShelf(world, person, from, errand.Good, 1) > 0 ? Act.Take(from, errand.Good, 1) : null);
     }
 
     private static Act? Drink(World world, Ways ways, Springs springs, Entity person, Errand errand)

@@ -151,6 +151,30 @@ public sealed record PurseDay(long Earned, long Spent, long Given)
         return all;
     }
 
+    /// <summary>
+    /// The same day without the comforts that these coins cannot pay. At the usual price and below it, the day stays as it was.
+    /// </summary>
+    internal PurseDay WithinMeans(Budget budget, long coins)
+    {
+        var dear = PriceRules.Sold.Where(good => AtBase[good] > 0 && PriceRules.GroupOf(good) == PriceGroup.Comfort && budget.Coins(good) > PriceRules.Usual(good)).ToArray();
+        if (dear.Length == 0)
+        {
+            return this;
+        }
+        var (next, left) = (this, coins - Cost(budget) + dear.Sum(good => (long)AtBase[good] * budget.Coins(good) / PriceRules.Usual(good)));
+        foreach (var good in dear)
+        {
+            // Two families of one home pay a pot together, so a part can be less than one unit.
+            var units = Math.Max(1, AtBase[good] / (PriceRules.Usual(good) * CoinRules.Hundred));
+            var each = Math.Max(1, (long)AtBase[good] * budget.Coins(good) / PriceRules.Usual(good) / units);
+            var paid = Math.Clamp(left / each, 0, units);
+            var gone = (int)(AtBase[good] * (units - paid) / units);
+            left -= paid * each;
+            next = next with { Comfort = next.Comfort - gone, AtBase = next.AtBase.With(good, -gone) };
+        }
+        return next;
+    }
+
     public long Saved => Earned - Spent - Tax;
 
     /// <summary>The price of all that the family took from the stores that sell.</summary>

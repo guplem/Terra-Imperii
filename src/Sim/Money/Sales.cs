@@ -18,21 +18,53 @@ internal static class Sales
     /// </summary>
     public static void Take(World world, Entity person, Entity from, Good good, int units)
     {
+        if (Buyers(world, person, from, good) is { } buyers)
+        {
+            var paid = Charge(world, buyers, from, PriceRules.At(world, from, good, Ownership.Of(world, person)), good, units);
+            world.Set(person, new Pay(world.Now, -paid));
+        }
+    }
+
+    /// <summary>
+    /// The units that somebody at the shelf takes: as many as the purse can pay now, because a price can rise during the walk. Who cannot pay one
+    /// gets what the city gives: the food of a day, or the wood of the winter. Nobody gets a comfort for nothing.
+    /// </summary>
+    public static int AtShelf(World world, Entity person, Entity from, Good good, int units)
+    {
+        if (units <= 0 || Buyers(world, person, from, good) is not { Count: > 0 } buyers
+            || PriceRules.At(world, from, good, Ownership.Of(world, person)).Coins is not (> 0 and var price))
+        {
+            return units;
+        }
+        var (most, isPoor, terms) = (long.MaxValue, false, new Terms(world));
+        foreach (var family in buyers.GroupBy(one => Families.FamilyUnits.HeadOf(world, one)))
+        {
+            most = Math.Min(most, (Purses.Of(world, family.Key)?.Coins ?? 0) * buyers.Count / family.Count() / price);
+            isPoor |= terms.IsPoor(family.Key);
+        }
+        var kind = GoodKinds.Of(good);
+        var given = world.Get<Errand>(person).Kind == ErrandKind.Eat ? world.Get<Living.Needs>(person).Appetite(good)
+            : kind.Meal is not null ? ((buyers.Count * Living.Needs.FoodPerDay) + Living.Needs.FoodIn(good) - 1) / Living.Needs.FoodIn(good)
+            : good != Good.Wood ? 0 : Clock.IsWinter(world.Now) ? Pantry.WinterNeed(world.Now) : units;
+        var isGiven = kind.Meal is not null ? isPoor || most == 0 : most < (good == Good.Wood ? Terms.FewLogs : 1);
+        return (int)Math.Min(units, isGiven ? given : most);
+    }
+
+    // Who pays for what this person takes there, or null when it is no sale.
+    private static List<Entity>? Buyers(World world, Entity person, Entity from, Good good)
+    {
         if (GoodKinds.Of(good).HomePrice == 0 || !CoinRules.Sells(world, Ownership.Of(world, person))
             || !world.TryGet<Errand>(person, out var errand) || !world.Has<Building>(from))
         {
-            return;
+            return null;
         }
         var home = world.TryGet<Resident>(person, out var resident) ? resident.Home : 0;
         // Who can buy near home also pays for a meal elsewhere, and for what the player keeps with a least.
         var hasNear = home != 0 && Shops.HasNear(world, new(home));
         var eats = errand.Kind == ErrandKind.Eat && from.Id != home && (hasNear || Shops.IsOpen(world, from));
         var dresses = errand.Kind == ErrandKind.Dress && (hasNear || Shops.Sells(world, from));
-        if (eats || dresses || (errand.Kind is ErrandKind.Fetch or ErrandKind.Haul && hasNear && errand.To == home && !Belongings.AreIn(world, person, from.Id)))
-        {
-            var paid = Charge(world, eats || dresses ? [person] : People(world, home), from, PriceRules.At(world, from, good, Ownership.Of(world, person)), good, units);
-            world.Set(person, new Pay(world.Now, -paid));
-        }
+        return eats || dresses ? [person]
+            : errand.Kind is ErrandKind.Fetch or ErrandKind.Haul && hasNear && errand.To == home && !Belongings.AreIn(world, person, from.Id) ? People(world, home) : null;
     }
 
     /// <summary>The goods in the hands of this person belong to the family: the last coins of the person went to a store.</summary>

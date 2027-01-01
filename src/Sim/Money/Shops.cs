@@ -96,6 +96,29 @@ public static class Shops
         return Refusal.None;
     }
 
+    /// <summary>What the player chose for the sale in this place: that it sells, and its own prices.</summary>
+    internal static (bool Sells, Prices? Prices) Sale(World world, Entity place) => (world.Has<Selling>(place), world.TryGet<Prices>(place, out var own) ? own : null);
+
+    /// <summary>The choices go on with the building that replaces the place, when it can sell too.</summary>
+    internal static void Hand(World world, (bool Sells, Prices? Prices) sale, Entity site)
+    {
+        var kind = world.Get<Building>(site).Kind;
+        var isStore = kind.ShelfLimit > 0 && HasGoodsForHomes(kind);
+        if (sale.Sells && isStore)
+        {
+            world.Set(site, new Selling());
+        }
+        if (sale.Prices is { } own && (isStore || kind.Counter > 0))
+        {
+            world.Set(site, own);
+        }
+    }
+
+    /// <summary>The good costs less there than in the nearest place of this home that has it. So the price is why the family walks farther.</summary>
+    public static bool IsCheaperThanNear(World world, Entity home, Entity from, Good good) =>
+        For(world, home, good) is { } nearest && nearest != from && Ownership.Of(world, home) is var city
+        && PriceRules.At(world, from, good, city).Coins < PriceRules.At(world, nearest, good, city).Coins;
+
     /// <summary>All places of the city that sell, with or without a seller.</summary>
     public static IReadOnlyList<Entity> All(World world, int city)
     {

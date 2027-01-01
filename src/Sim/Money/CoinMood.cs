@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
+using Terra.Sim.Goods;
 using Terra.Sim.Moods;
 
 namespace Terra.Sim.Money;
@@ -81,11 +82,18 @@ public static class CoinMood
     {
         var (food, fuel, comfort) = (days.Sum(day => day.Food), days.Sum(day => day.Fuel), days.Sum(day => day.Comfort));
         return food + fuel + comfort == 0 ? null
-            : (int)-((Dearer(PriceGroup.Food, food) * 4) + (Dearer(PriceGroup.Fuel, fuel) * 2) + Dearer(PriceGroup.Comfort, comfort)) / FeltPrice;
+            : (int)-((Dearer(PriceGroup.Food, food) * Weight(PriceGroup.Food)) + (Dearer(PriceGroup.Fuel, fuel) * Weight(PriceGroup.Fuel))
+                + (Dearer(PriceGroup.Comfort, comfort) * Weight(PriceGroup.Comfort))) / FeltPrice;
 
         // In percent. Twice the usual price has the whole effect.
         long Dearer(PriceGroup group, long usual) => usual == 0 ? 0 : Math.Clamp((days.Sum(day => day.Cost(budget, group)) * 100 / usual) - 100, -100, 100);
     }
+
+    /// <summary>A family that takes only this good feels this price. A small difference alone changes no mood.</summary>
+    public static bool IsFelt(Good good, int coins) =>
+        Math.Clamp((coins * 100 / PriceRules.Usual(good)) - 100, -100, 100) * Weight(PriceRules.GroupOf(good)) / FeltPrice != 0;
+
+    private static int Weight(PriceGroup group) => group switch { PriceGroup.Food => 4, PriceGroup.Fuel => 2, _ => 1 };
 
     /// <summary>
     /// A pay against the usual one, in percent. A very full chest makes good a low number, so nobody complains about a pay that is not
