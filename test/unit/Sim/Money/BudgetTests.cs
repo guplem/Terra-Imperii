@@ -15,13 +15,13 @@ namespace Terra.Sim.Tests.Money;
 public sealed class BudgetTests
 {
     // A town that pays and sells, with these choices from the first sale on.
-    private static CoinTown Town(params (CoinLever Lever, int Step)[] choices)
+    private static CoinTown Town(params Order[] choices)
     {
         var town = new CoinTown(hasWork: true);
         town.UntilSale();
-        foreach (var (lever, step) in choices)
+        foreach (var choice in choices)
         {
-            town.Town.Order(new ChooseCoins(lever, step));
+            town.Town.Order(choice);
         }
         town.Town.Run(1);
         return town;
@@ -34,48 +34,23 @@ public sealed class BudgetTests
     private static double MoodFromCoins(CoinTown town) => town.World.All<Mood>()
         .Average(item => item.Component.Reasons.Items.Where(reason => CoinMood.Causes.Contains(reason.Cause)).Sum(reason => reason.Value));
 
-    [Theory]
-    [InlineData(CoinLever.Food, Good.Bread, 3, 4, 5)]
-    [InlineData(CoinLever.Fuel, Good.Wood, 6, 8, 10)]
-    [InlineData(CoinLever.Comfort, Good.Pot, 12, 16, 20)]
-    public void A_step_of_a_price_is_a_whole_coin(CoinLever lever, Good good, int cheap, int normal, int dear)
-    {
-        var coins = new[] { cheap, normal, dear };
-        for (var step = 0; step < coins.Length; step++)
-        {
-            Assert.Equal(coins[step] * CoinRules.Hundred, CoinRules.Price(good, Budget.Normal.With(lever, step)));
-        }
-    }
-
-    [Fact]
-    public void Each_price_of_a_home_stays_a_whole_coin()
-    {
-        foreach (var good in GoodKinds.All)
-        {
-            foreach (var step in (int[])[0, 1, 2])
-            {
-                Assert.Equal(0, CoinRules.Price(good, new Budget(step, step, step)) % CoinRules.Hundred);
-            }
-        }
-    }
-
     [Fact]
     public void The_player_chooses_only_in_a_city_that_pays()
     {
         var town = new CoinTown(hasMarket: false);
-        town.Town.Order(new ChooseCoins(CoinLever.Tax, 3));
+        town.Town.Order(new ChooseTax(3));
         town.Town.Run(1);
         Assert.Equal(Budget.Normal, town.Chest.Budget);
         Assert.Contains(town.World.All<RefusedOrder>(), item => item.Component.Reason == Refusal.WrongPlace);
 
-        town = Town((CoinLever.Tax, 3), (CoinLever.Fuel, 0));
-        Assert.Equal(new Budget(Fuel: 0, Tax: 3), town.Chest.Budget);
+        town = Town(new ChooseTax(3), new ChoosePrice(Good.Wood, 6));
+        Assert.Equal(new Budget(3).With(Good.Wood, 6), town.Chest.Budget);
     }
 
     [Fact, Trait("Time", "Long")]
     public void A_high_tax_fills_the_chest_and_lowers_the_mood()
     {
-        var (free, taxed) = (Town(), Town((CoinLever.Tax, 3)));
+        var (free, taxed) = (Town(), Town(new ChooseTax(3)));
         free.Days(6);
         taxed.Days(6);
 
@@ -115,7 +90,7 @@ public sealed class BudgetTests
     [Fact]
     public void Dear_goods_and_low_pay_lower_the_mood_and_bring_fewer_families()
     {
-        var (normal, hard) = (Town(), Town((CoinLever.Food, 2), (CoinLever.Fuel, 2)));
+        var (normal, hard) = (Town(), Town(new ChoosePrice(Good.Bread, 5), new ChoosePrice(Good.Wood, 10)));
         PayAll(hard, 70);
         normal.Days(3);
         hard.Days(3);
@@ -131,11 +106,12 @@ public sealed class BudgetTests
     {
         foreach (var budget in All())
         {
+            foreach (var goods in (int?[])[null, -28, -7, 0, 14])
             foreach (var isShort in (bool[])[false, true])
             {
                 foreach (var pay in (int[])[0, 90, 100, 500])
                 {
-                    var sum = CoinMood.Of(budget, isShort, new(true, true, true, true, pay)).Sum(reason => reason.Value);
+                    var sum = CoinMood.Of(budget, isShort, new(goods, true, true, true, pay)).Sum(reason => reason.Value);
                     Assert.InRange(sum, Mood.VeryLow + 1, CoinMood.Most);
                 }
             }
@@ -179,7 +155,7 @@ public sealed class BudgetTests
         var (same, taxed) = (year.With(Budget.Normal)!, year.With(Budget.Normal with { Tax = 3 })!);
         Assert.True(taxed.Chest > same.Chest);
         Assert.True(taxed.Mood < same.Mood);
-        town.Town.Order(new ChooseCoins(CoinLever.Tax, 3));
+        town.Town.Order(new ChooseTax(3));
         town.Days(4);
 
         // The people do not live the same year twice, but the direction and the size are right.
@@ -247,7 +223,7 @@ public sealed class BudgetTests
     [Fact]
     public void The_chest_tells_of_its_riches_only_after_four_days()
     {
-        var town = Town((CoinLever.Tax, 2));
+        var town = Town(new ChooseTax(2));
         PayAll(town, 80);
 
         // The first summer has long days of work and sells no wood, so a chest of the usual size is not rich for four days.
@@ -276,9 +252,8 @@ public sealed class BudgetTests
     }
 
     private static IEnumerable<Budget> All() =>
-        from food in Enumerable.Range(0, 3)
-        from fuel in Enumerable.Range(0, 3)
-        from comfort in Enumerable.Range(0, 3)
+        from bread in (int[])[0, 3, 4, 20]
+        from wood in (int[])[0, 8, 40]
         from tax in Enumerable.Range(0, 4)
-        select new Budget(food, fuel, comfort, tax);
+        select new Budget(tax).With(Good.Bread, bread).With(Good.Wood, wood);
 }

@@ -38,13 +38,18 @@ public sealed class TreasurerTests
     }
 
     [Fact]
-    public void A_greedy_city_sells_dear_and_takes_a_tax_and_a_usual_one_changes_nothing()
+    public void A_greedy_city_takes_a_tax_and_keeps_the_usual_prices_and_a_usual_one_changes_nothing()
     {
         var town = Town();
         Assert.Empty(Look(town.Town, Character.Usual));
-        Assert.Equal([new ChooseCoins(CoinLever.Food, 2), new ChooseCoins(CoinLever.Comfort, 2), new ChooseCoins(CoinLever.Tax, 2)], Look(town.Town, Greedy));
+        Assert.Equal([new ChooseTax(2)], Look(town.Town, Greedy));
         town.Town.Run(1);
         Assert.Empty(Look(town.Town, Greedy));
+
+        // An old save can have dear goods.
+        town.Town.Order(new ChoosePrice(Good.Bread, 5));
+        town.Town.Run(1);
+        Assert.Equal([new ChoosePrice(Good.Bread, 4)], Look(town.Town, Greedy));
     }
 
     [Fact]
@@ -67,7 +72,7 @@ public sealed class TreasurerTests
         town.Town.Run(1);
         CoinRules.Change(town.World, Ownership.FirstCity, chest => chest with { Coins = 0 });
         var orders = Look(town.Town, Proud);
-        Assert.Contains(orders, order => order is ChooseCoins { Lever: CoinLever.Tax, Step: > 0 });
+        Assert.Contains(orders, order => order is ChooseTax { Step: > 0 });
         Assert.Contains(orders, order => order is ChoosePay { Work: PaidWork.Site, Rate.Coins: 25 });
     }
 
