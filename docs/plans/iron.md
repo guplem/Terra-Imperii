@@ -6,11 +6,11 @@ Issue #356. Part 1 made the rules, the data, the words, the tests and the number
 
 Each one needs a script in `art/buildings`, and then `bun run solids` and the row of its door in `src/Sim/Buildings/Doors.cs`. One cell is 2 m. A size may change: change the row too. The cost is what lies at the site.
 
-| Building        | Cells (wide, deep) | Work places | Goods with a marker                                                                | Cost at the site    | Look                                                                               | Row                 |
-| --------------- | ------------------ | ----------- | ---------------------------------------------------------------------------------- | ------------------- | ---------------------------------------------------------------------------------- | ------------------- |
-| `Mine`          | 6, 5               | 2           | `StockOre` (12), picks of stone and metal (2 of each)                              | 12 logs, 4 stones   | A hole in a red slope with props of wood. It has a cut of 4 m (`Rock`).            | `DigKinds.Mine`     |
-| `CharcoalMound` | 4, 4               | 1           | `StockWood` (8), `StockCharcoal` (12)                                              | 4 logs, 4 straw     | A dome of earth over logs. Marker `Smoke`, and no flame.                           | `SmithKinds`        |
-| `Smelter`       | 5, 5               | 1           | `StockOre` (8), `StockCharcoal` (8), `StockMetal` (6)                              | 6 logs, 8 stones, 12 clay | A tall oven of clay with bellows. `Flame` and `Smoke`, so it shines by night. | `SmithKinds`        |
+| Building        | Cells (wide, deep) | Work places | Goods with a marker                                                                   | Cost at the site           | Look                                                                          | Row                 |
+| --------------- | ------------------ | ----------- | ------------------------------------------------------------------------------------- | -------------------------- | ----------------------------------------------------------------------------- | ------------------- |
+| `Mine`          | 6, 5               | 2           | `StockOre` (12), picks of stone and metal (2 of each)                                 | 12 logs, 4 stones          | A hole in a red slope with props of wood. It has a cut of 4 m (`Rock`).       | `DigKinds.Mine`     |
+| `CharcoalMound` | 4, 4               | 1           | `StockWood` (8), `StockCharcoal` (12)                                                 | 4 logs, 4 straw            | A dome of earth over logs. Marker `Smoke`, and no flame.                      | `SmithKinds`        |
+| `Smelter`       | 5, 5               | 1           | `StockOre` (8), `StockCharcoal` (8), `StockMetal` (6)                                 | 6 logs, 8 stones, 12 clay  | A tall oven of clay with bellows. `Flame` and `Smoke`, so it shines by night. | `SmithKinds`        |
 | `Smithy`        | 6, 4               | 1           | `StockMetal`, `StockWood` and `StockStone` (4 of each), and 4 of each of the 11 tools | 10 logs, 10 stones, 6 clay | A roof with an anvil and a forge. `Flame` and `Smoke`.                        | `SmithKinds.Smithy` |
 
 These buildings of today also need markers, because they keep the new goods:
@@ -21,15 +21,15 @@ These buildings of today also need markers, because they keep the new goods:
 
 ## The goods
 
-| Good              | Load of a person | Look                                        |
-| ----------------- | ---------------- | ------------------------------------------- |
-| `Ore`             | 2, a basket      | Heavy rust red lumps.                       |
-| `Charcoal`        | 6, a basket      | Light black sticks.                         |
-| `Metal`           | 2, one hand      | A dark bar.                                 |
-| `MetalAxe`        | the tool hand    | The axe with a head of iron.                |
-| `MetalPick`       | the tool hand    | The pick with a head of iron.               |
-| `MetalSpade`      | the tool hand    | The spade with a blade of iron.             |
-| `MetalFieldTools` | the tool hand    | A hoe and a sickle with blades of iron.     |
+| Good              | Load of a person | Look                                    |
+| ----------------- | ---------------- | --------------------------------------- |
+| `Ore`             | 2, a basket      | Heavy rust red lumps.                   |
+| `Charcoal`        | 6, a basket      | Light black sticks.                     |
+| `Metal`           | 2, one hand      | A dark bar.                             |
+| `MetalAxe`        | the tool hand    | The axe with a head of iron.            |
+| `MetalPick`       | the tool hand    | The pick with a head of iron.           |
+| `MetalSpade`      | the tool hand    | The spade with a blade of iron.         |
+| `MetalFieldTools` | the tool hand    | A hoe and a sickle with blades of iron. |
 
 Each one needs its form in the world, its picture for the buttons and, for a tool, its form in the hand (`art/people/bodies/tools.py`, `Motions.ToolOf`).
 

@@ -96,7 +96,6 @@ public sealed class IronTests
     public void Smelting_opens_the_whole_chain_and_only_a_city_builds_it()
     {
         var world = Lands.World(1);
-        world.Tick();
         Assert.Equal(Chain, PieceKinds.Of(Piece.Smelting).Opens.Select(design => design.Type));
         Assert.All(Chain, type => Assert.Equal(CityStage.CityPeople, CityStage.Shared[StageRules.Of(world, type)].People));
         Assert.All(Chain, type => Assert.False(PeopleKinds.Of(Civilization.Egypt).Builds(type)));
