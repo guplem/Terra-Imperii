@@ -125,7 +125,6 @@ enum Terra.Sim.Buildings.BuildingType
   BlockQuarry
   BrickHouse
   Canal
-  CharcoalMound
   ChoppingPlace
   ClayPit
   DugWell
@@ -140,7 +139,6 @@ enum Terra.Sim.Buildings.BuildingType
   Kiln
   Market
   Mill
-  Mine
   Oven
   Potter
   Quarry
@@ -149,8 +147,6 @@ enum Terra.Sim.Buildings.BuildingType
   Sheepfold
   Shelter
   Shrine
-  Smelter
-  Smithy
   Square
   Stable
   StoneBridge
@@ -829,7 +825,6 @@ enum Terra.Sim.Goods.Good
   Block
   Bread
   Bricks
-  Charcoal
   Clay
   Clothes
   Flour
@@ -837,13 +832,7 @@ enum Terra.Sim.Goods.Good
   Greens
   HardenedSpear
   Meat
-  Metal
-  MetalAxe
-  MetalFieldTools
-  MetalPick
-  MetalSpade
   None
-  Ore
   Pot
   Shield
   Sling
@@ -1071,7 +1060,6 @@ enum Terra.Sim.Knowledge.Piece
   SeedRows 1
   Shaduf 21
   Sickle 2
-  Smelting 26
   ThreshingFloor 4
   WalledGarden 22
   WaterWheel 15
@@ -1629,7 +1617,6 @@ record Terra.Sim.Terrain.GameChoices
 enum Terra.Sim.Terrain.Ground
   Clay
   Grass
-  Ore
   River
   Sand
   Sea

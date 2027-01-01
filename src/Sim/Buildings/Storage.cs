@@ -119,6 +119,10 @@ public static class Storage
         {
             return Room(world, entity, good) > 0;
         }
+        if (HasNoUse(kind, good))
+        {
+            return false;
+        }
         if (kind.Drill is not null && GoodKinds.IsArm(good) && world.Get<Stock>(entity).Held[good] >= Racks.Stay(world, entity, good))
         {
             // The others lie in the armory. Else its people and those of this place would carry them back and forth.
@@ -136,6 +140,10 @@ public static class Storage
                 && (kind.Recipe?.Deed != Deed.Teach || Schools.MayTake(world, entity, good))
                 && !(good == Good.Wood && WorkFire.TakesLogs(kind) && WorkFire.HomesComeFirst(world, Ownership.Of(world, entity)));
     }
+
+    // A workplace with no shelf for the good. The plan asks this for each good of each building, so it comes before all that looks into the world.
+    private static bool HasNoUse(BuildingKind kind, Good good) => kind.ShelfLimit == 0 && kind.Drill is null && good != Good.Wood && kind.In[good] == 0 && kind.Fodder[good] == 0
+        && !GoodKinds.IsTool(good) && !IsOnTable(kind, good);
 
     /// <summary>
     /// Anybody can take the good away: a finished good of a workplace, or anything in a store or in an empty home.

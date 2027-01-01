@@ -354,6 +354,7 @@ A zone is a `Deposit` in `src/Sim/Deposits`: its good, what is left and its hear
 4. Its sign on the drawn map: `Material` and `MaterialOf` in `Play/Maps/Drawing/MaterialZone.cs`, and its form in `LandHand.cs`. Then `bun run maps --pictures`.
 5. The talks look at each row of `MaterialKinds`. A city always asks for stone, and for any other material only when it found no own place (`DigTalks.Needs`). A computer city opens a place for the good that its plans lack (`CityPlanner`). The old `MayorSystem` knows only stone, and its rows never change \*.
 6. The words of an empty place and its notice name the good that the building digs.
+7. A row with `IsFar` has no zone near the start, and its first zones lie farther on a larger land. A building that is useless without the material has it in `LandNeeds`: then no menu, no piece of knowledge and no computer city speaks of it on a land without it.
 
 A real place can name its famous zones in its recipe (`art/maps/AGENTS.md`).
 
@@ -421,6 +422,8 @@ What the parts do:
 **One role gathers or makes one good.** A clay pit is no `Role.Stone`, because the city counts its stone there. So it has `Role.Clay`. Only a farm can have another crop, and then it does not count for the food.
 
 **A second building for an old role** needs steps 1 to 4 and no change in `src/Sim` outside of the tables. `test/unit/Goods` adds a farm, a store and a home in this way, and a city lives with them. A road and a canal are different: their orders name no building, so the city makes the simplest one \*.
+
+**A building that makes something from logs,** such as the mound of charcoal, has them in its recipe. `WorkFire.TakesLogs` finds it, so the homes come first there too.
 
 **A building that burns wood** has `LogTicks` in its row: how long one log burns. `WorkFire` does all else: the logs that carriers bring, the fire that goes out, the state "No wood for the fire" and the homes that come first. The model needs the part `Flame` and the marker `Smoke`.
 
