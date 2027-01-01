@@ -103,10 +103,14 @@ internal static class Rome
         CarrierType.Donkey,
         CarrierType.OxCart)
     {
-        // Some loaves lie in the homes, because the shelter is small.
-        Start = new(Amounts.Of((Good.Wood, 16), (Good.Straw, 12), (Good.Stone, 6), (Good.Grain, 24), (Good.Bread, 30), (Good.StoneAxe, 1), (Good.WoodFieldTools, 2)))
+        // The least that lives for ever with no order and still grows. The bread lasts until the first
+        // harvest, so a new game begins with no warning.
+        Start = new(Amounts.Of((Good.Wood, 16), (Good.Straw, 12), (Good.Stone, 6), (Good.Bread, 48), (Good.StoneAxe, 1), (Good.WoodFieldTools, 2)))
         {
-            InEachHome = Amounts.Of((Good.Bread, 10)),
+            Adults = 4,
+            Children = 2,
+            Homes = 2,
+            Plots = 30,
         },
     };
 }
