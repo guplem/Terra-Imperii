@@ -84,7 +84,10 @@ internal sealed partial class SideNotes : Control
     private bool IsPauseText => _said.Text.Length > 0 && _said.Text == _shownPause;
 
     /// <summary>The end of the lesson at the top left, or of the top bar when there is none.</summary>
-    public float LessonEnd => _lesson.IsOpen ? _lesson.Position.Y + _lesson.Size.Y + 8 : Top;
+    public float LessonEnd => _lesson.IsOpen ? _lesson.Position.Y + _lesson.Size.Y + 8 : LeftTop;
+
+    // At the left, no second row of the bar is in the way.
+    private float LeftTop => Mathf.Max(LeastTop, TopBar.EndOver(Side + _lesson.Size.X) + 8);
 
     /// <param name="pageEnd">The right end of an open page, or 0.</param>
     /// <param name="played">The seconds since the last look while the time went on.</param>
@@ -95,7 +98,7 @@ internal sealed partial class SideNotes : Control
         ShowLesson(seconds);
         ShowNotices(pageEnd, played);
         _notices.IsOpen = _play.Mode != Mode.Leading;
-        _lesson.Position = new(Side, Top);
+        _lesson.Position = new(Side, LeftTop);
 
         // The pages of the neighbor and of the city take the left side.
         _lesson.IsOpen = !_play.IsPageOpen && _play.Tutor.Current is not null;

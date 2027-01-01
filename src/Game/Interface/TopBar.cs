@@ -8,6 +8,7 @@ using Terra.Play.History;
 using Terra.Play.Keys;
 using Terra.Play.Time;
 using Terra.Play.Orders;
+using Terra.Play.Panels;
 using Terra.Play.Words;
 using Terra.Sim.Citizens;
 using Terra.Sim.Civilizations;
@@ -17,11 +18,19 @@ using Terra.Sim.Homes;
 
 namespace Terra.Game.Interface;
 
-/// <summary>The bar at the top: the goods, the date with the speed, the people, and the health of the city.
-/// With large letters, the last plates go to a second row.</summary>
-internal sealed partial class TopBar : HFlowContainer
+/// <summary>The bar at the top, in three zones: the goods and the chest at the left edge, the date with the speed in the
+/// middle, and the people, the health of the city and the neighbors at the right edge. With large letters, the right zone
+/// goes to a second row.</summary>
+internal sealed partial class TopBar : Control
 {
     private const float Edge = 6;
+    private const float Gap = 8;
+    private const float NarrowGap = 3;
+
+    // Clearly more room than between two plates of one zone, so the eye sees where a zone ends.
+    private const float Between = 28;
+    private const float NarrowBetween = 14;
+    private const float RowGap = 6;
     private const float LeastShare = 0.9f;
     private const float WideSides = 13;
     private const float NarrowSides = 9;
@@ -52,20 +61,30 @@ internal sealed partial class TopBar : HFlowContainer
     private SlotButton? _achievements;
     private CityState _state = new(0, Level.Good, 0, Level.Good, 0, Level.Good, 0, 0, Level.Good);
     private bool _isNarrow;
+    private readonly MarblePlate[] _left;
+    private readonly MarblePlate _time;
+    private readonly MarblePlate[] _right;
+    private static float _firstEnd;
+    private static float _secondFrom = float.MaxValue;
 
     public TopBar(PlayState play, IconStudio studio, GroupList list)
     {
         _play = play;
         Style.Quiet(this);
-        AddThemeConstantOverride("h_separation", 8);
-        AddThemeConstantOverride("v_separation", 6);
-        Alignment = AlignmentMode.Center;
-        AddChild(_goods = new(play, studio, list));
-        AddChild(TimePlate());
-        AddChild(PeoplePlate());
-        AddChild(_chest = new(play));
-        AddChild(HealthPlate());
-        AddChild(_neighbors = new(play));
+        _left = [_goods = new(play, studio, list), _chest = new(play)];
+        _time = TimePlate();
+        _right = [PeoplePlate(), HealthPlate(), _neighbors = new(play)];
+        foreach (var plate in (MarblePlate[])[.. _left, _time, .. _right])
+        {
+            AddChild(plate);
+        }
+
+        // A number can become longer before the next look. A plate then grows away from the edge of its zone.
+        _time.GrowHorizontal = GrowDirection.Both;
+        foreach (var plate in _right)
+        {
+            plate.GrowHorizontal = GrowDirection.Begin;
+        }
         PlaceEnds();
     }
 
@@ -80,6 +99,10 @@ internal sealed partial class TopBar : HFlowContainer
 
     /// <summary>Where the free part of the screen begins, in the middle.</summary>
     public static float End { get; private set; }
+
+    /// <summary>The same for a thing at the left side. A second row stands only at the right, so the left side can begin higher.</summary>
+    /// <param name="right">The right end of the thing.</param>
+    public static float EndOver(float right) => right <= _secondFrom ? _firstEnd : End;
 
     /// <summary>The middle of the button of the achievements, from the left side.</summary>
     public static float Laurel { get; private set; }
@@ -126,42 +149,73 @@ internal sealed partial class TopBar : HFlowContainer
     }
 
     /// <summary>
-    /// Puts the bar in the middle. On a narrow screen, the name of the neighbor goes away and the plates come closer.
-    /// Then the long names of the players lose their end. If that is not enough, the bar gets a little smaller. Large
-    /// letters must stay large, so then there are two rows.
+    /// Puts each zone at its place. On a narrow screen, the time moves, then the name of the neighbor goes away and the
+    /// plates come closer. Then the long names of the players lose their end. If that is not enough, the bar gets a little
+    /// smaller. Large letters must stay large, so then the right zone takes a second row.
     /// </summary>
     public void FitIn(float width)
     {
         var room = width - (2 * Edge);
-        Narrow(false);
-        _players?.Lengthen();
-        if (OneRow() > room)
-        {
-            Narrow(true);
-        }
-        if (OneRow() > room)
-        {
-            _players?.Shorten(OneRow() - room);
-        }
+        Tighten(room, OneRow);
         var share = Mathf.Min(1, room / OneRow());
         if (share < LeastShare)
         {
-            Narrow(false);
-            _players?.Lengthen();
-            share = 1;
+            Tighten(room, FirstRow);
+            share = Mathf.Min(1, room / FirstRow());
+
+            // With no room for the time beside the goods, it goes down too.
+            share = share < LeastShare ? Mathf.Min(1, room / BarZones.FirstRow(Widths(_left), 0, SpaceInZone, 0)) : share;
         }
+        Place(room / share);
         Scale = Vector2.One * share;
-        (Position, Size) = (new(Edge, 8), new(room / share, 0));
+        Position = new(Edge, 8);
         End = Position.Y + (Size.Y * share);
+        var second = ((MarblePlate[])[_time, .. _right]).Where(plate => plate.Visible && plate.Position.Y > 0).Select(plate => plate.Position.X).DefaultIfEmpty(float.MaxValue).Min();
+        _secondFrom = second < float.MaxValue ? Edge + (second * share) : float.MaxValue;
+        _firstEnd = second < float.MaxValue ? Position.Y + (RowHeight() * share) : End;
         Laurel = _achievements!.GetGlobalRect().GetCenter().X;
     }
 
-    private float OneRow()
-    {
-        float[] plates = [.. GetChildren().OfType<Control>().Where(plate => plate.Visible).Select(plate => plate.GetCombinedMinimumSize().X)];
+    private float SpaceInZone => _isNarrow ? NarrowGap : Gap;
 
-        // Half a unit more, because a row that has exactly its room can break.
-        return plates.Sum() + ((plates.Length - 1) * GetThemeConstant("h_separation")) + 0.5f;
+    private float SpaceBetween => _isNarrow ? NarrowBetween : Between;
+
+    private static float[] Widths(MarblePlate[] zone) => [.. zone.Where(plate => plate.Visible).Select(plate => plate.GetCombinedMinimumSize().X)];
+
+    private float OneRow() => BarZones.OneRow(Widths(_left), _time.GetCombinedMinimumSize().X, Widths(_right), SpaceInZone, SpaceBetween);
+
+    private float FirstRow() => BarZones.FirstRow(Widths(_left), _time.GetCombinedMinimumSize().X, SpaceInZone, SpaceBetween);
+
+    private float RowHeight() => ((MarblePlate[])[.. _left, _time, .. _right]).Where(plate => plate.Visible).Max(plate => plate.GetCombinedMinimumSize().Y);
+
+    // The least change first: less air, and then shorter names of the players.
+    private void Tighten(float room, Func<float> need)
+    {
+        Narrow(false);
+        _players?.Lengthen();
+        if (need() > room)
+        {
+            Narrow(true);
+        }
+        if (need() > room)
+        {
+            _players?.Shorten(need() - room);
+        }
+    }
+
+    private void Place(float room)
+    {
+        var places = BarZones.Of(room, Widths(_left), _time.GetCombinedMinimumSize().X, Widths(_right), SpaceInZone, SpaceBetween);
+        var high = RowHeight();
+        var rows = 0;
+        MarblePlate[] plates = [.. _left.Where(plate => plate.Visible), _time, .. _right.Where(plate => plate.Visible)];
+        foreach (var (plate, place) in plates.Zip((BarPlace[])[.. places.Left, places.Middle, .. places.Right]))
+        {
+            plate.Size = new(plate.GetCombinedMinimumSize().X, high);
+            plate.Position = new(place.X, place.Row * (high + RowGap));
+            rows = Math.Max(rows, place.Row);
+        }
+        Size = new(room, high + (rows * (high + RowGap)));
     }
 
     private void Narrow(bool isNarrow)
@@ -172,7 +226,6 @@ internal sealed partial class TopBar : HFlowContainer
         }
         _isNarrow = isNarrow;
         _neighbors.IsNarrow = isNarrow;
-        AddThemeConstantOverride("h_separation", isNarrow ? 3 : 8);
         PlaceEnds();
     }
 

@@ -26,6 +26,8 @@ Each part has one meaning, one place, one color rule and one sign. Use these par
 
 **The next step** stands above the commands when the selected thing has a notice with a way out. It is one button with a picture and two or three words, such as "Build a hut" or "See the deal". So a click on a notice always does the same, and the player finds the way out in the panel. `NextSteps` in `src/Play/Words` chooses it. A step can also select what helps, such as a site or ripe plants, or raise the priority of a work. Its tip and the notice say the same.
 
+**The bar at the top has three zones** (#628, `BarZones`). "What we have" stands at the left edge: the goods, then the chest. "When" stands in the middle of the screen: the date and the speed. "Who" stands at the right edge: the people, the mood and the pages, and the neighbors. Each zone grows away from its edge, and between two zones there is clearly more room than between two plates. On a narrow screen the time moves first, then there is less air, then the bar gets a little smaller, and then the right zone takes a second row.
+
 **The date of the top bar has one mark for each day of the season** (`SeasonPills`). A past day is full, today fills with the day, and the others are empty. A text that names a time to wait for says the day too: "Autumn, day 2, year 1".
 
 ## The menu of buildings

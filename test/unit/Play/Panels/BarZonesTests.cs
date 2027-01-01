@@ -33,10 +33,10 @@ public sealed class BarZonesTests
     [Fact]
     public void TheTimeMovesForTheRightZoneToo()
     {
-        var places = Of(1360);
+        var places = Of(1460, right: [400, 200]);
 
-        // The right zone begins at 904, and the time ends 28 before it.
-        Assert.Equal(new(576, 0), places.Middle);
+        // The right zone begins at 852, and the time ends 28 before it.
+        Assert.Equal(new(524, 0), places.Middle);
     }
 
     [Fact]
