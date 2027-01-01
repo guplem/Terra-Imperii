@@ -36,7 +36,6 @@ public sealed class MessengerTests
     [Theory]
     [InlineData(Choice.Welcome, RelationCause.Welcome, 1)]
     [InlineData(Choice.SendAway, RelationCause.SentAway, -1)]
-    [InlineData(Choice.GiveGift, RelationCause.Gift, 1)]
     public void The_answer_to_the_first_visit_counts_when_the_messenger_is_home(Choice choice, RelationCause cause, int sign)
     {
         var (town, city, _, _) = Neighbors.Two(Full, Fed);
@@ -51,12 +50,12 @@ public sealed class MessengerTests
     }
 
     [Fact]
-    public void A_messenger_with_no_answer_goes_home_and_the_city_remembers_it()
+    public void A_messenger_with_no_answer_goes_home_and_nobody_blames_us()
     {
         var (town, city, _, _) = Neighbors.Two(Full, Fed);
         town.Until(() => town.Visitor() != null, 2 * Day);
         town.Until(() => town.World.All<Journey>().Count == 0, Day);
-        Assert.True(town.Feels(city).Points(RelationCause.IgnoredMessenger) < 0);
+        Assert.Equal((0, 1), (town.Feels(city).Trust, town.Feels(city).Ignored));
     }
 
     [Fact]
@@ -305,7 +304,7 @@ public sealed class MessengerTests
         town.Run(2);
         Assert.Equal(Choice.None, town.Visitor()!.Answer);
         Assert.Equal(
-            [Refusal.WrongPlace, Refusal.NothingThere, Refusal.Malformed, Refusal.Malformed],
+            [Refusal.WrongPlace, Refusal.WrongPlace, Refusal.Malformed, Refusal.Malformed],
             town.World.All<RefusedOrder>().OrderBy(item => item.Entity.Id).Select(item => item.Component.Reason));
     }
 

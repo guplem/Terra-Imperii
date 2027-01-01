@@ -3,6 +3,7 @@ using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
+using Terra.Sim.Goods;
 using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
 using Terra.Sim.Tests.Cities;
@@ -39,8 +40,47 @@ public sealed class ContactTests
             {
                 Assert.True(city.Count(visit => visit.At <= Early) <= 1 && city.Count() <= 3, told);
             }
+
+            // All neighbors share one time, and they come in turns.
             Assert.True(visits.Count(visit => !visit.HasCause && visit.At <= Early) <= 1 && visits.Count(visit => !visit.HasCause) <= 3, told);
+            Assert.True(neighbors == 1 || visits.Where(visit => !visit.HasCause).GroupBy(visit => visit.City).All(city => city.Count() == 1), told);
         });
+    }
+
+    [Fact]
+    public void A_complaint_does_not_wait_for_the_time_of_a_visit()
+    {
+        var (town, city, _, _) = Neighbors.Two([(Good.Wood, 60), (Good.Bread, 60)], [(Good.Bread, 60)]);
+        town.Meet(city);
+        town.Building(BuildingType.Quarry, 78, 60);
+        Assert.False(Rhythm.HasTime(town.World, city, 0, town.Feels(city)));
+        town.Until(() => town.Messenger(Purpose.Complain) != 0, 2 * Calendar.TicksPerDay);
+        Assert.True(town.World.Now < Rhythm.Pause);
+    }
+
+    [Theory]
+    [InlineData(Purpose.BringGift, true)]
+    [InlineData(Purpose.Trade, false)]
+    public void Who_goes_to_them_first_has_a_good_start_and_nobody_comes_only_to_greet(Purpose purpose, bool isGreeting)
+    {
+        var (town, city, _, _) = Neighbors.Two([(Good.Wood, 60), (Good.Bread, 60)], [(Good.Bread, 60)]);
+        Journey journey = new(city, purpose, 0, Stage.Load, 0, new(Good.Wood, 2), Load.None);
+        Assert.True(Envoys.Send(town.World, 0, journey));
+        town.Until(() => town.World.All<Journey>().All(item => item.Component.Stage == Stage.Return), Calendar.TicksPerDay);
+        Assert.Equal((isGreeting, isGreeting), (town.Feels(city).LastMessage > 0, town.Feels(city).Points(RelationCause.Welcome) > 0));
+        if (isGreeting)
+        {
+            // The present counts more than the welcome of a visitor, which gives eight points.
+            Assert.True(town.Feels(city).Trust > town.Feels(city).Points(RelationCause.Welcome));
+            Assert.False(Rhythm.HasTime(town.World, city, 0, town.Feels(city)));
+
+            // And a player who goes on so has a friend with no visit of theirs.
+            for (var i = 0; i < 30; i++)
+            {
+                Relations.Thank(town.World, city, 0, new(Good.Wood, 8));
+            }
+            Assert.True(town.Feels(city).Trust >= Relation.Friend);
+        }
     }
 
     private static List<Visit> Visits(int land, int neighbors)

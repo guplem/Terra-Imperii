@@ -24,6 +24,7 @@ public sealed class NeedOfferTests
         var deals = new DealTown([(Good.Stone, 80), (Good.Bread, 60)], [(Good.Bread, 90), (Good.Wood, 90)]);
         var town = deals.Town;
         Relations.Change(town.World, deals.City, Ownership.FirstCity, relation => relation with { NextOffer = 0 });
+        town.YearLater();
         deals.Until(() => town.Messenger(Purpose.Propose) != 0, 2 * Day);
         var deal = town.World.All<Deal>().Single().Component;
         var (pays, wants) = (deal.Gives.Items.Single(), deal.Gets.Items.Single());
@@ -59,6 +60,7 @@ public sealed class NeedOfferTests
         var (town, city, _, _) = Neighbors.Two([(Good.Stone, 90), (Good.Bread, 60)], [(Good.Bread, 60), (Good.Wood, 90)]);
         town.Meet(city);
         Proposals.Remember(town.World, city, Ownership.FirstCity);
+        town.YearLater();
         town.Until(() => town.Messenger(Purpose.Propose) != 0, 2 * Day);
         var first = town.World.Now;
         town.Answer(Purpose.Propose, answer);
@@ -227,6 +229,7 @@ public sealed class NeedOfferTests
         {
             Relations.Change(town.World, a, b, relation => relation with { LastMessage = 0 });
         }
+        town.YearLater();
         town.Until(() => Relations.Of(town.World, city, caere).Trade > 0, 4 * Day);
         Assert.True(Relations.Of(town.World, caere, city).Trade > 0);
         Assert.Equal(0, Relations.Of(town.World, caere, Ownership.FirstCity).Trade);

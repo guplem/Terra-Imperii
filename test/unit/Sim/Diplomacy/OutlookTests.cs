@@ -184,7 +184,7 @@ public sealed class OutlookTests
     }
 
     [Fact]
-    public void Nobody_offers_a_deal_before_somebody_saw_our_stores_and_the_messenger_names_the_price_there()
+    public void Nobody_offers_a_deal_before_somebody_saw_our_stores()
     {
         var (town, city) = Two(Fog, [(Good.Wood, 90), (Good.Bread, 60)], hasMet: false);
         town.World.Set(Ownership.All<Stock>(town.World, Ours).First(item => item.Component.Held[Good.Bread] > 0).Entity, new Stock(Amounts.Of((Good.Wood, 60), (Good.Bread, 60), (Good.Stone, 80))));
@@ -192,10 +192,8 @@ public sealed class OutlookTests
         town.World.Set(new Entity(city), new Character(50, 50, 0));
         Journey? Offer() => NeedOffers.Choose(town.World, city, Ours, town.Feels(city), isUrgent: false);
         Assert.Null(Offer());
-        town.Until(() => town.World.All<Journey>().Any(item => item.Component is { Purpose: Purpose.Greet, Stage: Stage.Go }), Day);
-        Assert.Equal(Load.None, town.World.All<Journey>().Single(item => item.Component.Purpose == Purpose.Greet).Component.Gets);
+        town.Until(() => town.World.All<Journey>().Any(item => item.Component is { Purpose: Purpose.Greet, Stage: Stage.Go }), 2 * Day);
         town.Until(() => town.Messenger(Purpose.Greet) != 0, Day);
-        Assert.True(town.World.Get<Journey>(new(town.Messenger(Purpose.Greet))).Gets.Amount > 0);
         Assert.Null(StoreNews.Last(town.World, city, Ours));
         town.Answer(Purpose.Greet, Choice.Welcome);
         Assert.Equal(60, StoreNews.Last(town.World, city, Ours)!.Held[Good.Wood]);

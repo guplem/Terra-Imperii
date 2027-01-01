@@ -14,8 +14,8 @@ namespace Terra.Sim.Diplomacy;
 internal static class Messages
 {
     /// <summary>
-    /// With absolute vision, the first messenger usually arrives between the fifth and the tenth minute: after the first
-    /// hints, and before the player thinks that nobody lives there. With fog, the neighbor must find the player first.
+    /// Nobody arrives before this time, also not with a complaint. The first greeting comes later: see <see cref="Rhythm.Greeting"/>.
+    /// With fog, the neighbor must find the player first.
     /// </summary>
     private const int FirstVisit = 3_200;
     private const int TicksForEachCell = 11;
@@ -62,7 +62,6 @@ internal static class Messages
         }
         (Load Load, int Loads)? ask = journey.Purpose switch
         {
-            Purpose.Greet or Purpose.Visit => (Market.Present(stores), 1),
             Purpose.AskForFood => Market.Help(stores, [.. GoodKinds.Foods]),
             Purpose.AskForWood => Market.Help(stores, Good.Wood),
             Purpose.AskToDig or Purpose.AskToShare => Market.Help(stores, Digging.GoodOf(world, new(journey.Subject))),
@@ -110,10 +109,14 @@ internal static class Messages
         // Who builds a square wants to hear others. Before that, only a wrong or a real need is a reason to come.
         var isWelcome = Outlook.HasSquare(world, city, other);
 
+        // All that has no cause shares one time with the other neighbors, so the player can also begin.
+        var hasTime = Rhythm.HasTime(world, city, other, relation);
+
         // An open city that needs something starts with an offer.
         if (isFirst)
         {
-            return (character.Manner == Trait.Open || !isWelcome ? Offer(true) ?? Offer(false) : null) ?? (isWelcome ? Say(Purpose.Greet) : Help(world, city) is { } first ? Say(first) : null);
+            return (character.Manner == Trait.Open || !isWelcome ? Offer(true) ?? (hasTime ? Offer(false) : null) : null)
+                ?? (!isWelcome ? Help(world, city) is { } first ? Say(first) : null : hasTime ? Say(Purpose.Greet) : null);
         }
         // Who can pay does not beg, and who can pay for our food gets much more of it than a present.
         if (Offer(true) is { } urgent)
@@ -134,14 +137,16 @@ internal static class Messages
         {
             return Say(Purpose.BringGift, gives: Market.Meals(world, city));
         }
-        var isWarm = relation.Trust >= Relation.Warm;
-        if (isWarm && Clock.SeasonOf(world.Now) == Season.Autumn && world.Now - relation.LastMessage >= Day / 2 && relation.NextPresent <= world.Now
+        if (!hasTime)
+        {
+            return null;
+        }
+        if (relation.Trust >= Relation.Warm && Clock.SeasonOf(world.Now) == Season.Autumn && relation.NextPresent <= world.Now
             && Market.Present(world, city, other, Helpers) is { } present)
         {
             return Say(Purpose.BringGift, gives: present);
         }
-        // Nobody walks each day to people who do not answer.
-        var canTalk = relation.Trust > character.LeastTrust && world.Now - relation.LastMessage >= (Day - DiplomacySystem.LastStart) << Math.Min(relation.Ignored, 3)
+        var canTalk = relation.Trust > character.LeastTrust
             && Grievances.Of(world, city, other).All(item => !Grievances.IsOpen(world, item.Grievance));
         // It comes one time in a year, and the peace of a frightened city must not wait for a load of stone.
         if (canTalk && isWelcome && Proposals.Choose(world, city, other, relation) is { } proposal)
