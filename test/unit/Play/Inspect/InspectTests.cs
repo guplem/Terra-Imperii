@@ -104,7 +104,9 @@ public sealed class InspectTests
     public void F3_goes_round()
     {
         Assert.Equal(InspectStep.Text, InspectSteps.Next(InspectStep.Off));
-        Assert.Equal(InspectStep.Off, InspectSteps.Next(InspectStep.Text));
+        Assert.Equal(InspectStep.Shapes, InspectSteps.Next(InspectStep.Text));
+        Assert.Equal(InspectStep.Off, InspectSteps.Next(InspectStep.Shapes));
+        Assert.Equal(InspectStep.Shapes, InspectSteps.Of("2"));
         Assert.Equal(InspectStep.Text, InspectSteps.Of("1"));
         Assert.Equal(InspectStep.Off, InspectSteps.Of("7"));
     }

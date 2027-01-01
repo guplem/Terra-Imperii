@@ -1,0 +1,26 @@
+# F3 goes round: the text, the text with the shapes, and nothing. It is the same in a pause and while the player leads.
+wheel -4
+wait 1
+key Space
+expect paused
+expect f3:Off
+expect f3-nodes:0
+key F3
+expect f3:Text
+expect f3-nodes:0
+key F3
+expect f3:Shapes
+expect f3-nodes:1
+key F3
+expect f3:Off
+expect f3-nodes:0
+key Space
+click person
+key T
+expect leading
+key F3
+key F3
+expect f3:Shapes
+expect f3-nodes:1
+key F3
+expect f3-nodes:0

@@ -336,10 +336,7 @@ public sealed class ActionSystem(Ways ways) : ISystem
     {
         var from = world.Get<Position>(person);
         var next = roads.Next(world, person, here, goal);
-        var spot = roads.Cost(world, next) == 0 || led != null ? next.Center
-            : roads.IsAlongFloor(world, here, next) ? Reach.Lane(here, next, person)
-            : Reach.Spot(next, person);
-        Pull(world, roads, person, led, spot, cost);
+        Pull(world, roads, person, led, Spot(world, roads, person, led, here, next), cost);
         if (world.Has<Flight>(person))
         {
             // Nobody runs through the enemy.
@@ -348,8 +345,14 @@ public sealed class ActionSystem(Ways ways) : ISystem
         }
     }
 
+    /// <summary>The place in the next cell to which the feet go.</summary>
+    internal static Position Spot(World world, Ways roads, Entity person, Entity? led, Cell here, Cell next) =>
+        roads.Cost(world, next) == 0 || led != null ? next.Center
+        : roads.IsAlongFloor(world, here, next) ? Reach.Lane(here, next, person)
+        : Reach.Spot(next, person);
+
     // A cart needs the middle of a cell, because beside it can be a wall.
-    private static Position Spot(Cell cell, Entity person, Entity? led) => led == null ? Reach.Spot(cell, person) : cell.Center;
+    internal static Position Spot(Cell cell, Entity person, Entity? led) => led == null ? Reach.Spot(cell, person) : cell.Center;
 
     private static bool Pull(World world, Ways roads, Entity person, Entity? led, Position to, int cost)
     {

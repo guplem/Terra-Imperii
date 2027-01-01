@@ -7,7 +7,7 @@ namespace Terra.Game.Inspect;
 
 /// <summary>
 /// The text of F3, at the right edge. It is no panel of the game: agents read it in a screenshot of the player. While it is
-/// off, only its key works. `--f3=1` opens it for a picture.
+/// off, only its key works. `--f3=1` opens it for a picture, and `--f3=2` also draws the shapes in the world.
 /// </summary>
 internal sealed partial class InspectView(InspectProbe probe) : CanvasLayer
 {
@@ -17,7 +17,7 @@ internal sealed partial class InspectView(InspectProbe probe) : CanvasLayer
     // Below the bar at the top.
     private const float Top = 64;
 
-    private InspectStep _step;
+    private InspectShapesView? _shapes;
     private PanelContainer _box = null!;
     private Label _text = null!;
     private double _wait;
@@ -26,6 +26,9 @@ internal sealed partial class InspectView(InspectProbe probe) : CanvasLayer
         : this(null!)
     {
     }
+
+    /// <summary>What F3 shows now.</summary>
+    public InspectStep Step { get; private set; }
 
     public override void _Ready()
     {
@@ -49,7 +52,7 @@ internal sealed partial class InspectView(InspectProbe probe) : CanvasLayer
     {
         if (@event is InputEventKey { Pressed: true, Echo: false, Keycode: Key.F3 })
         {
-            Turn(InspectSteps.Next(_step));
+            Turn(InspectSteps.Next(Step));
             GetViewport().SetInputAsHandled();
         }
     }
@@ -61,18 +64,25 @@ internal sealed partial class InspectView(InspectProbe probe) : CanvasLayer
         if (_wait <= 0)
         {
             _wait = Between;
-            _text.Text = string.Join('\n', probe.Read());
+            _shapes?.Draw();
+            _text.Text = string.Join('\n', probe.Read().Concat(_shapes?.Legend ?? []));
         }
         Place();
     }
 
     private void Turn(InspectStep step)
     {
-        _step = step;
+        Step = step;
         var isOn = step != InspectStep.Off;
         _box.Visible = isOn;
         SetProcess(isOn);
         probe.Watch(isOn);
+        _shapes?.Free();
+        _shapes = step == InspectStep.Shapes ? probe.Shapes() : null;
+        if (_shapes is not null)
+        {
+            AddChild(_shapes);
+        }
         _wait = 0;
     }
 

@@ -119,7 +119,7 @@ public static class ThingLines
         lines.Add($"workers {workers.Count} of {PlaceParts.WorkPlaces(world, entity)}{string.Concat(workers.Select(worker => $" #{worker.Id}"))}");
     }
 
-    private static string List(Amounts amounts)
+    internal static string List(Amounts amounts)
     {
         var parts = string.Join(", ", GoodKinds.All.Where(good => amounts[good] > 0).Select(good => $"{good} {amounts[good]}"));
         return parts.Length == 0 ? "none" : parts;

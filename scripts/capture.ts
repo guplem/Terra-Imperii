@@ -1,6 +1,6 @@
 // `bun run capture [file.png] [options]`: saves a picture of the game and checks the cost of the scene.
 // The options go to the game, such as `--seed=2` or `--view=400,300,95,75,22` (x, z, zoom, turn, tilt).
-// `--f3=1` opens the text of F3, and `--select=17` selects the thing with this number.
+// `--f3=1` opens the text of F3, `--f3=2` also draws its shapes in the world, and `--select=17` selects the thing with this number.
 // A cloud machine has no graphics card: run it as `xvfb-run bun run capture`.
 import { mkdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
