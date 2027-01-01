@@ -123,6 +123,7 @@
   "short.Unhappy.one": "{0} thinks of leaving",
   "short.HomesFull": "No bed for a family",
   "short.MessengerWaits": "Messenger from {0}",
+  "short.MessengerWaits.soon": "The messenger leaves soon",
   "short.OnForeignLand": "Built on foreign land",
   "short.DryFields": "{0} dry fields",
   "short.DryFields.one": "A dry field",

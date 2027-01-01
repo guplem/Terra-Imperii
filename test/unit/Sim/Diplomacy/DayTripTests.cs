@@ -32,7 +32,7 @@ public sealed class DayTripTests
     public void A_guest_comes_in_the_light_waits_and_is_home_before_dark_and_healthy(int apart)
     {
         var (town, city) = Far(apart);
-        town.Until(() => town.World.All<Journey>().Count>0, 3 * Day);town.Until(() => town.Messenger(Purpose.Greet) != 0, 3 * Day);
+        town.Until(() => town.Messenger(Purpose.Greet) != 0, 3 * Day);
         var person = new Entity(town.Messenger(Purpose.Greet));
         var came = town.World.Now;
         Assert.False(Clock.IsNight(came));

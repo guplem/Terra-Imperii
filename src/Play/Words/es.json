@@ -123,6 +123,7 @@
   "short.Unhappy.one": "{0} piensa en irse",
   "short.HomesFull": "Sin camas para otra familia",
   "short.MessengerWaits": "Mensajero de {0}",
+  "short.MessengerWaits.soon": "El mensajero se va pronto",
   "short.OnForeignLand": "Obra en tierra ajena",
   "short.DryFields": "{0} campos secos",
   "short.DryFields.one": "Un campo seco",

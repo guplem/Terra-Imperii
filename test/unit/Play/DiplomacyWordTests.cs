@@ -75,7 +75,8 @@ public sealed class DiplomacyWordTests
         var (town, city, _, _) = Neighbors.Two(Full, Fed);
         var person = Ownership.All<Needs>(town.World, city)[0].Entity;
         town.World.Set(person, new Journey(0, Purpose.Warn, 0, Stage.Wait, town.World.Now, Load.None, Load.None, Until: town.World.Now + wait));
-        Assert.Contains(CityWords.AllNotices(town.World, English), notice => notice.Text == English[$"notice.MessengerWaits{key}", "Veii"]);
+        Assert.Contains(CityWords.AllNotices(town.World, English), notice => notice.Text == English[$"notice.MessengerWaits{key}", "Veii"]
+            && notice.Line == (key == ".soon" ? "The messenger leaves soon" : "Messenger from Veii"));
         Assert.Equal(English["messenger.patience.no"], MessengerWords.Patience(town.World, English, person.Id));
     }
 

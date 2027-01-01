@@ -8,6 +8,7 @@ using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
+using Terra.Sim.Work;
 using SimWorld = Terra.Sim.Core.World;
 
 namespace Terra.Game.Play;
@@ -30,6 +31,8 @@ internal static partial class Demo
         {
             var person = Ownership.All<Citizen>(world, city).First(item => Body.IsAdult(item.Component, world.Now)).Entity;
             world.Set(person, door with { X = door.X + (number * Beside) });
+            world.Remove<Errand>(person);
+            world.Remove<Terra.Sim.Actions.Doing>(person); // Else the old work goes on, and nobody looks at the sun.
             world.Set(person, new Journey(Ownership.FirstCity, Purpose.Greet, 0, Stage.Wait, world.Now, Load.None, Load.None, Tone: Journey.TonesOf(Purpose.Greet)[0]));
         }
     }

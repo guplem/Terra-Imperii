@@ -251,7 +251,9 @@ internal static class RuleNotices
     // At most five words.
     private static string LineOf(World world, Texts texts, RuleNotice notice, string neighbor)
     {
-        var key = notice is { Kind: NoticeKind.LittleFood, Count: > 0 } ? "short.Hungry" : $"short.{notice.Kind}";
+        var key = notice is { Kind: NoticeKind.LittleFood, Count: > 0 } ? "short.Hungry"
+            : notice.Kind == NoticeKind.MessengerWaits && MessengerWords.Until(world, notice.Place) == ".soon" ? "short.MessengerWaits.soon"
+            : $"short.{notice.Kind}";
         return notice.Kind switch
         {
             NoticeKind.LittleFood when notice.Count == 0 => texts[key, CityWords.HowLong(texts, Pantry.FoodDays(world))],
