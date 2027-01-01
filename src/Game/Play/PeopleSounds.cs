@@ -87,7 +87,7 @@ internal sealed class PeopleSounds(GameClock clock, LandView land)
         // A carrier lifts and puts down in turns. With one rhythm for both, only the lifts would sound at double speed.
         if (share < TooLate && (isDown ? heard.Drops : heard.Lifts).Next(clock.Speed))
         {
-            Sounds.PlayAt(sound, place, doing.Act.Deed switch { Deed.Drink => SoftWater, Deed.Put => 0, _ => SoftLift });
+            Sounds.PlayAt(sound, place, doing.Act.Deed switch { Deed.Drink or Deed.Fill => SoftWater, Deed.Put => 0, _ => SoftLift });
         }
     }
 

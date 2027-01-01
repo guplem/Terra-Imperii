@@ -40,7 +40,7 @@ internal sealed class WorkSpots(GameClock clock)
     public Transform3D Of(BuildingView view, Entity person, Act act)
     {
         var deed = act.Deed;
-        if (deed == Deed.Kindle)
+        if (deed is Deed.Kindle or Deed.Cook)
         {
             return view.Model.Work(0);
         }

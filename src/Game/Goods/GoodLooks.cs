@@ -95,6 +95,9 @@ internal static class GoodLooks
 
         [Good.Pot] = new(PotMeshes.Pot, new(0.42f, 0.44f, 0.42f), new(3, 3, 1), Load.Amphora, Sound.JarDown) { Photo = PotMeshes.Sign, Tilt = 0.25f },
 
+        // One pot for all the bowls of a supper. It stands at the fire of the home.
+        [Good.Stew] = new(PotMeshes.Cooking, new(0.5f, 0.5f, 0.5f), new(3, 3, 1), Load.Amphora, Sound.JarDown) { Photo = PotMeshes.Stew, Tilt = 0.5f },
+
         // Bricks and tiles in each piece, because one fire makes both.
         [Good.Bricks] = new(BrickMeshes.Pile, new(0.5f, 0.26f, 0.36f), new(3, 2, 4), Load.Bricks, Sound.StoneDown) { Turn = 0.05f, Photo = BrickMeshes.Sign, Tilt = 0.4f },
 

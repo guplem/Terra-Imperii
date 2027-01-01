@@ -50,6 +50,7 @@ public sealed record BuildingNow(string Words, Level Level, int Helper = 0)
             return HomeWords.FoodDays(world, id) == 0 ? new(texts["brief.no-food"], Level.Bad)
                 : HomeWords.Firewood(world, texts, id).Level == Level.Bad ? new(texts["brief.no-wood"], Level.Bad)
                 : HomeChange.WaitOf(world, entity) is not ChangeWait.None and var wait ? OfChange(world, texts, entity, wait)
+                : SupperWords.Of(world, texts, entity) is { } supper ? new(supper, Level.Good)
                 : AllGoesWell;
         }
         var state = BuildingWords.StateOf(world, texts, id);

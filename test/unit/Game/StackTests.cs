@@ -114,7 +114,8 @@ public sealed class StackTests
         foreach (var good in GoodKinds.All)
         {
             var look = GoodLooks.Of(good, Civilization.Rome);
-            Assert.True(AllMarks.Value.Any(mark => StockPlaces.Read(mark, Civilization.Rome).Good == good), $"No model has a marker for {good}.");
+            // A supper stands at the fire, which each home has.
+            Assert.True(good == Good.Stew || AllMarks.Value.Any(mark => StockPlaces.Read(mark, Civilization.Rome).Good == good), $"No model has a marker for {good}.");
             Assert.Equal(GoodKinds.IsTool(good) || GoodKinds.IsArm(good), look.Load == Load.None);
             Assert.True(look.Units <= GoodKinds.Of(good).MostInLoad, $"One piece of {good} is more than a load.");
             foreach (var people in Enum.GetValues<Civilization>())

@@ -68,7 +68,9 @@ internal sealed partial class NeedPlan(World world, Ways ways, Ledger ledger, Sp
         {
             return new(ErrandKind.Sleep, home.Id);
         }
-        var isBedtime = IsBedtime(world, person);
+        // Who is free sits at the hot pot with the others, also some minutes before the own bedtime.
+        var isSupper = home != default && Clock.IsNight(world.Now) && Suppers.IsExpected(world, person, home);
+        var isBedtime = IsBedtime(world, person) || (isSupper && now is null);
         if (isOnTheWayToFood && !isBedtime)
         {
             return DrinkInTime(person, needs);
@@ -87,7 +89,7 @@ internal sealed partial class NeedPlan(World world, Ways ways, Ledger ledger, Sp
         // The hands must be free for a meal, so it comes before the weapon.
         var leaves = raid == Diplomacy.RaidStage.Gather;
         var eats = isBedtime || (leaves && hands.Weapon == Good.None);
-        var isCalled = isBedtime && !leaves && !IsSentOut(person) && needs.Water >= Needs.Low && home != default && Suppers.IsExpected(world, person, home);
+        var isCalled = isBedtime && !leaves && !IsSentOut(person) && needs.Water >= Needs.Low && isSupper && !Suppers.Waits(world, person, needs);
         return (needs.Water < (leaves ? DepartureWater : isCalled ? 0 : isBedtime ? EveningWater : 0) ? Drink(person) : DrinkInTime(person, needs))
             ?? (needs.Food < (leaves ? eats ? EveningFood : Needs.Low : EatsBelow(person, needs, isBedtime, isCalled)) ? Eat(person) : null)
             ?? Heat(person, needs, home, isBedtime)
@@ -104,9 +106,12 @@ internal sealed partial class NeedPlan(World world, Ways ways, Ledger ledger, Sp
     public static bool IsColdBedtimeNow(World world, Entity person) =>
         Clock.IsWinter(world.Now) && Clock.TimeOfDay(world.Now) - Bedtime(world, person) is >= 0 and < NeedSystem.Interval;
 
+    /// <summary>Without clothes and feasts.</summary>
+    internal static int BedtimeOf(Entity person) => Clock.NightStart + (person.Id % 7 * BedStep);
+
     // With warm clothes, the walk home in the dark is no danger, so the winter day is longer.
     internal static int Bedtime(World world, Entity person) =>
-        Clock.NightStart + (person.Id % 7 * BedStep) + (Clock.IsWinter(world.Now) && Garment.IsWarm(world, person) ? Garment.LongerDay : 0)
+        BedtimeOf(person) + (Clock.IsWinter(world.Now) && Garment.IsWarm(world, person) ? Garment.LongerDay : 0)
         // The best of a feast is its fire in the first dark, so the meal and the bed wait for it.
         + (world.TryGet<Visit>(person, out var visit) && visit.Deed == Deed.Celebrate ? StageFeast.Late : 0);
 

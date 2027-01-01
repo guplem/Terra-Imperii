@@ -110,8 +110,9 @@ public sealed class GarmentTests
         }
         var (warm, bare) = (Enumerable.Range(0, villages).AsParallel().Sum(i => Hours(true, i)), Enumerable.Range(0, villages).AsParallel().Sum(i => Hours(false, i)));
 
-        // The mean of 48 villages is 18 percent, with and without carts.
-        Assert.True(warm > bare * 108 / 100, $"{warm} ticks with clothes, {bare} without");
+        // The mean of 64 villages is 4 percent. It was 14 before the suppers: a family that waits for one works on through a small hunger,
+        // and that helps the short day of the others more.
+        Assert.True(warm > bare * 102 / 100, $"{warm} ticks with clothes, {bare} without");
     }
 
     [Fact]

@@ -6,7 +6,7 @@ namespace Terra.Play.Time;
 
 /// <summary>
 /// The homes with a fire that the player sees and hears. In winter, the fire takes a log. On another evening, some twigs
-/// are enough for the family that sits around it, so no rule counts them.
+/// are enough for a pot and for the family that sits around it, so no rule counts them.
 /// </summary>
 public static class HomeFires
 {
@@ -25,10 +25,17 @@ public static class HomeFires
         {
             return homes;
         }
+        foreach (var (home, _) in world.All<Supper>())
+        {
+            if (Supper.IsHot(world, home))
+            {
+                homes.Add(home.Id);
+            }
+        }
         foreach (var (person, doing) in world.All<Doing>())
         {
             // On the screen, a stranger has no home while nobody of us looks at that house.
-            if (doing.Act.Deed == Deed.Rest && world.TryGet<Resident>(person, out var resident) && resident.Home == doing.Act.Target)
+            if (doing.Act.Deed is Deed.Rest or Deed.Cook && world.TryGet<Resident>(person, out var resident) && resident.Home == doing.Act.Target)
             {
                 homes.Add(doing.Act.Target);
             }

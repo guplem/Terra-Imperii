@@ -4,6 +4,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 using Terra.Sim.Costs;
 using Terra.Sim.Goods;
+using Terra.Sim.Homes;
 
 namespace Terra.Play.Panels;
 
@@ -75,7 +76,9 @@ public static class GoodCounts
         }
         var (hasPeople, hasFood) = (HomeWords.People(world, home.Id).Count > 0, HomeWords.FoodDays(world, home.Id) > 0);
         var (fire, level) = HomeWords.Firewood(world, texts, home.Id);
-        return [.. GoodKinds.Foods.Append(Good.Wood).Select(good => (Good: good, Held: stock.Held[good], Most: Storage.Limit(world, home, good)))
+        GoodCount[] supper = [.. ((Good[])[Good.Stew, Good.Water]).Where(good => stock.Held[good] > 0)
+            .Select(good => Of(texts, good, $"{stock.Held[good]}", texts[good == Good.Water ? "home.jar.help" : Supper.IsHot(world, home) ? "home.stew.hot" : "home.stew.cold"]))];
+        return [.. supper, .. GoodKinds.Foods.Where(food => food != Good.Stew).Append(Good.Wood).Select(good => (Good: good, Held: stock.Held[good], Most: Storage.Limit(world, home, good)))
             .Where(item => item.Held > 0 || item.Most > 0).Select(item =>
         {
             var isWood = item.Good == Good.Wood;

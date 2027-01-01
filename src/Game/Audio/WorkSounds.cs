@@ -15,8 +15,8 @@ public sealed record Cue(Sound Sound, Beat Beat);
 /// </summary>
 public static class WorkSounds
 {
-    /// <summary>These have no sound. A spear has its own: see <see cref="Goods.SpearsView"/>. The fire and the murmur of the home are around a person who eats or sleeps. The voices of a market belong to the place.</summary>
-    public static IReadOnlySet<Deed> Silent { get; } = new HashSet<Deed> { Deed.Wait, Deed.Learn, Deed.Eat, Deed.Sleep, Deed.Strike, Deed.Guard, Deed.Dodge, Deed.Train, Deed.Browse, Deed.Pray, Deed.Talk, Deed.Play, Deed.Celebrate, Deed.Rest, Deed.Herd, Deed.Dress, Deed.Shear, Deed.Weave, Deed.Carve, Deed.Shape, Deed.Mourn, Deed.Throw };
+    /// <summary>These have no sound. A spear has its own: see <see cref="Goods.SpearsView"/>. The fire and the murmur of the home are around a person who cooks, eats or sleeps. The voices of a market belong to the place.</summary>
+    public static IReadOnlySet<Deed> Silent { get; } = new HashSet<Deed> { Deed.Wait, Deed.Learn, Deed.Eat, Deed.Sleep, Deed.Strike, Deed.Guard, Deed.Dodge, Deed.Train, Deed.Browse, Deed.Pray, Deed.Talk, Deed.Play, Deed.Celebrate, Deed.Rest, Deed.Herd, Deed.Dress, Deed.Shear, Deed.Weave, Deed.Carve, Deed.Shape, Deed.Mourn, Deed.Throw, Deed.Cook };
 
     /// <summary>The voice of each kind of place in a town.</summary>
     public static IReadOnlyDictionary<TownSound, Sound> Places { get; } = new Dictionary<TownSound, Sound>
@@ -79,6 +79,7 @@ public static class WorkSounds
     {
         Deed.Take or Deed.Put => good == Good.None ? null : GoodLooks.Of(good, people).Down,
         Deed.Drink => Sound.SmallSplash,
+        Deed.Fill => Sound.JarFills,
         Deed.Kindle or Deed.TakePoles or Deed.LetGo => Sound.LogDown,
         _ => null,
     };

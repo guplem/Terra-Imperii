@@ -23,8 +23,11 @@ public sealed record Supper(long Cooked, Amounts From, int Share)
     /// <summary>What a warm meal adds to the mood, beside the food in it.</summary>
     public static int Mood => GoodKinds.Of(Good.Stew).Meal!.Mood;
 
-    public static bool IsHot(World world, Entity home) =>
-        world.TryGet<Supper>(home, out var supper) && world.Now - supper.Cooked < Hot && world.Get<Stock>(home).Held[Good.Stew] > 0;
+    /// <summary>There is hot food in the pot.</summary>
+    public static bool IsHot(World world, Entity home) => IsWarm(world, home) && world.Get<Stock>(home).Held[Good.Stew] > 0;
+
+    /// <summary>The same when the last bowl is in the hands of somebody.</summary>
+    public static bool IsWarm(World world, Entity home) => world.TryGet<Supper>(home, out var supper) && world.Now - supper.Cooked < Hot;
 
     /// <summary>The food that gives the most in this pot. The body remembers it as the meal.</summary>
     internal Good Main => GoodKinds.Foods.MaxBy(food => From[food] * Needs.FoodIn(food));
@@ -76,9 +79,33 @@ public static class Suppers
             return false;
         }
         var person = new Entity(keeper.Person);
+        if (!world.Has<Hands>(person))
+        {
+            // The keeper died, and the home gets another one at the next look.
+            return false;
+        }
         var start = Math.Max(Clock.TimeOfDay(world.Now), world.Has<Job>(person) ? NeedPlan.Bedtime(world, person) : 0);
         return !world.Has<Controlled>(person)
             && ((world.TryGet<Errand>(person, out var errand) && errand.Kind == ErrandKind.Cook) || (HasAll(world, person, home) && start + Ticks(world, person, home) <= Latest));
+    }
+
+    /// <summary>All that a pot needs lies in the home of this person, apart from the fire. The player can cook at each hour.</summary>
+    public static bool CanCook(World world, Entity person, Entity home) =>
+        world.TryGet<Resident>(person, out var resident) && resident.Home == home.Id && world.Has<Household>(home) && world.Get<Hands>(person).Load == Good.None
+        && !IsDone(world, home) && world.Get<Stock>(home).Held[Good.Water] > 0 && Ingredients(world, home).Total > 0;
+
+    /// <summary>
+    /// The hour when all of the home sit down. People go to bed one after another, so the first ones stay at the fire until the last one
+    /// is free. Who works longer in warm clothes comes later.
+    /// </summary>
+    internal static int Call(World world, Entity home)
+    {
+        var last = Clock.NightStart;
+        foreach (var (person, resident) in world.All<Resident>())
+        {
+            last = resident.Home == home.Id ? Math.Max(last, NeedPlan.BedtimeOf(person)) : last;
+        }
+        return last;
     }
 
     /// <summary>It is time for this keeper to begin with the supper.</summary>
@@ -89,7 +116,7 @@ public static class Suppers
             return false;
         }
         var ready = Clock.TimeOfDay(world.Now) + Ticks(world, person, home);
-        return ready <= Latest && (isBedtime || (!world.Has<Job>(person) && ready >= FirstGuests));
+        return ready <= Latest && (isBedtime || (!world.Has<Job>(person) && ready >= Math.Max(FirstGuests, Call(world, home) - CookTicks)));
     }
 
     /// <summary>It is late enough to put the pot on the fire. A jar can come home earlier.</summary>
@@ -97,17 +124,17 @@ public static class Suppers
 
     /// <summary>
     /// A keeper with a job fetches no water in a winter night. So the jar comes home after a drink of the afternoon, when the home
-    /// has none.
+    /// has none. Who works longer in warm clothes comes home too late to cook.
     /// </summary>
     internal static bool NeedsAJar(World world, Entity person) => Clock.IsWinter(world.Now) && Clock.TimeOfDay(world.Now) is > Clock.NightStart / 3 and < Clock.NightStart
-        && world.Has<Job>(person) && Keepers.HomeOf(world, person) is { } home && !HasWater(world, person, home) && !IsDone(world, home)
+        && world.Has<Job>(person) && NeedPlan.Bedtime(world, person) + CookTicks <= Latest && Keepers.HomeOf(world, person) is { } home && !HasWater(world, person, home) && !IsDone(world, home)
         && world.TryGet<Household>(home, out var household) && household.WaterMetres <= FarWater && HasFire(world, home);
 
     /// <summary>
     /// This person eats with the family a little later, and is not really hungry until then. At the end of the day, nobody walks to a
     /// store for bread when the pot is soon on the fire.
     /// </summary>
-    internal static bool Waits(World world, Entity person, Needs needs)
+    public static bool Waits(World world, Entity person, Needs needs)
     {
         if (!world.TryGet<Resident>(person, out var resident) || needs is not { Health: >= 700, Sleep: >= 360, Warmth: >= 500 })
         {
@@ -116,7 +143,7 @@ public static class Suppers
         var (home, hour, bedtime) = (new Entity(resident.Home), Clock.TimeOfDay(world.Now), NeedPlan.Bedtime(world, person));
         return hour < bedtime
             ? hour > Clock.NightStart / 2 && needs.Food - ((bedtime - hour) * NeedSystem.Hunger / NeedSystem.Interval) >= CanWait && (Supper.IsHot(world, home) || IsPlanned(world, home))
-            : hour < Latest && needs.Food >= CanWait && !Supper.IsHot(world, home) && IsPlanned(world, home);
+            : hour < Latest && needs.Food >= CanWait && (Supper.IsHot(world, home) ? hour < Call(world, home) && IsExpected(world, person, home) : IsPlanned(world, home));
     }
 
     /// <summary>The person had no place at the pot of this evening yet.</summary>

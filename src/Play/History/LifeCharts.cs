@@ -19,9 +19,10 @@ internal static class LifeCharts
                 Make("Moves", words.Moves(), [], [
                     Bars("born", true, 0, now => now.Log.Born), Bars("arrived", true, 1, now => now.Log.Arrived),
                     Bars("died", false, 2, now => LifeSentences.Deaths(now.Log)), Bars("left", false, 3, now => now.Log.Left)])],
+            // What is in the pots of an evening has no line of its own: the food in it left the stores before.
             LifePage.Food => [
                 Make("Food", words.Food(), [Line("days", 0, now => now.FoodDays)], unit: 100, head: words.FoodHead()),
-                .. GoodKinds.Foods.Select(Goods), Goods(Good.Wood)],
+                .. GoodKinds.Foods.Where(food => food != Good.Stew).Select(Goods), Goods(Good.Wood)],
             LifePage.Work => [
                 Make("Work", words.Work(), head: Head(now => now.Workers), lines: [Line("workers", 0, now => now.Workers), Line("free", 1, now => now.Free), Line("idle", 2, now => now.Idle)])],
             _ => [Make("Mood", words.Mood(), [Line("mood", 0, now => now.Mood)], head: words.MoodHead())],
