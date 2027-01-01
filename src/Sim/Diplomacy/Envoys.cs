@@ -59,7 +59,7 @@ public static class Envoys
         foreach (var (person, needs) in Ownership.All<Needs>(world, city))
         {
             var citizen = world.Get<Citizen>(person);
-            if (needs.Food < food || needs is not { Water: >= 650, Sleep: >= 450, Health: >= 700 } || !Body.IsAdult(citizen, world.Now)
+            if (needs.Food < food || needs is not { Water: >= 400, Sleep: >= 450, Health: >= 700 } || !Body.IsAdult(citizen, world.Now)
                 || Body.MostWeight(citizen, world.Now) < least || !IsFree(world, person))
             {
                 continue;

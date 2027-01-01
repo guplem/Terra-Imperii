@@ -54,7 +54,7 @@ public sealed class JourneyTests
     }
 
     [Fact]
-    public void A_messenger_with_a_closed_way_gives_up_after_a_day_and_lives_on()
+    public void A_messenger_with_a_closed_way_turns_round_at_once_and_lives_on()
     {
         var town = new SmallTown(110, (c, _) => c is 50 or 51 ? Ground.River : Ground.Grass);
         var city = town.City(90, 55);
@@ -64,29 +64,10 @@ public sealed class JourneyTests
         town.Building(BuildingType.Well, 94, 50).For(town, city);
         var person = town.Settler(88, 58).For(town, city);
         town.Until(() => town.World.Has<Journey>(person), 2 * Day);
-        town.Run(Day - 500);
-        Assert.True(town.World.Has<Journey>(person));
         town.Until(() => !town.World.Has<Journey>(person), 1_000);
         Assert.DoesNotContain(town.Feels(city).Reasons.Items, reason => reason.Part == RelationPart.Trust);
         // The person comes home with an empty stomach, so one meal does not fill it.
         town.Until(() => town.NeedsOf(person).Food > 800, Day);
-    }
-
-    [Fact]
-    public void A_messenger_from_a_far_city_has_the_time_to_arrive()
-    {
-        var town = new SmallTown(560, (_, _) => Ground.Grass);
-        var city = town.City(545, 55);
-        town.Building(BuildingType.Store, 14, 50, 0, Full);
-        town.Building(BuildingType.Square, 7, 50);
-        town.Building(BuildingType.Store, 543, 50, 0, (Good.Bread, 90)).For(town, city);
-        town.Building(BuildingType.Well, 549, 50).For(town, city);
-        var person = town.Settler(543, 58).For(town, city);
-        town.Until(() => town.World.Has<Journey>(person), 2 * Day);
-
-        // The land starts in its middle, so the other city is 700 m away for the rules. A sleep and a detour on the way take time too, so it arrives after more than a day.
-        town.World.Set(person, town.World.Get<Journey>(person) with { Since = town.World.Now - (Day / 2) });
-        town.Until(() => town.World.Get<Journey>(person).Stage == Stage.Wait, Day);
     }
 
     [Fact]

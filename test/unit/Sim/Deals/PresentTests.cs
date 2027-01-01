@@ -45,13 +45,13 @@ public sealed class PresentTests
         // Else the families need the bread.
         _town.World.Set(_town.Ours, new Stock(Amounts.Of((Good.Wood, 70), (Good.Bread, 200), (Good.Stone, 40))));
         DealParts many = new([DealPart.Goods(Good.Wood, 3), DealPart.Goods(Good.Bread, 3), DealPart.Goods(Good.Stone, 3)]);
-        while (Clock.TimeOfDay(_town.World.Now) <= DiplomacySystem.LastStart)
+        while (Clock.TimeOfDay(_town.World.Now) <= Clock.NightStart)
         {
             _town.Run(50);
         }
         Assert.Equal(Refusal.None, DealTalks.Propose(_town.World, 0, _town.City, many, DealParts.None));
         _town.Until(() => _town.World.All<Journey>().Count > 0, 2 * Day);
-        Assert.True(DealRules.IsTimeToGo(_town.World));
+        Assert.True(DealRules.Leaves(_town.World, 0, _town.City, Purpose.BringGift) == Departure.Now);
         var most = 0;
         _town.Until(() =>
         {

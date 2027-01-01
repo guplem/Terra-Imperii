@@ -6,6 +6,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Deals;
 using Terra.Sim.Goods;
 using Terra.Sim.Living;
+using Terra.Sim.Notices;
 using Terra.Sim.Paths;
 using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
@@ -17,8 +18,6 @@ namespace Terra.Sim.Diplomacy;
 /// <summary>Turns a journey into small actions, like the errands of the work.</summary>
 internal static class JourneySteps
 {
-    /// <summary>A messenger waits half a day for an answer.</summary>
-    public const int Patience = Calendar.TicksPerDay / 2;
     private const int LongestStage = Calendar.TicksPerDay;
 
     /// <summary>A slow walk with a load, a detour and a drink, for each cell of the straight line.</summary>
@@ -42,11 +41,19 @@ internal static class JourneySteps
     {
         while (world.TryGet<Journey>(person, out var journey))
         {
-            // Something went wrong, for example the way is closed. The person is free again.
+            // Something went wrong. Who is not on the way home goes there now.
             if (world.Now - journey.Since > MostTicks(world, person, journey))
             {
-                world.Remove<Journey>(person);
-                break;
+                if (journey.Stage is Stage.Go or Stage.Wait or Stage.Deliver or Stage.Collect)
+                {
+                    TurnBack(world, person, journey);
+                    continue;
+                }
+                if (journey.Stage == Stage.Load)
+                {
+                    world.Remove<Journey>(person);
+                    break;
+                }
             }
             if (IsForNothing(world, journey))
             {
@@ -111,6 +118,7 @@ internal static class JourneySteps
         world.TryGet<Journey>(person, out var journey) && journey.Host == owner && journey.Stage switch
         {
             Stage.Deliver => act.Deed == Deed.Put && act.Good == journey.Gives.Good,
+            Stage.Return => NoWays.MayEat(world, person, act),
             Stage.Collect => act.Deed == Deed.Take && act.Good == journey.Gets.Good && act.Amount <= journey.Gets.Amount
                 && (!world.TryGet<Gathered>(new(act.Target), out _) || (journey.Purpose == Purpose.Fetch && act.Amount <= HeldFor(world, journey))),
             _ => false,
@@ -208,7 +216,7 @@ internal static class JourneySteps
             return act;
         }
         var units = world.Get<Hands>(person).Holds(journey.Gets.Good);
-        if (isOpen && units == 0 && world.Now - journey.Since <= Patience && !Clock.IsNight(world.Now))
+        if (isOpen && units == 0 && world.Now < journey.Until)
         {
             return (Center(world, journey.Host) is { } place ? ErrandSteps.GoTo(world, ways, person, place) : null) ?? Act.Wait(Rest);
         }
@@ -217,6 +225,14 @@ internal static class JourneySteps
 
     private static Act? Go(World world, Ways ways, Springs springs, Entity person, Journey journey)
     {
+        if (Drink(world, ways, springs, person, journey, 2 * Detour, true) is { } drink)
+        {
+            return drink; // At the own well, before the way.
+        }
+        if (DayTrip.IsTooLong(world, ways, person, journey))
+        {
+            return TurnBack(world, person, journey);
+        }
         if (ToTheKnownDoor(world, ways, person, journey.Host) is { } way)
         {
             return way;
@@ -227,16 +243,32 @@ internal static class JourneySteps
         }
         var hasWords = Journey.ChoicesOf(journey.Purpose).Count > 0;
         var walk = ErrandSteps.GoTo(world, ways, person, place);
+        if (walk is { Target: 0 }) // The way is closed.
+        {
+            return TurnBack(world, person, journey);
+        }
         if (walk is null)
         {
             Outcomes.Met(world, Ownership.Of(world, person), journey);
         }
 
-        // The messenger drinks before the talk, because nobody leaves in the middle of it. With a closed way, there is no
-        // reason to go to the water of the others.
-        return (hasWords && walk is not { Target: 0 } ? Drink(world, ways, springs, person, journey) : null)
+        // The messenger drinks before the talk, because nobody leaves in the middle of it.
+        return (hasWords ? Drink(world, ways, springs, person, journey) : null)
             ?? walk
-            ?? Turn(world, person, (hasWords ? Messages.AtTheDoor(world, Ownership.Of(world, person), journey) : journey) with { Stage = hasWords ? Stage.Wait : journey.Purpose == Purpose.Fetch ? Stage.Collect : Stage.Deliver });
+            ?? Turn(world, person, AtTheDoor(world, ways, person, (hasWords ? Messages.AtTheDoor(world, Ownership.Of(world, person), journey) : journey) with { Stage = hasWords ? Stage.Wait : journey.Purpose == Purpose.Fetch ? Stage.Collect : Stage.Deliver }));
+    }
+
+    // The guest looks at the sun one time, and knows then when to go.
+    private static Journey AtTheDoor(World world, Ways ways, Entity person, Journey journey) => journey with { Until = DayTrip.Leaves(world, ways, person, journey) };
+
+    // Nobody reached the other city. The own people say it at once, because they see the way from home.
+    private static Act? TurnBack(World world, Entity person, Journey journey)
+    {
+        if (journey.Stage == Stage.Go)
+        {
+            NoWays.Tell(world, NoticeKind.NoWayThere, person, journey);
+        }
+        return Turn(world, person, journey with { Stage = Stage.Return });
     }
 
     // The city can have a new store that the messenger never saw. Then the way goes to the last place that the own people
@@ -257,7 +289,11 @@ internal static class JourneySteps
     // comes to answer finds the messenger there.
     private static Act? Wait(World world, Ways ways, Entity person, Journey journey)
     {
-        if (journey.Answer != Choice.None || world.Now - journey.Since > Patience)
+        if (journey.Until == 0)
+        {
+            world.Set(person, journey = AtTheDoor(world, ways, person, journey)); // The guest of an old save.
+        }
+        if (journey.Answer != Choice.None || world.Now >= journey.Until)
         {
             return Turn(world, person, journey with { Stage = Journey.TakesGoods(journey.Answer) ? Stage.Collect : Stage.Return });
         }
@@ -266,10 +302,10 @@ internal static class JourneySteps
 
     // A guest can drink at the well of the city, if the walk costs no more than `most`. Without this, carriers who went
     // each day died of thirst.
-    private static Act? Drink(World world, Ways ways, Springs springs, Entity person, Journey journey, int most = int.MaxValue)
+    internal static Act? Drink(World world, Ways ways, Springs springs, Entity person, Journey journey, int most = int.MaxValue, bool isOwn = false)
     {
-        var at = Cell.Of(world.Get<Position>(person));
-        if (!world.TryGet<Needs>(person, out var needs) || needs.Water >= Thirsty || springs.Nearest(world, at, journey.Host, Ownership.Of(world, person)) is not { } water
+        var (at, city) = (Cell.Of(world.Get<Position>(person)), Ownership.Of(world, person));
+        if (!world.TryGet<Needs>(person, out var needs) || needs.Water >= Thirsty || (isOwn ? springs.Nearest(world, at, city) : springs.Nearest(world, at, journey.Host, city)) is not { } water
             || water.Cost > most)
         {
             return null;
@@ -315,13 +351,16 @@ internal static class JourneySteps
         var city = Ownership.Of(world, person);
         if (Center(world, city) is { } home && ErrandSteps.GoTo(world, ways, person, home) is { } walk)
         {
-            // Not from the middle of the way: the own water is nearer then.
-            var toHome = walk.Target == 0 ? 0 : ways.Distance(world, Cell.Of(world.Get<Position>(person)), Reach.Goal(world, home));
-            return Drink(world, ways, springs, person, journey, toHome) ?? walk;
+            if (walk.Target == 0)
+            {
+                return NoWays.Stay(world, ways, springs, person, journey);
+            }
+            return Drink(world, ways, springs, person, journey, NoWays.MostForWater(world, ways, person, home, 2 * Detour)) ?? walk;
         }
         Money.Wages.Trip(world, person);
         world.Remove<Journey>(person);
         world.Remove<Lookout>(person);
+        NoWays.Forget(world, city, journey);
         Outcomes.Home(world, city, person, journey);
         return null;
     }

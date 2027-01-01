@@ -32,7 +32,7 @@ internal sealed partial class DealPage : PageFrame
 
     private readonly PlayState _play;
     private readonly IconStudio _studio;
-    private (int, DealParts, DealParts, string?, bool?, int?, string?, bool, bool) _seen;
+    private (int, DealParts, DealParts, string?, bool?, int?, string?, bool, string?) _seen;
     private long _seenAt = long.MinValue;
     private DealDraft? _sent;
     private long _sentAt;
@@ -84,7 +84,7 @@ internal sealed partial class DealPage : PageFrame
         var draft = _play.Draft;
 
         // The square can be ready or taken down at any moment.
-        var now = (draft.City, draft.Gives, draft.Gets, DealGuess.Obstacle(World, Texts, draft), _play.Board, offer, draft.Limit, _sent is not null, DealRules.IsTimeToGo(World));
+        var now = (draft.City, draft.Gives, draft.Gets, DealGuess.Obstacle(World, Texts, draft), _play.Board, offer, draft.Limit, _sent is not null, DealRows.Leaves(World, Texts, draft.City, draft.IsPresent));
         // A new page takes the button away below a finger that is still down, and the click gets lost.
         if (!Input.IsMouseButtonPressed(MouseButton.Left) && (now != _seen || _seenAt == long.MinValue || Math.Abs(World.Now - _seenAt) > TicksBetweenLooks))
         {
@@ -96,7 +96,7 @@ internal sealed partial class DealPage : PageFrame
             else
             {
                 var (guess, board) = (DealGuess.Of(World, Texts, draft), _play.Board is { } side ? DealBoard.Of(World, Texts, draft, side) : null);
-                Look(draft.City, $"{draft.Gives};{draft.Gets};{now.Item4};{guess};{_play.Board};{_sent is not null};{DealRules.IsTimeToGo(World)};{string.Join('|', board ?? [])}", page => Ours(page, draft, guess, now.Item4, board));
+                Look(draft.City, $"{draft.Gives};{draft.Gets};{now.Item4};{guess};{_play.Board};{_sent is not null};{DealRows.Leaves(World, Texts, draft.City, draft.IsPresent)};{string.Join('|', board ?? [])}", page => Ours(page, draft, guess, now.Item4, board));
             }
         }
         Put();
@@ -140,7 +140,7 @@ internal sealed partial class DealPage : PageFrame
         page.AddChild(Guess(guess));
         page.AddChild(new PartLine());
         var (word, help) = draft.IsPresent ? ("deal.send.present", "deal.send.present.help") : ("deal.send.messenger", "deal.send.help");
-        var leaves = DealRows.Leaves(World, Texts);
+        var leaves = DealRows.Leaves(World, Texts, draft.City, draft.IsPresent);
         var send = DealLook.Button("SendDeal", Texts["deal.send"], obstacle ?? leaves ?? Texts[word], ButtonWide, () => Send(draft), true, obstacle is not null || _sent is not null);
         var cancel = DealLook.Button("CancelDeal", Texts["deal.cancel"], "", ButtonWide, () =>
         {

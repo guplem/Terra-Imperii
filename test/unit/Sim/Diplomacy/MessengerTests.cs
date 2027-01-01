@@ -124,7 +124,7 @@ public sealed class MessengerTests
             copy.Set(copy.Create(), new Relation(city, 0, new([new(RelationPart.Trade, RelationCause.Exchanges, 600)]), LastMessage: 0));
             copy.Set(copy.Create(), new Grievance(
                 city, 0, GrievanceCause.Building, Zone.Center, mill.Id, SmallTown.At(78, 60), 20, Talks.Refused, -2 * Day, asked, true));
-            for (var i = 0; i < Day + DiplomacySystem.LastStart; i++)
+            for (var i = 0; i < Day + 2_700; i++)
             {
                 copy.Tick();
             }

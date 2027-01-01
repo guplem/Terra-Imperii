@@ -10,9 +10,6 @@ namespace Terra.Sim.Deals;
 /// <summary>Does what the two cities promised, and sees when somebody does not.</summary>
 public static class Promises
 {
-    /// <summary>A person who starts later comes home at night.</summary>
-    private const int LastStart = DiplomacySystem.LastStart;
-
     public static void Begin(World world, Entity deal, int giver, int taker, DealPart part)
     {
         var left = part.Kind switch
@@ -136,9 +133,6 @@ public static class Promises
         }
         return end;
     }
-
-    /// <summary>Somebody can begin a walk to the other city now, and is home before the night.</summary>
-    public static bool IsTimeToGo(World world) => !Clock.IsWinter(world.Now) && Clock.TimeOfDay(world.Now) <= LastStart;
 
     /// <summary>Who gives something for nothing brings it. In each other deal, who gets the goods fetches them.</summary>
     public static bool IsBrought(World world, Promise promise) => world.TryGet<Deal>(new(promise.Deal), out var deal) && deal.IsPresentOf(promise.Giver);

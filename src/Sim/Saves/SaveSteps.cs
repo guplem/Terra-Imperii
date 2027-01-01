@@ -374,6 +374,8 @@ internal static class SaveSteps
         saved => Add(saved, "Terra.Sim.Terrain.GameChoices", "Cheats", 0L),
         // 55: a season has three days. Before, it was one day.
         LongerSeasons.Begin,
+        // 56: a guest knows when to go home. With 0, somebody who waits looks at the sun again.
+        saved => Add(saved, "Terra.Sim.Diplomacy.Journey", "Until", 0L),
     ];
 
     // Not each old save has the kind.

@@ -190,6 +190,9 @@ public enum Objection : byte
 
     /// <summary>Our own people need the food of the offer, so we took it back before an answer.</summary>
     Hungry,
+
+    /// <summary>Our messenger did not reach the other city: the way is closed, or too long for a day.</summary>
+    NoWay,
 }
 
 /// <summary>What the last answer of a neighbor was. It is the component of its own entity.</summary>

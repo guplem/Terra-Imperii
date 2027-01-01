@@ -19,8 +19,8 @@ public sealed class DiplomacySystem(Ways ways) : ISystem
     private const int Interval = 200;
     private const int Day = Calendar.TicksPerDay;
 
-    /// <summary>A messenger who starts later comes home at night.</summary>
-    internal const int LastStart = Day * 3 / 10;
+    /// <summary>So often somebody looks if a person on the way must turn round.</summary>
+    private const int LooksAtTheSun = 100;
 
     private const int Close = 60;
 
@@ -29,6 +29,10 @@ public sealed class DiplomacySystem(Ways ways) : ISystem
     public void Tick(World world)
     {
         SharedViews.EndOld(world);
+        if (world.Now % LooksAtTheSun == 0)
+        {
+            TurnRound(world);
+        }
         foreach (var (entity, _) in world.All<City>())
         {
             var city = entity.Id;
@@ -42,6 +46,18 @@ public sealed class DiplomacySystem(Ways ways) : ISystem
             foreach (var other in Rhythm.Listeners(world, city))
             {
                 Think(world, city, other);
+            }
+        }
+    }
+
+    // The walk is one long action, and nobody plans before its end.
+    private void TurnRound(World world)
+    {
+        foreach (var (person, journey) in world.All<Journey>())
+        {
+            if (DayTrip.IsTooLong(world, ways, person, journey))
+            {
+                world.Remove<Actions.Doing>(person);
             }
         }
     }
@@ -64,13 +80,12 @@ public sealed class DiplomacySystem(Ways ways) : ISystem
         var isNewDay = Clock.TimeOfDay(world.Now) < Interval;
         _land.Look(world, city, other, isNewDay);
         Feel(world, city, other, isNewDay);
-        var isFirst = Relations.Of(world, city, other).LastMessage < 0;
-        // Nobody travels in the snow, or far in the evening. The first messenger is in no hurry and takes the time.
-        if (Clock.IsWinter(world.Now) || (Clock.TimeOfDay(world.Now) > LastStart && !isFirst))
+        // Nobody travels in the snow.
+        if (Clock.IsWinter(world.Now))
         {
             foreach (var (entity, agreement) in world.All<Agreement>())
             {
-                if (Clock.IsWinter(world.Now) && agreement.Pause != Pause.Winter && agreement.Carrier == city)
+                if (agreement.Pause != Pause.Winter && agreement.Carrier == city)
                 {
                     world.Set(entity, agreement with { Pause = Pause.Winter });
                 }
@@ -82,9 +97,12 @@ public sealed class DiplomacySystem(Ways ways) : ISystem
         {
             return;
         }
-        SendCarriers(world, city, other);
-        // Soldiers are the answer now, and nobody talks.
-        if (Raids.Of(world, city, other) != null)
+        if (DayTrip.When(world, city, other, Purpose.Trade) == Departure.Now)
+        {
+            SendCarriers(world, city, other);
+        }
+        // Soldiers are the answer now, and nobody talks. In the other case, the messenger leaves on another morning.
+        if (Raids.Of(world, city, other) != null || DayTrip.When(world, city, other, Purpose.Greet) != Departure.Now)
         {
             return;
         }
@@ -162,7 +180,7 @@ public sealed class DiplomacySystem(Ways ways) : ISystem
             }
             if (sent > 0)
             {
-                world.Set(entity, debt with { Next = world.Now + Day - LastStart, Carriers = sent, Pause = Pause.None });
+                world.Set(entity, debt with { Next = world.Now + (Day / 2), Carriers = sent, Pause = Pause.None });
                 if (debt.Pause != Pause.None && !world.All<Agreement>().Any(item => item.Component.Carrier == city && item.Component.Partner == other && item.Component.Pause != Pause.None))
                 {
                     News.TakeBack(world, NoticeKind.TradeWaits, other, city); // They come today after all.

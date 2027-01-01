@@ -38,6 +38,9 @@ public static class MessengerWords
     /// <summary>Two minutes on foot. An earlier notice would only make the player wait.</summary>
     private const int Near = 120_000;
 
+    /// <summary>One minute at normal speed.</summary>
+    private const int Soon = 60 * World.TicksPerSecond;
+
     /// <summary>The messenger who waits for the player, or null.</summary>
     /// <param name="world">The world.</param>
     /// <param name="city">Only a messenger of this city, or of each one with null.</param>
@@ -46,6 +49,17 @@ public static class MessengerWords
             .Select(item => (int?)item.Entity.Id).FirstOrDefault();
 
     public static bool IsWaiting(World world, int person) => world.TryGet<Journey>(new(person), out var journey) && IsWaiting(journey);
+
+    /// <summary>How long a guest still waits, as the end of a key: until the evening, only a short time, or nothing for who comes from very far.</summary>
+    internal static string Until(World world, int person) =>
+        !world.TryGet<Journey>(new(person), out var journey) || journey.Until == 0 ? ""
+        : journey.Until - world.Now <= Soon ? ".soon"
+        : Clock.IsNight(journey.Until) ? "" : ".day";
+
+    /// <summary>What comes of no answer. It is true for each purpose, so the player can choose to go on.</summary>
+    public static string Patience(World world, Texts texts, int person) =>
+        texts[world.TryGet<Journey>(new(person), out var journey) && (Journey.IsWarning(journey.Purpose) || journey.Purpose is Purpose.Complain or Purpose.ComplainOfTrees or Purpose.ComplainOfViolence or Purpose.ComplainOfDeal)
+            ? "messenger.patience.no" : "messenger.patience"];
 
     /// <summary>
     /// Somebody carries our answer home to this city. The city hears it only then, so the relation does not change before.
