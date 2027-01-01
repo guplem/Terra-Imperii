@@ -106,6 +106,21 @@ internal sealed class SiteGround
         }
     }
 
+    /// <summary>The edge of its floor and its foot on the land, as two rings in the world.</summary>
+    public IReadOnlyList<Vector3[]> Rings
+    {
+        get
+        {
+            if (!IsStone)
+            {
+                return [[.. _form.Rim.Select(at => Place * new Vector3(at.X, 0, at.Y))], [.. _earth.Select(side => Place * new Vector3(side.Foot.X, side.High, side.Foot.Y))]];
+            }
+            var (low, high) = (_form.Square.Position, _form.Square.End);
+            Vector3[] top = [.. new Vector2[] { low, new(high.X, low.Y), high, new(low.X, high.Y) }.Select(at => Place * new Vector3(at.X, 0, at.Y))];
+            return [top, [.. top.Select(at => at with { Y = _land(at.X, at.Z) })]];
+        }
+    }
+
     /// <summary>The height below a foot in the world, or null where the land has nothing of this ground.</summary>
     public float? HeightAt(float x, float z)
     {

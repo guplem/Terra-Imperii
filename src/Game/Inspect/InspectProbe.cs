@@ -35,6 +35,9 @@ internal sealed class InspectProbe(
         }
     }
 
+    /// <summary>The shapes of the next step of F3. Nothing of them exists before this.</summary>
+    public InspectShapesView Shapes() => new(play.World, land, city, people, () => direct.Person != 0 ? direct.Place : new(camera.Shown.X, camera.Shown.Z));
+
     /// <summary>Call it in each picture.</summary>
     public void Count()
     {

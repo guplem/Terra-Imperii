@@ -6,7 +6,7 @@ Read this before you make or change a panel, a menu or a tip. `docs/look.md` say
 
 ## The eleven parts
 
-Each part has one meaning, one place, one color rule and one sign. Use these parts and no others. The one exception is the text of F3 (`InspectView`): it is for the agents who read a screenshot, so it is plain text on a dark ground.
+Each part has one meaning, one place, one color rule and one sign. Use these parts and no others. The one exception is the text of F3 (`InspectView`): it is for the agents who read a screenshot, so it is plain text on a dark ground. Its second step adds colored shapes in the world (`InspectShapes`), and the text says what each color means.
 
 1. **Head.** _Who is it._ It stands at the top left: the picture, the name, and the age as a number. A click on the picture goes there. A thing of another city has a thin band in the color of that city over its head, and its flag in the head.
 2. **Now line** (`StateLine`). _What happens, and is something wrong._ It stands below the name, on one line, with at most five words. Only a site has six, which are the words of the person. After it comes a link to the place that can help. Dark is normal. Amber with "!" waits. Red with a triangle is a danger. When there is nothing to say, there is no line.
