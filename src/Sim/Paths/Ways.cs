@@ -165,62 +165,6 @@ public sealed partial class Ways(Travel travel = Travel.Feet)
     }
 
     /// <summary>
-    /// The next cell for this person. A person who meets a new wall takes a <see cref="Detour"/>. Else the old way
-    /// calls the person back to the wall at the next step.
-    /// </summary>
-    internal Cell Next(World world, Entity person, Cell from, Cell goal)
-    {
-        Refresh(world);
-        var start = _map.Index(from);
-        if (_map.WayOut(start) != start)
-        {
-            return _map.At(_map.WayOut(start));
-        }
-        goal = Leading(world, person, start, goal);
-        if (!IsLate)
-        {
-            return _map.At(Known(world, goal).Next(start));
-        }
-        if (world.TryGet<Detour>(person, out var detour))
-        {
-            if (detour.Goal == goal && Beat(_map.Index(goal), world.Now) <= detour.Since)
-            {
-                return _map.At(Fresh(world, goal).Next(start));
-            }
-            world.Remove<Detour>(person);
-        }
-        // The old map can have no way where the new one has a short one. It must not search the whole land for that.
-        if (Open(world, start, goal, Far + Leg) is { } next)
-        {
-            return _map.At(next);
-        }
-        world.Set(person, new Detour(goal, world.Now));
-        return _map.At(Fresh(world, goal).Next(start));
-    }
-
-    // The place to search the way to: the goal, or a waypoint of a long walk.
-    private Cell Leading(World world, Entity person, int start, Cell goal)
-    {
-        if (world.TryGet<Waypoint>(person, out var known) && known.Goal == goal)
-        {
-            var at = _map.Index(known.At);
-            if (known.At == goal || (_blocks.Node(start) != _blocks.Node(at) && _blocks.Region(start) == _blocks.Region(at)))
-            {
-                return known.At;
-            }
-        }
-        // A closed cell has no node. The exact search ends such a walk.
-        var (here, end) = (_blocks.Node(start), _blocks.Node(_map.Index(goal)));
-        var next = goal;
-        if (here != 0 && end != 0 && _blocks.Cost(here, end) is > Far and < FlowField.NoWay and var cost)
-        {
-            next = _map.At(_blocks.Ahead(here, end, ((cost - (Leg / 2)) / Leg) * Leg));
-        }
-        world.Set(person, new Waypoint(goal, next));
-        return next;
-    }
-
-    /// <summary>
     /// Writes the changes of this tick into the state, at its end. So a loaded game knows what each walker knows.
     /// </summary>
     internal void Tell(World world)

@@ -63,7 +63,8 @@ public sealed class CourseTests
     public void A_trunk_stops_a_body_as_far_as_it_is_wide()
     {
         _town.Tree(20, 20);
-        var (at, wide) = Assert.Single(Stride.SolidTrunks(_town.World));
+        var (at, circle) = Assert.Single(Stride.SolidTrunks(_town.World));
+        var wide = circle().Max(corner => corner.Z) - at.Z;
         var me = _town.Puppet(20, 21);
         var end = Stride.Slide(_town.World, new Ways(), me, new(at.X, at.Z + wide + 100), new(at.X, at.Z + 10));
         Assert.InRange(end.Z - at.Z, wide - 2, wide + 100);

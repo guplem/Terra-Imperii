@@ -1,6 +1,7 @@
 using Terra.Play.Inspect;
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
+using Terra.Sim.Citizens;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
@@ -68,7 +69,7 @@ public sealed class InspectShapesTests
         var them = _town.Person(20, 14);
         _town.World.Set(them, new Owner(2));
         _town.World.Set(them, new Errand(ErrandKind.Haul, store.Id, 0, Good.Wood, 3));
-        _town.World.Set(them, new Doing(Act.WalkTo(store), _town.World.Now));
+        _town.World.Set(them, new Doing(Act.WalkTo(store), _town.World.Now, 0));
         Assert.DoesNotContain(Shapes(), shape => shape.Mark == InspectMark.Way);
         Assert.Equal($"#{them.Id} of another city", Assert.Single(InspectShapes.Words(_town.World, SmallTown.At(20, 20)).People).Words);
     }
@@ -78,7 +79,7 @@ public sealed class InspectShapesTests
     {
         _town.Tree(20, 20);
         Assert.NotEmpty(Shapes());
-        _town.World.Set(_town.World.All<Terra.Sim.Terrain.Land>()[0].Entity, new Vision(true, false));
+        _town.World.Set(_town.World.All<Terra.Sim.Terrain.Land>()[0].Entity, new Vision(false, true));
         Assert.Empty(Shapes());
     }
 
