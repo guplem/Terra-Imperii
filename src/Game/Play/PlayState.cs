@@ -60,6 +60,9 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
     /// <summary>The player walked with the led person since the last look of the lessons.</summary>
     public bool HasWalked { get; set; }
 
+    /// <summary>The thing that the key of a led body acts on, for its mark in the world, or 0.</summary>
+    public int LedTarget { get; set; }
+
     public SmartClick SmartClick { get; } = new(world) { Waiting = () => clock.Waiting };
 
     public Mode Mode { get; private set; }

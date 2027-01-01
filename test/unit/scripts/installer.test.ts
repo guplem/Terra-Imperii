@@ -42,6 +42,8 @@ for (const shell of shells) {
         const tooMuch: string[] = [];
         const wrongBar: string[] = [];
         let numbers = 0;
+        // A slow computer draws few pictures, so the download waits for them and not for a time.
+        from.isHeld = () => pictures.size <= 8 || numbers <= 5;
         const { screen, code } = await runInTerminal(from, {
           command,
           look: ({ screen: now, sent }) => {
@@ -104,11 +106,13 @@ for (const shell of shells) {
       async () => {
         const from = await released({ hideSize: true });
         const texts: string[] = [];
+        const downloading = (): string[] => texts.filter((text) => text.includes("Downloading the game"));
+        from.isHeld = () => downloading().length <= 5;
         const { code } = await runInTerminal(from, {
           command,
           look: ({ screen }) => texts.push(screen.text()),
         });
-        const downloads = texts.filter((text) => text.includes("Downloading the game"));
+        const downloads = downloading();
         expect(code).toBe(0);
         expect(downloads.length).toBeGreaterThan(5);
         expect(downloads.filter((text) => /[1-9]\d*%| of \d/.test(text))).toEqual([]);

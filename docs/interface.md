@@ -139,6 +139,14 @@ Each deal with a neighbor has the same window (`DealPage.cs`): a new offer of ou
 - **On the page of the knowledge,** "Practice" stays gray at its place when no practice helps the piece. So "Build" never moves.
 - **"Give lessons" takes no click,** because each lesson counts as one. It stands there so that the player sees what the lessons bring.
 
+## A led body
+
+The player who leads a person sees two plates (`HandPrompt`).
+
+- **The body, at the lower left** (`BodyPlate`): name, work, the four needs as meters, and the hands with their weight.
+- **The deeds, in the lower middle, a little to the right** (`DeedRows`): the name of the one thing in front, why this person may not use it, and one row for each deed. The strong row has the key, and the wheel moves it. A thin line parts the deeds of the thing from those of the own body. While the body works, only the bar of the work stays.
+- **One soft mark** in the world shows the thing. It does not move and does not blink.
+
 ## The words
 
 - **A sentence may be only** a first lesson, the sentence of a tip, a question of a messenger, the story of a life, the purpose on the card of a building, or the result at the pointer.

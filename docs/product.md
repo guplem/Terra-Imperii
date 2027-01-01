@@ -56,6 +56,7 @@ Direct control runs at normal speed. [P] Direct work (chop, carry, store) comes 
 
 - Who leads a person sees the needs and the work of this person. The offered action belongs to the thing in view. The person can take a tool from its place and use it. [P] (#321)
 - A person whom the player leads stops only at things that the player can see, and walks into an open building from each open side. [P] A house has only its door. Wheels, and people whom nobody leads, keep the way to the door. [A] (#613)
+- A led person sees their needs, their work and their hands. The key acts on the one thing in the middle of the view. In the home of another family, the words say whose it is and where the own bed is. [P] for the wish, [A] for the panels. (#321)
 - A thing that this person may not use says why, such as the bed of somebody else. [P] (#321)
 - A very tired person walks and works slower. Nobody takes the control away from the player. [A] (#321)
 
