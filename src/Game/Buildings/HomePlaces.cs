@@ -13,6 +13,12 @@ internal static class HomePlaces
 
     public const int InOneBed = 2;
     private const float BedHalf = 0.25f;
+    private const float InTheMiddle = 0.5f;
+    private const float Elbows = 0.6f;
+    private const float SameFloor = 0.06f;
+
+    // In degrees from the place of who cooks.
+    private static readonly float[] AroundFire = [0, 145, 215];
 
     // From the top of the straw to the end of the roof: the smoke of a hut goes through the straw.
     private const float InRoof = 0.15f;
@@ -28,6 +34,32 @@ internal static class HomePlaces
 
     /// <summary>A stool or a bench, or null when all are taken.</summary>
     public static Transform3D? Seat(ModelPlaces places, int number) => places.TryGet($"Seat{number + 1}", out var seat) ? seat : null;
+
+    /// <summary>
+    /// The place of a person who eats when all seats are taken. Around a fire in the middle of a hut, there is room on the
+    /// side of the door and behind it, between the beds. In a larger home, it is a place where somebody works.
+    /// </summary>
+    public static Transform3D Standing(ModelPlaces places, int number)
+    {
+        var first = places["Work1"];
+        if (places.TryGet("Fire1", out var fire) && new Vector2(fire.Value.Origin.X, fire.Value.Origin.Z).Length() < InTheMiddle)
+        {
+            var around = new Transform3D(Basis.Identity, fire.Value.Origin with { Y = 0 });
+            var turn = Mathf.DegToRad(AroundFire[number % AroundFire.Length]);
+            return around * new Transform3D(new Basis(Vector3.Up, turn), Vector3.Zero) * around.Inverse() * first;
+        }
+
+        // A place with another height is in the yard.
+        Transform3D[] inside = [.. Enumerable.Range(1, places.Count("Work")).Select(work => places[$"Work{work}"]).Where(work => Mathf.Abs(work.Origin.Y - first.Origin.Y) < SameFloor)];
+        if (inside.Length == 0)
+        {
+            return first;
+        }
+
+        // The next ones stand beside the first ones, one on each side.
+        var row = number / inside.Length;
+        return inside[number % inside.Length] * new Transform3D(Basis.Identity, new((row % 2 == 0 ? -1 : 1) * ((row + 1) / 2) * Elbows, 0, 0));
+    }
 
     /// <summary>Where the smoke of the fire comes out, on the site. A model with no such place lets it through the top of its roof.</summary>
     public static Vector3 Smoke(ModelPlaces places, float height) =>

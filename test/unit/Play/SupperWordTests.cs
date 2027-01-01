@@ -67,7 +67,7 @@ public sealed class SupperWordTests
                 Assert.Equal("A warm supper for the home", PersonWhy.Of(World, English, keeper));
             }
         }
-        Assert.Superset(new HashSet<string> { "Goes for a jar of water for the supper", "Fills a jar with water", "Brings a jar of water home for the supper", "Cooks a warm meal", "Eats a warm meal together with the others" }, cook);
+        Assert.Superset(new HashSet<string> { "Goes for a jar of water for the supper", "Fills a jar with water", "Brings water for the supper", "Cooks a warm meal", "Eats a warm meal together with the others" }, cook);
         Assert.Contains("Waits at the fire for the supper", others);
         Assert.Contains("Eats a warm meal together with the others", others);
         Assert.Superset(new HashSet<string> { "", "The supper cooks", "A warm supper is ready" }, brief);

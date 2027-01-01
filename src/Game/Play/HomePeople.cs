@@ -63,10 +63,11 @@ internal sealed class HomePeople(GameClock clock, CityView city)
         {
             return null;
         }
-        var seat = deed == Deed.Sleep ? null : HomePlaces.Seat(home.Model.Places, _seats.GetValueOrDefault(person.Id));
+        var number = _seats.GetValueOrDefault(person.Id);
+        var seat = deed == Deed.Sleep ? null : HomePlaces.Seat(home.Model.Places, number);
         var (spot, motion) = seat is { } stool ? (stool, deed == Deed.Eat ? People.Move.Eat : People.Move.Sit)
             : deed == Deed.Sleep || (deed == Deed.Rest && !isLed) ? (HomePlaces.Bed(home.Model.Places, _beds.GetValueOrDefault(person.Id)), People.Move.Sleep)
-            : (home.Model.Work(0), Motions.Of(deed));
+            : (deed == Deed.Eat ? HomePlaces.Standing(home.Model.Places, number - home.Model.Places.Count("Seat")) : home.Model.Work(0), Motions.Of(deed));
         return (home.Transform * spot, motion);
     }
 
