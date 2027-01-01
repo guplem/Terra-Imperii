@@ -26,7 +26,8 @@ public sealed record CoinOutlook(int Families, int Left, long Chest, long Purses
 
 /// <summary>
 /// The last four days of the money of a city. It plays these days again with other choices. It only
-/// reads the world, and no chance is in it. New families, and what a family then buys in another way, are not in it.
+/// reads the world, and no chance is in it. New families, and what a family then buys in another way, are not in it. Only a
+/// comfort above its usual price stays in the store when the purse is not enough, as in the rules.
 /// </summary>
 public sealed class CoinYear
 {
@@ -77,6 +78,8 @@ public sealed class CoinYear
             return null;
         }
         var purses = _families.Select(family => family.Coins).ToArray();
+        var bought = _families.Select(family => Enumerable.Range(0, _known).Select(day => At(family.Days, day)).ToArray()).ToArray();
+        var costs = bought.Select(days => days.Select(day => day.Cost(budget)).ToArray()).ToArray();
         var fed = new bool[purses.Length];
         var taxed = new bool[purses.Length];
         var (chest, paid, sold, taxes, percent, shortIn, looks) = (_chest.Coins, 0L, 0L, 0L, _chest.Percent, 0, 0);
@@ -96,16 +99,20 @@ public sealed class CoinYear
             for (var i = 0; i < purses.Length; i++)
             {
                 var known = At(_families[i].Days, day);
+                if (step == 0 || (first + step) % Steps == 0)
+                {
+                    bought[i][day] = known.WithinMeans(budget, purses[i] + (known.Work * pay / 100 * percent / 100));
+                    costs[i][day] = bought[i][day].Cost(budget);
+                }
                 var wage = Math.Min(chest, known.Work * pay / 100 * percent / 100 / Steps);
-                var price = ((known.Food * budget.Percent(CoinLever.Food)) + (known.Fuel * budget.Percent(CoinLever.Fuel))
-                    + (known.Comfort * budget.Percent(CoinLever.Comfort))) / 100 / Steps;
+                var price = costs[i][day] / Steps;
                 var spent = Math.Min(price, purses[i] + wage);
                 purses[i] += wage - spent;
                 (chest, paid, sold) = (chest - wage + spent, paid + wage, sold + spent);
                 fed[i] = step >= all - Steps && (fed[i] || spent < price);
                 if ((first + step) % Steps == Steps - 1)
                 {
-                    var tax = purses[i] * budget.Percent(CoinLever.Tax) / 100;
+                    var tax = purses[i] * budget.TaxPercent / 100;
                     purses[i] -= tax;
                     (chest, taxes, taxed[i]) = (chest + tax, taxes + tax, tax >= CoinMood.Seen);
                 }
@@ -115,7 +122,8 @@ public sealed class CoinYear
         for (var i = 0; i < purses.Length; i++)
         {
             var family = _families[i];
-            var money = new FamilyMoney(family.Days.Any(day => day.Due > 0), family.Days.Any(day => day.Usual > 0), taxed[i], fed[i],
+            PurseDay[] days = [.. family.Days.SkipLast(_known), .. bought[i].TakeLast(family.Days.Count)];
+            var money = new FamilyMoney(CoinMood.GoodsOf(budget, days), family.Days.Any(day => day.Usual > 0), taxed[i], fed[i],
                 CoinMood.PercentOf(family.Days.Sum(day => day.Work) * pay / 100, family.Days.Sum(day => day.Usual), percent));
             mood += CoinMood.Of(budget, percent < 100, money).Sum(reason => reason.Value) * family.People * 100;
             people += family.People;

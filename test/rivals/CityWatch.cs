@@ -195,7 +195,7 @@ internal sealed class CityWatch(World world, int city, int place)
         _log = log;
         if (CoinRules.BudgetOf(world, city) is var budget && budget != _budget)
         {
-            _events.Add($"prices of food {budget.Percent(CoinLever.Food)}%, fuel {budget.Percent(CoinLever.Fuel)}% and comforts {budget.Percent(CoinLever.Comfort)}%, tax {budget.Percent(CoinLever.Tax)}%");
+            _events.Add($"own prices: {budget.Prices.Coins}, tax {budget.TaxPercent}%");
             _budget = budget;
         }
         _closed += Ownership.Cities(world).Any(other => Relations.Of(world, city, other).Stance == Stance.Closed) ? 1 : 0;

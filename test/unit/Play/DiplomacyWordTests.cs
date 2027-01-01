@@ -181,7 +181,7 @@ public sealed class DiplomacyWordTests
             town.World.Set(new Entity(city), Character.Usual with { Greed = greed });
             return RelationWords.Character(town.World, English, city)[0];
         }
-        Assert.Contains("high prices", Says(70), StringComparison.Ordinal);
+        Assert.Contains("a high tax", Says(70), StringComparison.Ordinal);
         Assert.Contains("a little greedy", Says(69), StringComparison.Ordinal);
         Assert.Contains("a little proud", Says(31), StringComparison.Ordinal);
         Assert.Contains("pay their own workers well", Says(30), StringComparison.Ordinal);

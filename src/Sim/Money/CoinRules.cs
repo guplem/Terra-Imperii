@@ -2,7 +2,6 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Families;
-using Terra.Sim.Goods;
 
 namespace Terra.Sim.Money;
 
@@ -44,9 +43,6 @@ public static class CoinRules
 
     /// <summary>What the player chose for this city.</summary>
     public static Budget BudgetOf(World world, int city = Ownership.FirstCity) => Of(world, city)?.Budget ?? Budget.Normal;
-
-    /// <summary>What a family pays for one unit, in hundredths, or 0 when the good is not for sale.</summary>
-    public static int Price(Good good, Budget budget) => GoodKinds.Of(good).HomePrice * budget.Percent(Levers.Of(good)) * (Hundred / 100);
 
     /// <summary>The part of each pay that the chest can give now, in percent.</summary>
     public static int PayPercent(World world, int city = Ownership.FirstCity) => Of(world, city)?.Percent ?? 100;

@@ -25,7 +25,7 @@ public sealed class ComfortTests
         Assert.All(PeopleKinds.Known.SelectMany(people => people.Comforts), good =>
         {
             Assert.True(GoodKinds.Of(good) is { IsComfort: true, HomePrice: > 0 }, $"{good}");
-            Assert.Equal(CoinLever.Comfort, Levers.Of(good));
+            Assert.Equal(PriceGroup.Comfort, PriceRules.GroupOf(good));
         });
     }
 

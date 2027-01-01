@@ -50,7 +50,7 @@ internal static class Dreams
             {
                 foreach (var good in Comforts.Of(world, city))
                 {
-                    if (GoodKinds.Of(good).IsWorn && terms.Savings(family[0]) < CoinRules.Price(good, CoinRules.BudgetOf(world, city)) && Shops.For(world, new(resident.Home), good) is not null)
+                    if (GoodKinds.Of(good).IsWorn && terms.Savings(family[0]) < terms.PriceFor(new(resident.Home), good).Coins && Shops.For(world, new(resident.Home), good) is not null)
                     {
                         world.Set(dreamer, new Dream(good, world.Now));
                         break;

@@ -10,7 +10,7 @@ using Terra.Sim.Orders;
 namespace Terra.Sim.Cities.Planning;
 
 /// <summary>
-/// Leads the money of a city with the orders of a player: prices, tax, pay, and the stores that sell to families. Its character says what it
+/// Leads the money of a city with the orders of a player: tax, pay, and the stores that sell to families. Its character says what it
 /// likes. Before each choice it asks the same forecast as the player, so its chest does not run dry.
 /// </summary>
 /// <param name="world">The world.</param>
@@ -36,7 +36,7 @@ internal sealed class Treasurer(World world, int city, Mayor mayor, int every, C
     // Logs and stones lie in the open, so everybody who comes by sees the heaps. Bricks and tiles cost work, and houses need them more.
     private static readonly Good[] Heaps = [Good.Wood, Good.Stone];
 
-    private static readonly Budget Dear = new(Food: 2, Comfort: 2, Tax: 2);
+    private static readonly Budget Taxed = new(Tax: 2);
 
     /// <summary>One look, in the first decision of a day.</summary>
     public void Look()
@@ -55,9 +55,16 @@ internal sealed class Treasurer(World world, int city, Mayor mayor, int every, C
         }
         OpenStores();
         var (budget, pay) = Choice();
-        foreach (var lever in Enum.GetValues<CoinLever>().Where(lever => CoinRules.BudgetOf(world, city)[lever] != budget[lever]))
+        var now = CoinRules.BudgetOf(world, city);
+        if (now.Tax != budget.Tax)
         {
-            Give(new ChooseCoins(lever, budget[lever]));
+            Give(new ChooseTax(budget.Tax));
+        }
+
+        // A computer city keeps the usual prices. An old save can have others.
+        foreach (var good in PriceRules.Sold.Where(good => now.Coins(good) != PriceRules.Usual(good)))
+        {
+            Give(new ChoosePrice(good, PriceRules.Usual(good)));
         }
         Pay(pay);
     }
@@ -65,13 +72,13 @@ internal sealed class Treasurer(World world, int city, Mayor mayor, int every, C
     // What the city likes comes first, and then each step brings more coins to the chest.
     private (Budget Budget, int Pay) Choice()
     {
-        var likes = character.IsClear(Trait.Greedy) && Mood.Average(world, city) >= LowMood ? Dear : Budget.Normal;
+        var likes = character.IsClear(Trait.Greedy) && Mood.Average(world, city) >= LowMood ? Taxed : Budget.Normal;
         var pay = character.IsClear(Trait.Proud) ? ProudPay : PayPart.Usual;
         (Budget Budget, int Pay)[] steps =
         [
             (likes, pay),
             (likes, PayPart.Usual),
-            .. Enumerable.Range(likes.Tax + 1, Levers.Percents(CoinLever.Tax).Length - likes.Tax - 1).Select(tax => (likes with { Tax = tax }, PayPart.Usual)),
+            .. Enumerable.Range(likes.Tax + 1, Budget.Taxes.Length - likes.Tax - 1).Select(tax => (likes with { Tax = tax }, PayPart.Usual)),
         ];
         var year = CoinYear.Of(world, city);
         var now = PayNow;

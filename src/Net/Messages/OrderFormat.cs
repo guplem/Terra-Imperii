@@ -153,8 +153,17 @@ internal static class OrderFormat
             case SellHere sell:
                 Start(to, 37, sell.Store, sell.IsOn ? 1 : 0);
                 break;
-            case ChooseCoins choose:
-                Start(to, 38, (int)choose.Lever, choose.Step);
+            case ChooseTax tax:
+                Start(to, 38, tax.Step);
+                break;
+            case ChoosePrice price:
+                Start(to, 47, (int)price.Good, price.Coins);
+                break;
+            case FixPrice fix:
+                Start(to, 48, fix.Store, (int)fix.Good, fix.Coins);
+                break;
+            case FreePrice free:
+                Start(to, 49, free.Store, (int)free.Good);
                 break;
             case ChoosePay pay:
                 Start(to, 40, (int)pay.Work, (int)pay.Type, (int)pay.Rate.Way, pay.Rate.Coins, pay.Rate.Bring);
@@ -227,7 +236,7 @@ internal static class OrderFormat
             35 => new StopAsking(from.Int(), Known<Good>(from), from.Count(1) == 1),
             36 => new ChooseKeeper(from.Int(), from.Int()),
             37 => new SellHere(from.Int(), from.Count(1) == 1),
-            38 => new ChooseCoins(Known<CoinLever>(from), from.Int()),
+            38 => new ChooseTax(from.Int()),
             39 => new HoldFeast(),
             40 => new ChoosePay(Known<PaidWork>(from), Known<BuildingType>(from), Rate(from)),
             41 => new ChooseOwnPay(from.Int(), from.Count(1) == 1 ? Rate(from) : NoRate(from)),
@@ -235,6 +244,9 @@ internal static class OrderFormat
             43 => new MoveHome(from.Int(), from.Int()),
             44 => new Cheat(Known<CheatKind>(from), from.Text(Cheat.LongestName * 4)),
             46 => new DropStep(from.Int(), from.Int()),
+            47 => new ChoosePrice(Known<Good>(from), from.Int()),
+            48 => new FixPrice(from.Int(), Known<Good>(from), from.Int()),
+            49 => new FreePrice(from.Int(), Known<Good>(from)),
             _ => throw new DamagedException($"The order {kind} is not known."),
         };
     }

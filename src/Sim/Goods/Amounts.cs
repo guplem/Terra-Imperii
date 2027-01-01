@@ -29,6 +29,9 @@ public sealed class Amounts : IEquatable<Amounts>
 
     public Amounts Times(int count) => new([.. _of.Select(amount => amount * count)]);
 
+    /// <summary>One of so many equal parts. The rest is lost.</summary>
+    public Amounts Part(int parts) => new([.. _of.Select(amount => amount / parts)]);
+
     public Amounts Plus(Amounts other) => new([.. _of.Select((amount, good) => amount + other._of[good])]);
 
     public Amounts Minus(Amounts other) => new([.. _of.Select((amount, good) => amount - other._of[good])]);

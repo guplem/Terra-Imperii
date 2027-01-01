@@ -16,7 +16,10 @@ namespace Terra.Sim.Money;
 /// The one question of the plan: where may this family take a good, and does it pay. It lives for one tick. The needs, the
 /// keeper and the board ask here, so no other rule knows a price.
 /// </summary>
-internal sealed class Terms(World world)
+/// <param name="world">The world.</param>
+/// <param name="available">The units of a store that nobody else takes, when a plan knows it.</param>
+/// <param name="canReach">Somebody can walk from this home to this store now, when a plan knows the ways.</param>
+internal sealed partial class Terms(World world, Func<Entity, Good, int>? available = null, Func<Entity, Entity, bool>? canReach = null)
 {
     /// <summary>A family that cannot pay so many logs gets its wood for nothing. Nobody walks for a single one.</summary>
     internal const int FewLogs = 2;
@@ -33,6 +36,7 @@ internal sealed class Terms(World world)
     /// <summary>
     /// A family with an open place near that has the good takes it there. All others take it from every store, as before
     /// coins. What the player keeps with a least goes to a family that cannot pay, and to others only when no place near sells more.
+    /// A family that pays never goes to a place that is dearer than its best one (<see cref="ShopFor"/>).
     /// </summary>
     public bool MayTake(Entity home, Entity from, Good good)
     {
@@ -42,9 +46,10 @@ internal sealed class Terms(World world)
         }
         var isGiven = IsGiven(home, good);
         var hasSome = false;
+        var most = _hasOwn && !isGiven ? PriceFor(home, good).Coins : int.MaxValue;
         foreach (var shop in Near(home))
         {
-            var isHere = Left(shop, good, isGiven) > 0;
+            var isHere = Left(shop, good, isGiven) > 0 && (!_hasOwn || isGiven || At(shop, good).Coins <= most);
             if (isHere && shop == from)
             {
                 return true;
@@ -71,21 +76,27 @@ internal sealed class Terms(World world)
     public bool IsGiven(Entity home, Good good) => _given.TryGetValue((home.Id, good), out var known) ? known : _given[(home.Id, good)] = IsSold(home, good)
         && (!HasNear(home) || (GoodKinds.Of(good).Meal != null ? People(home).Any(IsPoor) : Affords(home, good) < (good == Good.Wood ? FewLogs : 1)));
 
+    /// <summary>The same for the wood of this place, which can ask more than the stores near the home.</summary>
+    public bool IsGiven(Entity home, Good good, Entity from) =>
+        good == Good.Wood && _hasOwn ? IsSold(home, good) && (!HasNear(home) || Affords(home, good, 0, from) < FewLogs) : IsGiven(home, good);
+
     /// <summary>The same for a person who is hungry on the way.</summary>
     public bool IsFed(Entity person, Cell here) => CoinRules.Sells(world, Ownership.Of(world, person))
         && (IsPoor(person) || !(HomeOf(person) is { } home && HasNear(home)) && !Open(Ownership.Of(world, person)).Exists(shop => IsNear(here, shop)));
 
     /// <summary>The units that the purses of a home can pay completely.</summary>
-    public int Affords(Entity home, Good good) => HasPrice(home, good) ? Units(Coins(home), home, good) : int.MaxValue;
-
-    /// <summary>The same with what a full basket leaves in the purses.</summary>
-    public int Affords(Entity home, Good good, long spent) => HasPrice(home, good) ? Units(Coins(home) - spent, home, good) : int.MaxValue;
+    /// <param name="home">The home.</param>
+    /// <param name="good">What it buys.</param>
+    /// <param name="spent">What the basket costs already.</param>
+    /// <param name="from">The place that sells, or null for the one where the family would go.</param>
+    public int Affords(Entity home, Good good, long spent = 0, Entity? from = null) => HasPrice(home, good) ? Units(Coins(home) - spent, PriceIn(home, good, from)) : int.MaxValue;
 
     /// <summary>The units of a comfort that a home buys from its savings now. All families of the home pay a part of it.</summary>
     /// <param name="home">The home.</param>
     /// <param name="good">A good that stays in the home or that people eat.</param>
-    /// <param name="spent">What a full basket leaves in the purses.</param>
-    public int Enjoys(Entity home, Good good, long spent)
+    /// <param name="spent">What the basket costs already.</param>
+    /// <param name="from">The place that sells, or null for the one where the family would go.</param>
+    public int Enjoys(Entity home, Good good, long spent, Entity? from = null)
     {
         if (!HasPrice(home, good))
         {
@@ -101,14 +112,14 @@ internal sealed class Terms(World world)
             }
             least = Math.Min(least, (Savings(family.Key) * people.Count / family.Count()) - spent);
         }
-        return least == long.MaxValue ? 0 : Units(least, home, good);
+        return least == long.MaxValue ? 0 : Units(least, PriceIn(home, good, from));
     }
 
     /// <summary>The store where this person buys clothes now, or null. Without a sale, everybody takes them from each store.</summary>
     public Entity? WornFor(Entity person, Good good)
     {
         var head = FamilyUnits.HeadOf(world, person);
-        if (HomeOf(person) is not { } home || !HasNear(home) || Savings(head) < Price(person, good) || Next(home, head) != good)
+        if (HomeOf(person) is not { } home || !HasNear(home) || Savings(head) < PriceFor(home, good).Coins || Next(home, head) != good)
         {
             return null;
         }
@@ -126,7 +137,7 @@ internal sealed class Terms(World world)
     public bool HasSale(Entity person, Good good) => IsSold(person, good);
 
     /// <summary>The coins that this family can spend on nice things.</summary>
-    public long Savings(Entity head) => Free(head) - Comforts.Kept(world, Ownership.Of(world, head), PeopleOf(head));
+    public long Savings(Entity head) => Free(head) - Kept(head, PeopleOf(head));
 
     /// <summary>The number of people in the family of this person.</summary>
     public int PeopleOf(Entity person) => (_families ??= Families()).GetValueOrDefault(FamilyUnits.HeadOf(world, person), 1);
@@ -158,12 +169,16 @@ internal sealed class Terms(World world)
         return _next[(home.Id, head.Id)] = next;
     }
 
-    /// <summary>The units that this person can pay alone, for a meal.</summary>
+    /// <summary>The units that this person can pay alone for a meal, in the cheapest place of the city.</summary>
     public int AffordsMeal(Entity person, Good good) =>
-        IsSold(person, good) ? Units(Free(FamilyUnits.HeadOf(world, person)), person, good) : int.MaxValue;
+        IsSold(person, good) ? Units(Free(FamilyUnits.HeadOf(world, person)), Cheapest(Ownership.Of(world, person), good)) : int.MaxValue;
 
-    /// <summary>What these units cost this home, or 0 when it gets them for nothing.</summary>
-    public long Cost(Entity home, Good good, int units) => HasPrice(home, good) && !IsGiven(home, good) ? Price(home, good) * units : 0;
+    /// <summary>The same in this place.</summary>
+    public int AffordsMeal(Entity person, Good good, Entity from) =>
+        IsSold(person, good) ? Units(Free(FamilyUnits.HeadOf(world, person)), At(from, good).Coins) : int.MaxValue;
+
+    /// <summary>What these units of this place cost this home, or 0 when it gets them for nothing.</summary>
+    public long Cost(Entity home, Good good, int units, Entity from) => HasPrice(home, good) && !IsGiven(home, good, from) ? (long)PriceIn(home, good, from) * units : 0;
 
     /// <summary>The nearest open place where a person on the way can buy the good, or null when it is far.</summary>
     public Entity? OnTheWay(Ways ways, Entity person, Cell here, Good good, bool isGiven, Func<Entity, bool> has)
@@ -172,17 +187,25 @@ internal sealed class Terms(World world)
         {
             return null;
         }
-        var closest = new Closest(world, ways, here);
-        var hasSome = false;
-        foreach (var shop in Open(Ownership.Of(world, person)))
+        // A person eats where the own family buys, when that place is near here. Else the nearest place that the purse can pay is good.
+        var most = _hasOwn && !isGiven && HomeOf(person) is { } home && HasNear(home) ? PriceFor(home, good).Coins : int.MaxValue;
+        return Nearest(most) ?? (most < int.MaxValue ? Nearest(int.MaxValue) : null);
+
+        Entity? Nearest(int most)
         {
-            if (IsNear(here, shop) && Left(shop, good, isGiven) > 0 && has(shop))
+            var closest = new Closest(world, ways, here);
+            var hasSome = false;
+            foreach (var shop in Open(Ownership.Of(world, person)))
             {
-                closest.See(shop, Reach.Goal(world, shop));
-                hasSome = true;
+                if (IsNear(here, shop) && Left(shop, good, isGiven) > 0 && has(shop)
+                    && (!_hasOwn || isGiven || (At(shop, good).Coins <= most && AffordsMeal(person, good, shop) > 0)))
+                {
+                    closest.See(shop, Reach.Goal(world, shop));
+                    hasSome = true;
+                }
             }
+            return hasSome && closest.Best() is { } best && best.Cost <= Shops.NearCost ? best.Place : null;
         }
-        return hasSome && closest.Best() is { } best && best.Cost <= Shops.NearCost ? best.Place : null;
     }
 
     // It cannot pay the cheapest food for one meal of each person. A new family gets its first coins a moment after it comes, so
@@ -190,8 +213,7 @@ internal sealed class Terms(World world)
     internal bool IsPoor(Entity person)
     {
         _families ??= Families();
-        var budget = CoinRules.BudgetOf(world, Ownership.Of(world, person));
-        var meal = GoodKinds.Foods.Where(food => GoodKinds.Of(food).HomePrice > 0).Min(food => CoinRules.Price(food, budget));
+        var meal = Foods(person).Min(food => food.Price);
         return Purses.Of(world, person) is { } purse && purse.Coins < (long)meal * _families.GetValueOrDefault(FamilyUnits.HeadOf(world, person), 1);
     }
 
@@ -225,9 +247,10 @@ internal sealed class Terms(World world)
                 {
                     continue;
                 }
+                var price = At(new(errand.From), good).Coins;
                 foreach (var family in people.GroupBy(one => FamilyUnits.HeadOf(world, one)))
                 {
-                    var (cost, before) = (Price(person, good) * units * family.Count() / people.Count, all.GetValueOrDefault(family.Key));
+                    var (cost, before) = ((long)price * units * family.Count() / people.Count, all.GetValueOrDefault(family.Key));
 
                     // What the family cannot pay comes for nothing and needs no coins.
                     if (world.TryGet<Purse>(family.Key, out var purse) && before + cost <= purse.Coins && !(GoodKinds.Of(good).Meal != null && IsPoor(family.Key)))
@@ -284,10 +307,6 @@ internal sealed class Terms(World world)
         return _people.GetValueOrDefault(home.Id) ?? [];
     }
 
-    private long Price(Entity thing, Good good) => CoinRules.Price(good, CoinRules.BudgetOf(world, Ownership.Of(world, thing)));
-
-    private int Units(long coins, Entity thing, Good good) => (int)Math.Min(int.MaxValue, Math.Max(0, coins) / Math.Max(1, Price(thing, good)));
-
     private int Left(Entity shop, Good good, bool isGiven) => isGiven ? Buildings.Storage.Held(world, shop, good) : Shops.ForSale(world, shop, good);
 
     private Entity? HomeOf(Entity person) => world.TryGet<Resident>(person, out var resident) ? new Entity(resident.Home) : null;
@@ -300,10 +319,6 @@ internal sealed class Terms(World world)
 
     private IEnumerable<Entity> Near(Entity home) => !world.TryGet<NearShops>(home, out var near) ? []
         : Open(Ownership.Of(world, home)).Where(shop => shop.Id == near.First || shop.Id == near.Second || shop.Id == near.Third);
-
-    private Entity? ShopFor(Entity home, Good good) => _shops.TryGetValue((home.Id, good), out var known)
-        ? known
-        : _shops[(home.Id, good)] = Shops.For(world, home, good);
 
     private List<Entity> Open(int city) => _open.TryGetValue(city, out var known)
         ? known

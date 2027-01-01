@@ -99,7 +99,7 @@ internal sealed class OwnHands(World world, Ways ways, Ledger ledger, TreeMap tr
         var isWood = need == Good.Wood;
         // An empty shelf in autumn is no hurry: the fire burns only in winter.
         var isUrgent = Pantry.Hurry(world, home, need) >= Pantry.Hungry && (!isWood || Clock.IsWinter(world.Now));
-        var price = store != null && terms.HasPrice(home, need) ? CoinRules.Price(need, CoinRules.BudgetOf(world, Ownership.Of(world, person))) : 0;
+        var price = store is { } shop && terms.HasPrice(home, need) ? PriceRules.At(world, shop, need, Ownership.Of(world, person)).Coins : 0;
 
         // Somebody who is cold or hungry soon does not wait for the own work. The city gives what the purse cannot pay.
         var isPoor = !isUrgent && price > 0 && terms.IsGiven(home, need);

@@ -1,4 +1,5 @@
 using Terra.Sim.Core;
+using Terra.Sim.Goods;
 
 namespace Terra.Sim.Money;
 
@@ -121,8 +122,58 @@ public sealed record PurseDay(long Earned, long Spent, long Given)
     /// <summary>The same for the comforts.</summary>
     public long Comfort { get; init; }
 
+    /// <summary>
+    /// Of it, what came at the price of the city, for each good at the usual price. So the forecast can play the day again with other
+    /// prices.
+    /// </summary>
+    public Amounts AtBase { get; init; } = Amounts.Empty;
+
+    /// <summary>What the rest cost, for each good: it came from a store with its own price.</summary>
+    public Amounts AtOwn { get; init; } = Amounts.Empty;
+
     /// <summary>What went to the city in the evening.</summary>
     public long Tax { get; init; }
+
+    /// <summary>The usual price of all that the family took.</summary>
+    public long AtUsual => Food + Fuel + Comfort;
+
+    /// <summary>What the goods of this day cost with these prices of the city, paid or not.</summary>
+    internal long Cost(Budget budget, PriceGroup? group = null)
+    {
+        var all = 0L;
+        foreach (var good in PriceRules.Sold)
+        {
+            if ((AtBase[good] | AtOwn[good]) != 0 && (group is not { } only || PriceRules.GroupOf(good) == only))
+            {
+                all += AtOwn[good] + ((long)AtBase[good] * budget.Coins(good) / PriceRules.Usual(good));
+            }
+        }
+        return all;
+    }
+
+    /// <summary>
+    /// The same day without the comforts that these coins cannot pay. At the usual price and below it, the day stays as it was.
+    /// </summary>
+    internal PurseDay WithinMeans(Budget budget, long coins)
+    {
+        var dear = PriceRules.Sold.Where(good => AtBase[good] > 0 && PriceRules.GroupOf(good) == PriceGroup.Comfort && budget.Coins(good) > PriceRules.Usual(good)).ToArray();
+        if (dear.Length == 0)
+        {
+            return this;
+        }
+        var (next, left) = (this, coins - Cost(budget) + dear.Sum(good => (long)AtBase[good] * budget.Coins(good) / PriceRules.Usual(good)));
+        foreach (var good in dear)
+        {
+            // Two families of one home pay a pot together, so a part can be less than one unit.
+            var units = Math.Max(1, AtBase[good] / (PriceRules.Usual(good) * CoinRules.Hundred));
+            var each = Math.Max(1, (long)AtBase[good] * budget.Coins(good) / PriceRules.Usual(good) / units);
+            var paid = Math.Clamp(left / each, 0, units);
+            var gone = (int)(AtBase[good] * (units - paid) / units);
+            left -= paid * each;
+            next = next with { Comfort = next.Comfort - gone, AtBase = next.AtBase.With(good, -gone) };
+        }
+        return next;
+    }
 
     public long Saved => Earned - Spent - Tax;
 
@@ -137,6 +188,8 @@ public sealed record PurseDay(long Earned, long Spent, long Given)
         Food = Food + (other.Food / parts),
         Fuel = Fuel + (other.Fuel / parts),
         Comfort = Comfort + (other.Comfort / parts),
+        AtBase = AtBase.Plus(other.AtBase.Part(parts)),
+        AtOwn = AtOwn.Plus(other.AtOwn.Part(parts)),
         Tax = Tax + (other.Tax / parts),
     };
 }
@@ -268,7 +321,15 @@ public sealed record Pay(long At, long Coins);
 
 /// <summary>The places near a home that sell to families, the nearest first, or 0. The way there is short.</summary>
 /// <param name="Asked">The tick of the look.</param>
-public sealed record NearShops(int First, int Second, int Third, long Asked);
+public sealed record NearShops(int First, int Second, int Third, long Asked)
+{
+    /// <summary>The cost of the way to the first one. A family compares it with the prices, so nobody searches a way again.</summary>
+    public int FirstWay { get; init; }
+
+    public int SecondWay { get; init; }
+
+    public int ThirdWay { get; init; }
+}
 
 /// <summary>The player opened this store for families.</summary>
 public sealed record Selling;

@@ -24,24 +24,12 @@ public static class Comforts
     /// <summary>The comforts of the people of this city, the first one that a family buys first.</summary>
     public static IReadOnlyList<Good> Of(World world, int city = Ownership.FirstCity) => Culture.PeopleOf(world, city).Comforts;
 
-    /// <summary>The coins, in hundredths, that a family of so many people keeps for its food.</summary>
-    internal static long Kept(World world, int city, int people)
-    {
-        var budget = CoinRules.BudgetOf(world, city);
-        var least = long.MaxValue;
-        foreach (var food in GoodKinds.Foods)
-        {
-            if (GoodKinds.Of(food) is { HomePrice: > 0, IsComfort: false })
-            {
-                least = Math.Min(least, (long)CoinRules.Price(food, budget) * Needs.FoodPerDay * DaysLeft * people / Needs.FoodIn(food));
-            }
-        }
-        return least;
-    }
-
-    /// <summary>What more comfort of a home costs now, in hundredths.</summary>
+    /// <summary>What more comfort of a home costs now, in hundredths. It moves with the price of the first comfort of the people, such as a pot.</summary>
     public static long HomePrice(World world, int city, int comfort) =>
-        (long)comfort * HomeCoins * CoinRules.Hundred * CoinRules.BudgetOf(world, city).Percent(CoinLever.Comfort) / 100;
+        (long)comfort * HomeCoins * CoinRules.Hundred * CoinRules.BudgetOf(world, city).Coins(First(world, city)) / PriceRules.Usual(First(world, city));
+
+    // Its price moves the better homes too, so they need no price of their own.
+    private static Good First(World world, int city) => Of(world, city)[0];
 
     /// <summary>
     /// How much more comfort of a home these people can pay. Before coins, a better home has no price. A family buys a pot before a
@@ -60,7 +48,8 @@ public static class Comforts
         }
         var first = Of(world, city)[0];
         return terms.Lacks(new(resident.Home), family[0], first) && Shops.For(world, new(resident.Home), first) is not null ? 0
-            : (int)(Math.Max(0, purse.Coins - Kept(world, city, family.Count)) / Math.Max(1, HomePrice(world, city, 1)));
+            : HomePrice(world, city, 1) is var price && price <= 0 ? int.MaxValue / 2
+            : (int)Math.Min(int.MaxValue / 2, Math.Max(0, purse.Coins - terms.Kept(family[0], family.Count)) / price);
     }
 
     /// <summary>The family moves to a home with so much more comfort, and its coins go to the chest.</summary>
@@ -70,7 +59,7 @@ public static class Comforts
         if (comfort > 0 && CoinRules.Sells(world, city))
         {
             var price = HomePrice(world, city, comfort);
-            var paid = Purses.Spend(world, person, price, (long)comfort * HomeCoins * CoinRules.Hundred, CoinLever.Comfort, isGiven: false);
+            var paid = Purses.Spend(world, person, price, (long)comfort * HomeCoins * CoinRules.Hundred, First(world, city), isOwn: false, isGiven: false);
             CoinRules.Change(world, city, chest => chest with { Coins = chest.Coins + paid, Today = chest.Today with { Comfort = chest.Today.Comfort + paid } });
         }
     }
@@ -82,9 +71,9 @@ public static class Comforts
         {
             return null;
         }
-        var city = Ownership.Of(world, person);
-        long price = CoinRules.Price(dream.Good, CoinRules.BudgetOf(world, city));
-        var saved = purse.Coins - Kept(world, city, new Terms(world).PeopleOf(person));
+        var terms = new Terms(world);
+        long price = world.TryGet<Resident>(person, out var resident) ? terms.PriceFor(new(resident.Home), dream.Good).Coins : PriceRules.Base(world, Ownership.Of(world, person), dream.Good).Coins;
+        var saved = purse.Coins - terms.Kept(person, terms.PeopleOf(person));
         return (Math.Clamp(saved, 0, price), price);
     }
 
@@ -100,7 +89,7 @@ public static class Comforts
         foreach (var (head, _) in Ownership.All<Purse>(world, city))
         {
             if (world.TryGet<Resident>(head, out var resident) && new Entity(resident.Home) is var home && world.Has<Household>(home)
-                && terms.Lacks(home, head, good) && terms.Savings(head) >= CoinRules.Price(good, CoinRules.BudgetOf(world, city)) && Shops.For(world, home, good) is null)
+                && terms.Lacks(home, head, good) && terms.Savings(head) >= PriceRules.Base(world, city, good).Coins && Shops.For(world, home, good) is null)
             {
                 all.Add(head);
             }

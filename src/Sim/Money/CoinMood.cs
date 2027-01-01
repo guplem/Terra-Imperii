@@ -1,17 +1,18 @@
 using System.Collections.Immutable;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
+using Terra.Sim.Goods;
 using Terra.Sim.Moods;
 
 namespace Terra.Sim.Money;
 
 /// <summary>What the money does with one family.</summary>
-/// <param name="Buys">It paid for goods, today or yesterday.</param>
+/// <param name="Goods">What its prices of today and yesterday add to the mood, or null when it took no goods that have a price.</param>
 /// <param name="Works">Somebody of it got a pay.</param>
 /// <param name="IsTaxed">At least one coin went to the city in the evening.</param>
 /// <param name="IsFed">The purse could not pay, and the city gave it something for nothing.</param>
 /// <param name="Pay">The numbers of the player for its work, in percent of the usual ones.</param>
-internal readonly record struct FamilyMoney(bool Buys, bool Works, bool IsTaxed, bool IsFed, int Pay = 100);
+internal readonly record struct FamilyMoney(int? Goods, bool Works, bool IsTaxed, bool IsFed, int Pay = 100);
 
 /// <summary>
 /// The part of the mood that comes from money. It has a floor, so nobody goes away because of coins alone. It has a
@@ -30,6 +31,9 @@ public static class CoinMood
 
     /// <summary>A pay that differs so much from the usual one, in percent, has its whole effect.</summary>
     private const int FeltPay = 20;
+
+    /// <summary>So many percent over the usual price of food take four points, and those of firewood two.</summary>
+    private const int FeltPrice = 25;
 
     private static readonly ImmutableArray<int> TaxMoods = [2, -2, -5, -10];
 
@@ -66,9 +70,30 @@ public static class CoinMood
         }
         var (today, before) = (purse.Now(world.Now), purse.Yesterday(world.Now));
         return Of(chest.Budget, chest.Percent < 100, new(
-            today.Due + before.Due > 0, today.Usual + before.Usual > 0, Math.Max(today.Tax, before.Tax) >= Seen, today.Given + before.Given > 0,
+            GoodsOf(chest.Budget, [today, before]), today.Usual + before.Usual > 0, Math.Max(today.Tax, before.Tax) >= Seen, today.Given + before.Given > 0,
             PercentOf(today.Work + before.Work, today.Usual + before.Usual, chest.Percent)));
     }
+
+    /// <summary>
+    /// What the prices of these days add to the mood of a family: what its goods cost against the usual price. Food counts most. The prices of the
+    /// city are those of now, so people talk of a new price at once. It is null for a family that took nothing.
+    /// </summary>
+    internal static int? GoodsOf(Budget budget, IReadOnlyList<PurseDay> days)
+    {
+        var (food, fuel, comfort) = (days.Sum(day => day.Food), days.Sum(day => day.Fuel), days.Sum(day => day.Comfort));
+        return food + fuel + comfort == 0 ? null
+            : (int)-((Dearer(PriceGroup.Food, food) * Weight(PriceGroup.Food)) + (Dearer(PriceGroup.Fuel, fuel) * Weight(PriceGroup.Fuel))
+                + (Dearer(PriceGroup.Comfort, comfort) * Weight(PriceGroup.Comfort))) / FeltPrice;
+
+        // In percent. Twice the usual price has the whole effect.
+        long Dearer(PriceGroup group, long usual) => usual == 0 ? 0 : Math.Clamp((days.Sum(day => day.Cost(budget, group)) * 100 / usual) - 100, -100, 100);
+    }
+
+    /// <summary>A family that takes only this good feels this price. A small difference alone changes no mood.</summary>
+    public static bool IsFelt(Good good, int coins) =>
+        Math.Clamp((coins * 100 / PriceRules.Usual(good)) - 100, -100, 100) * Weight(PriceRules.GroupOf(good)) / FeltPrice != 0;
+
+    private static int Weight(PriceGroup group) => group switch { PriceGroup.Food => 4, PriceGroup.Fuel => 2, _ => 1 };
 
     /// <summary>
     /// A pay against the usual one, in percent. A very full chest makes good a low number, so nobody complains about a pay that is not
@@ -92,9 +117,8 @@ public static class CoinMood
         {
             all.Add(new(MoodCause.CityTax, TaxMoods[budget.Tax]));
         }
-        if (family.Buys)
+        if (family.Goods is { } goods)
         {
-            var goods = -((budget.Food - 1) * 4) - ((budget.Fuel - 1) * 2) - (budget.Comfort - 1);
             all.Add(goods < 0 ? new(MoodCause.DearGoods, goods) : new(MoodCause.CheapGoods, (goods + 1) / 2));
         }
         if (family.Works)
