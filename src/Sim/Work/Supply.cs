@@ -40,10 +40,11 @@ public static class Supply
     /// <summary>The blocks for the next temple, while the city plans one. See <see cref="PlansBlocks"/>.</summary>
     private const int SpareBlocks = 24;
 
-    // For six bars, and the smith makes the next tools from four. Nobody cuts a forest for charcoal that lies around.
-    private const int SpareOre = 12;
-    private const int SpareCharcoal = 12;
-    private const int SpareMetal = 4;
+    // For the next three bars, and the smith makes the next tools from two. When each worker has an iron tool, no bar goes away, so all
+    // people of the iron stop and do other work. What lies here then is work for nothing, so it is little.
+    private const int SpareOre = 6;
+    private const int SpareCharcoal = 6;
+    private const int SpareMetal = 2;
 
     /// <summary>Below one part of so many of its goal, a city has too little wood in any season.</summary>
     private const int LowShare = 3;
@@ -181,7 +182,7 @@ public static class Supply
     /// <summary>The part of the goal that a store with the numbers of the city keeps. It is zero for goods with no goal, such as bread.</summary>
     public static int Part(World world, Entity store, Good good)
     {
-        if (!HasGoal(good) || !Storage.IsStore(world, store))
+        if (!HasGoal(good) || !Storage.IsStore(world, store) || !world.Get<Building>(store).Kind.Stores(good))
         {
             return 0;
         }
