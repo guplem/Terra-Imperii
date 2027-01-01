@@ -1,5 +1,6 @@
 using Terra.Game.Shell;
 using Terra.Play.Cities;
+using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
@@ -9,6 +10,7 @@ using Terra.Sim.Goods;
 using Terra.Sim.Herding;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
+using Terra.Sim.Orders;
 using Terra.Sim.Wilds;
 using Terra.Sim.Work;
 using SimWorld = Terra.Sim.Core.World;
@@ -18,13 +20,58 @@ namespace Terra.Game.Play;
 /// <summary>
 /// `--lacks=Wood`: the homes miss some logs for the winter, and the player sent everybody to a store. `--lacks=Food`: the stores
 /// are empty, nothing grows in the land, and only a neighbor can help. So a robot can press the buttons of these notices.
+/// `--lacks=Places`: a site and each place lack logs and grain, for a picture of the signs.
 /// </summary>
 internal static class DemoLack
 {
+    private const string Places = "Places";
+
+    /// <summary>The signs wait some hours. For a picture, they have waited already.</summary>
+    public static void Age(SimWorld world)
+    {
+        if (Arguments.Value("lacks") == Places)
+        {
+            var then = world.Now - (Calendar.TicksPerDay / 2);
+            foreach (var (site, _) in world.Ours<Site>().ToArray())
+            {
+                world.Set(site, new Site(then));
+            }
+            LackWords.Now(world, then);
+        }
+    }
+
+    // No grain and no logs anywhere.
+    private static void Empty(SimWorld world)
+    {
+        foreach (var (place, stock) in world.Ours<Stock>().ToArray())
+        {
+            world.Set(place, new Stock(stock.Held.With(Good.Wood, -stock.Held[Good.Wood]).With(Good.Grain, -stock.Held[Good.Grain])));
+        }
+    }
+
     public static SimWorld Prepared(SimWorld world)
     {
-        if (Arguments.Value("lacks") is not { } lack)
+        var lack = Arguments.Value("lacks");
+        if (lack is null)
         {
+            return world;
+        }
+        if (lack == Places)
+        {
+            // A new site, which waits for logs.
+            if (Demo.Near(world, BuildingType.Hut, -6, 14, 0) is { } hut)
+            {
+                OrderSystem.Give(world, hut.Order);
+                world.Tick();
+            }
+            Empty(world);
+
+            // The people hear of it, and leave the walks that they began.
+            for (var i = 0; i < 40 * SimWorld.TicksPerSecond; i++)
+            {
+                world.Tick();
+            }
+            Empty(world);
             return world;
         }
         var isWood = Enum.Parse<Good>(lack == "Food" ? nameof(Good.Bread) : lack) == Good.Wood;

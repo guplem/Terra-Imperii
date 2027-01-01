@@ -1729,6 +1729,11 @@ record Terra.Sim.Work.Job
   IsFixed Number
   Until Number
   Workplace Number
+record Terra.Sim.Work.Lack
+  Good Name Terra.Sim.Goods.Good
+  IsSite Number
+  Place Number
+  Since Number
 enum Terra.Sim.Work.OwnReason
   EmptyPurse
   None

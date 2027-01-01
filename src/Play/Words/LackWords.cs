@@ -9,7 +9,7 @@ using Terra.Sim.Work;
 namespace Terra.Play.Words;
 
 /// <summary>A sign over a place: the good that it lacks, and why, for the tip.</summary>
-public sealed record LackSign(int Place, Good Good, Position At, string Tip);
+public sealed record LackSign(int Place, Good Good, Position At, string Tip, bool IsSite);
 
 /// <summary>The signs and the notices of places that stand still for want of a good.</summary>
 public static class LackWords
@@ -66,7 +66,7 @@ public static class LackWords
                 continue;
             }
             var isNone = lack.IsSite || (there ??= SiteWords.There(world))[lack.Good] == 0;
-            signs.Add(new(lack.Place, lack.Good, at, texts[isNone ? "lack.none" : "lack.waiting", texts[$"good.{lack.Good}"]]));
+            signs.Add(new(lack.Place, lack.Good, at, texts[isNone ? "lack.none" : "lack.waiting", texts[$"good.{lack.Good}"]], lack.IsSite));
         }
         return signs;
     }
@@ -85,9 +85,10 @@ public static class LackWords
         }
         var there = SiteWords.There(world);
         var stopped = all.Select(lack => lack.Place).ToHashSet();
+        var manned = world.Ours<Job>().Select(item => item.Component.Workplace).ToHashSet();
         var makers = world.Ours<Building>()
             .Where(item => Storage.IsReady(world, item.Entity) && !stopped.Contains(item.Entity.Id)
-                && (item.Component.Role == Role.Farm || HireSystem.Workers(world, item.Entity).Count > 0))
+                && (item.Component.Role == Role.Farm || manned.Contains(item.Entity.Id)))
             .Select(item => item.Component.Kind).ToArray();
         var told = all.Where(lack => (lack.IsSite || there[lack.Good] == 0)
             && world.Now - lack.Since >= (makers.Any(kind => kind.Makes(lack.Good)) && !lack.IsSite ? LongWait : ShortWait));

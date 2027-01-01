@@ -93,6 +93,10 @@ One look must be enough. The person decided its parts (#520):
 
 A demolition has the same panel. Its counts are what comes back.
 
+## The sign of a lack
+
+A place that stands still for want of a good has one sign over it (`LackSigns`): the picture of the good with one thin ink line through it, on a small light plate with a point. It is never red, because it does not forbid. The tip says why, and a click selects the place. It comes and goes softly, at most five are in the picture, and places near each other share one. In a chain, only the first cause has it (`LackWatch`).
+
 ## The order
 
 - **In a panel:** head and now line, then meters and counts, then tiles and steps, then commands. "More" is always at the top right.

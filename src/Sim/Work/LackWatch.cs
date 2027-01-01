@@ -30,8 +30,8 @@ public sealed class LackWatch
     /// <param name="start">The time of a lack that the watch sees first, for a picture. Else it is now.</param>
     public IReadOnlyList<Lack> Look(World world, int city, IEnumerable<(Entity Site, Good Good)> sites, long? start = null)
     {
-        var coming = Ownership.All<Errand>(world, city).Select(item => (item.Component.To, item.Component.Good)).ToHashSet();
-        var workers = Ownership.All<Job>(world, city).Select(item => item.Component.Workplace).ToHashSet();
+        var coming = new SortedSet<(int, Good)>(Ownership.All<Errand>(world, city).Select(item => (item.Component.To, item.Component.Good)));
+        var workers = new SortedSet<int>(Ownership.All<Job>(world, city).Select(item => item.Component.Workplace));
         Dictionary<(int, Good), long> since = [];
         List<Lack> all = [];
         foreach (var (place, building) in Ownership.All<Building>(world, city))
@@ -50,19 +50,19 @@ public sealed class LackWatch
                 all.Add(new(site.Id, good, world.Get<Site>(site).Since, true));
             }
         }
-        var stopped = all.Select(lack => lack.Place).ToHashSet();
+        var stopped = new SortedSet<int>(all.Select(lack => lack.Place));
         return [.. all.Where(lack => !IsBehind(world, city, lack, stopped)).OrderBy(lack => lack.Since).ThenBy(lack => lack.Place)];
     }
 
     // All places that make the good stand still for a lack of their own, so the cause is there.
-    private static bool IsBehind(World world, int city, Lack lack, HashSet<int> stopped)
+    private static bool IsBehind(World world, int city, Lack lack, SortedSet<int> stopped)
     {
         var makers = Ownership.All<Building>(world, city)
             .Where(item => item.Entity.Id != lack.Place && Storage.IsReady(world, item.Entity) && item.Component.Kind.Makes(lack.Good)).ToArray();
         return makers.Length > 0 && makers.All(item => stopped.Contains(item.Entity.Id));
     }
 
-    private static Good Missing(World world, int city, Entity place, Building building, HashSet<int> workers, HashSet<(int, Good)> coming)
+    private static Good Missing(World world, int city, Entity place, Building building, SortedSet<int> workers, SortedSet<(int, Good)> coming)
     {
         var kind = building.Kind;
         if (!Storage.IsReady(world, place) || kind.Home is not null || (kind.Recipes.Count == 0 && !WorkFire.IsNeeded(kind)))

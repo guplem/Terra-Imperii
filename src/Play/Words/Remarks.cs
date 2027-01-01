@@ -53,7 +53,8 @@ internal static class Remarks
         List<Notice> notices = [.. LackWords.Notices(world, texts)];
         foreach (var (entity, building) in world.Ours<Building>().OrderBy(item => NeedOf(world, item.Component)))
         {
-            if (ImportanceWords.LacksPeople(world, entity))
+            // With nothing to work with, more people would not help, and the lack has its own row.
+            if (ImportanceWords.LacksPeople(world, entity) && WorkGoods.AreThere(world, entity))
             {
                 notices.Add(new(texts["notice.no-workers", BuildingWords.Name(world, texts, building)], entity.Id, Key: NoWorkers)
                 {

@@ -31,6 +31,7 @@ internal sealed partial class PlayInterface : CanvasLayer
     private readonly IconStudio _studio;
     private readonly CityPlates _plates;
     private readonly HealthBars _bars;
+    private readonly LackSigns _lacks;
     private readonly TopBar _top;
     private readonly GroupList _list;
     private readonly SelectionPanel _selection;
@@ -62,6 +63,7 @@ internal sealed partial class PlayInterface : CanvasLayer
         _studio = studio;
         _plates = new CityPlates(play, height);
         _bars = new HealthBars(play, people);
+        _lacks = new LackSigns(play, studio, height);
         _list = new GroupList(play, _studio);
         _top = new TopBar(play, _studio, _list);
         _selection = new SelectionPanel(play, _studio);
@@ -92,7 +94,7 @@ internal sealed partial class PlayInterface : CanvasLayer
         _studio.ProcessMode = ProcessModeEnum.Always;
         AddChild(_studio);
         yield return part;
-        foreach (var panel in (Control[])[_plates, _bars, _top, _notes, _selection, _commands, _words, _hand, _relation, _deals, _life, _knowledge, _chest, _achievements, _deeds, new CheatPanel(_play, _top, _selection, _commands)])
+        foreach (var panel in (Control[])[_plates, _lacks, _bars, _top, _notes, _selection, _commands, _words, _hand, _relation, _deals, _life, _knowledge, _chest, _achievements, _deeds, new CheatPanel(_play, _top, _selection, _commands)])
         {
             AddChild(panel);
             yield return part;

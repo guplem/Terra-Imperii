@@ -222,6 +222,7 @@ internal static partial class Demo
             Bring(rules, Enum.Parse<BuildingType>(place));
         }
         world.Become(DemoLack.Prepared(rules).Copy([]));
+        DemoLack.Age(world);
     }
 
     private static void TeachFor(SimWorld world, IEnumerable<BuildingType> types) =>
