@@ -3,7 +3,7 @@ namespace Terra.Game.Interface;
 /// <summary>
 /// The drawings of the signs, as parts of an SVG picture (shapes with true curves) of 24 x 24. They look carved, as on a
 /// seal: {a} is the dark form with an edge of 1.6 or more, {b} is the side in the light, and {c} is a cut through to the
-/// ground. A sign for less than 16 pixels stays simple. `--signs=all` shows them all.
+/// ground. A sign for less than 16 pixels stays simple. `--signs=all` shows them all. Only the coin has colors of its own.
 /// </summary>
 internal static class SignArt
 {
@@ -35,6 +35,15 @@ internal static class SignArt
     private const string House12 = $"""<g transform="translate(1.1 0)">{House}</g>""";
 
     private const string FaceGround = """<circle cx="12" cy="12" r="10.4" fill="{a}"/><path fill="{b}" d="M12 3.2A8.8 8.8 0 0 0 3.2 12c0 1.4.3 2.6.8 3.8C4.3 10 8.6 5 16.6 4.5A8.7 8.7 0 0 0 12 3.2Z"/><ellipse cx="8.5" cy="9.8" rx="1.5" ry="1.9" fill="{c}"/><ellipse cx="15.5" cy="9.8" rx="1.5" ry="1.9" fill="{c}"/>""";
+
+    // Money is a thing that the city and the families own, so it is painted: one coin of gold and bronze with a head from
+    // the side, and the light from the top left. The person chose the drawing (#631). The dark edge holds it on a gold button.
+    private const string Coin = """
+        <defs><linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe694"/><stop offset=".55" stop-color="#eab23f"/><stop offset="1" stop-color="#b9741f"/></linearGradient></defs>
+        <circle cx="12.3" cy="12.4" r="11.5" fill="#5a330c"/><circle cx="11.5" cy="11.5" r="9.9" fill="url(#gold)"/><circle cx="11.5" cy="11.5" r="7.7" fill="none" stroke="#a96c1c" stroke-width=".9"/>
+        <path fill="#83501a" d="M8.6 17.6C10 16.2 10 14.9 9 13.9 6.9 12 6.7 8.6 8.5 6.6 10.4 4.5 14.2 4.8 15.4 7.2 15.9 8.2 15.8 9 15.9 9.7L17.3 12C17.5 12.5 17 12.8 16.3 12.8L16.2 13.9C16.2 15 15.3 15.4 13.9 15.1L13.7 16C13.8 16.8 14.3 17.3 15 17.8 13.1 19.2 10.6 19.1 8.6 17.6Z"/>
+        <g fill="none" stroke-linecap="round"><path stroke="#ffefb8" stroke-width="1.1" d="M9.4 7.7C10.8 6.2 13.2 6.2 14.6 7.6"/><path stroke="#fff8d6" stroke-width="1.5" d="M3.5 10.2A8.2 8.2 0 0 1 10 3.5"/></g>
+        """;
 
     public static IReadOnlyDictionary<Sign, string> All { get; } = new Dictionary<Sign, string>
     {
@@ -104,10 +113,7 @@ internal static class SignArt
         [Sign.Done] = """<path fill="none" stroke="{a}" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" d="M4.2 12.8 9.6 18.2 20 6"/>""",
         [Sign.Up] = Triangle(12, 11.5f, 1.250f, false),
         [Sign.Down] = Triangle(12, 12.5f, 1.250f, true),
-        [Sign.Coin] = """
-            <circle cx="12" cy="12" r="11" fill="{a}"/><circle cx="12" cy="12" r="8.8" fill="{c}"/><path fill="{b}" d="M12 3.2A8.8 8.8 0 0 0 5.4 17.8C5 10.5 9 5.4 17.4 5A8.7 8.7 0 0 0 12 3.2Z"/>
-            <path fill="{a}" d="M12 5.6 18.2 10.6H5.8ZM7.4 11.4h2.6v4.4H7.4ZM14 11.4h2.6v4.4H14ZM6.2 16.4h11.6v2H6.2Z"/>
-            """,
+        [Sign.Coin] = Coin,
         [Sign.Feast] = """
             <path fill="none" stroke="{a}" stroke-width="2" stroke-linecap="round" d="M12 8V1.6"/><path fill="{a}" d="M12.6 6.6C13 2.6 17 .6 21.8 1.6 21.4 5.8 17.4 8 12.6 6.6Z"/><path fill="{b}" d="M14.4 5.6C15.4 3.6 17.4 2.8 19.8 2.9 18.6 4.8 16.8 5.8 14.4 5.6Z"/>
             <g fill="{a}"><circle cx="6.2" cy="10.4" r="3.3"/><circle cx="12" cy="10.4" r="3.3"/><circle cx="17.8" cy="10.4" r="3.3"/><circle cx="9.1" cy="15" r="3.3"/><circle cx="14.9" cy="15" r="3.3"/><circle cx="12" cy="19.7" r="3.3"/></g><g fill="{b}"><circle cx="5.3" cy="9.5" r="1.3"/><circle cx="11.1" cy="9.5" r="1.3"/><circle cx="16.9" cy="9.5" r="1.3"/><circle cx="8.2" cy="14.1" r="1.3"/><circle cx="14" cy="14.1" r="1.3"/><circle cx="11.1" cy="18.8" r="1.3"/></g>

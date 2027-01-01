@@ -166,6 +166,8 @@ There are two families, and a player tells them apart at once:
 - **A thing that you own or can hold is painted,** in its own colors and in the light of the world: goods, tools, buildings, faces, animals. The pictures come from `IconStudio`. A group of goods is a painted thing too, such as the basket for all food.
 - **An action or an information is a drawn sign,** as if carved in a seal: commands, needs, moods, people, beds, time, warnings, arrows. It has two tones of one color, the dark form and its side in the light. The drawings are in `SignArt.cs`, with true curves. Never give such a sign colors of its own, because then it looks like a good. The pin is the one exception, because the person chose it with its colors (#523): `Glyph` gives them only where something is fixed.
 
+**Money is a thing that the city and the families own, so the coin is painted** (`Sign.Coin`): one coin of gold and bronze with a head from the side, a light from the top left and a dark edge (#631). It stands in all places, large and small. It does not take the color of a state, so the number and the "!" say a problem.
+
 How to draw a sign:
 
 - **Take a thing for an idea,** and not a letter or a symbol of a computer: a signpost to go, an eye to follow, a broken house to demolish.
