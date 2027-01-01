@@ -44,9 +44,22 @@ public sealed class FeedTests : IDisposable
         }
     }
 
-    private Task<string?> Install(string running) =>
-        new ReleaseFeed(_root, Convert.ToBase64String(_key.ExportSubjectPublicKeyInfo()), _server, "https://feed.test/latest")
-            .InstallNewest(running, TestContext.Current.CancellationToken);
+    private readonly List<(long Done, long Whole)> _told = [];
+
+    private ReleaseFeed Feed(string running) =>
+        new(_root, Convert.ToBase64String(_key.ExportSubjectPublicKeyInfo()), running, _server, "https://feed.test/latest");
+
+    /// <summary>The version that it installed, or null when there was nothing to do.</summary>
+    private async Task<string?> Install(string running)
+    {
+        var feed = Feed(running);
+        if (await feed.Find(TestContext.Current.CancellationToken) is not { IsInstalled: false } found)
+        {
+            return null;
+        }
+        await feed.Install(found, (done, whole) => _told.Add((done, whole)), TestContext.Current.CancellationToken);
+        return found.Version;
+    }
 
     private void Publish(string version)
     {
@@ -132,8 +145,8 @@ public sealed class FeedTests : IDisposable
     {
         Publish("0.2.0");
         using var other = new FileStream(Path.Combine(_root, ".update-lock"), FileMode.Create, FileAccess.Write, FileShare.None);
-        Assert.Null(await Install("0.1.0"));
-        Assert.Empty(_server.Asked);
+        await Assert.ThrowsAsync<IOException>(() => Install("0.1.0"));
+        Assert.Equal(["/latest"], _server.Asked);
     }
 
     [Fact]
@@ -151,5 +164,28 @@ public sealed class FeedTests : IDisposable
         await Install("0.1.0");
         Assert.Equal("0.2.0", await CrashTwiceThenUpdate());
         Assert.Null(await CrashTwiceThenUpdate());
+
+        // A restart would open the old version again, so nobody may offer it.
+        Assert.Null(await Feed("0.1.0").Find(TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task A_version_that_waits_for_a_restart_is_found_as_installed()
+    {
+        Publish("0.2.0");
+        await Install("0.1.0");
+        var found = await Feed("0.1.0").Find(TestContext.Current.CancellationToken);
+        Assert.Equal(("0.2.0", true), (found!.Version, found.IsInstalled));
+    }
+
+    [Fact]
+    public async Task The_download_tells_how_far_it_is_also_when_it_continues()
+    {
+        Publish("0.2.0");
+        var zip = _server.Files["/zip"];
+        File.WriteAllBytes(Path.Combine(_root, "download-0.2.0.tmp"), zip[..^5]);
+        await Install("0.1.0");
+        Assert.Equal((zip.Length - 5, zip.Length), _told[0]);
+        Assert.Equal((zip.Length, zip.Length), _told[^1]);
     }
 }
