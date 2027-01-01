@@ -27,16 +27,24 @@ public sealed class BuildingList : IEnumerable<BuildingType>
 }
 
 /// <summary>
-/// What the first people of a city bring with them. The homes, the store and the farm of the first village are always the
+/// The first village of a city: its people, its homes, its field and its goods. The homes, the store and the farm are always the
 /// simplest ones of the people.
 /// </summary>
 /// <param name="inTheStore">The goods in the first store.</param>
-public sealed class FirstGoods(Amounts inTheStore)
+public sealed class FirstVillage(Amounts inTheStore)
 {
     public Amounts InTheStore => inTheStore;
 
-    /// <summary>The food in each of the first homes.</summary>
-    public Amounts InEachHome { get; init; } = Amounts.Empty;
+    /// <summary>The adults. The first four are two couples.</summary>
+    public int Adults { get; init; } = 10;
+
+    /// <summary>The children belong to the couples in turns.</summary>
+    public int Children { get; init; } = 4;
+
+    public int Homes { get; init; } = 3;
+
+    /// <summary>The plots of the first field.</summary>
+    public int Plots { get; init; } = 40;
 }
 
 /// <summary>One people as the rules see it. It is data: its look and its words are in <c>Terra.Play.Civilizations</c>.</summary>
@@ -94,11 +102,11 @@ public sealed class PeopleKind
     public IReadOnlyList<CityStage> Stages { get; init; } = CityStage.Shared;
 
     /// <summary>
-    /// The goods of the first day. Without a row of its own, a people has stone for a well and for the way from the grain to the
+    /// The first village. Without a row of its own, a people has stone for a well and for the way from the grain to the
     /// bread, also on a land where nobody finds a place for a quarry. The tools are the least that starts the work: people make
     /// all others. A good that they cannot use stays away.
     /// </summary>
-    public FirstGoods Start { get; init; } = new(Amounts.Of(
+    public FirstVillage Start { get; init; } = new(Amounts.Of(
         (Good.Wood, 24), (Good.Stone, 24), (Good.Grain, 24), (Good.Bread, 60), (Good.StoneAxe, 1), (Good.WoodFieldTools, 2)));
 
     /// <summary>What a family with savings buys, one after another. The first one that it lacks comes first.</summary>

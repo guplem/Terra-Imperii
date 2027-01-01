@@ -1,4 +1,5 @@
-# options: --also=Square --neighbors=20 --knows=Writing --neighbors-know=Writing,Calendar --size=1280x720 --quality=low
+# options: --civilization=egypt --neighbor=egypt --also=Square --neighbors=20 --knows=Writing --neighbors-know=Writing,Calendar --size=1280x720 --quality=low
+# Egypt begins with grain and more people, and Rome does not.
 # Our square takes an order: grain for a lesson. They say no with a reason, and their own offer comes. We say yes, and both sides stay in sight until the end.
 # `deals-peace.txt` buys a peace, and `deals-present.txt` gives a present.
 wait 1.5

@@ -23,10 +23,10 @@ until site:Hut:2 5
 expect angle:45
 expect slanted:2
 speed 60
-until ready:Hut:5 400
+until ready:Hut:4 400
 speed 1
 wait 1
-look Hut:3
+look Hut:2
 shot ../../captures/slant-huts.png
-look Hut:4
+look Hut:3
 shot ../../captures/slant-free.png

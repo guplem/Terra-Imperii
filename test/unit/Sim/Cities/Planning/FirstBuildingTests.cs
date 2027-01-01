@@ -102,14 +102,10 @@ public sealed class FirstBuildingTests
         Assert.Equal([0, 1, 2, 2, 3], Enumerable.Range(0, 5).Select(count => Soil.Farms(rome, Enumerable.Repeat(small, count))));
     }
 
-    // The shelter has no room for all the bread, so each family has its own first loaves.
     [Fact]
-    public void Each_first_home_of_Rome_begins_with_bread()
+    public void Rome_begins_with_the_simplest_buildings()
     {
         var world = NewGame.Create(GameChoices.Land(7), []);
-        var homes = Ownership.All<Building>(world, Ownership.FirstCity).Where(item => item.Component.Role == Role.Home).ToArray();
-        Assert.Equal(3, homes.Length);
-        Assert.All(homes, home => Assert.Equal(10, world.Get<Stock>(home.Entity).Held[Good.Bread]));
         Assert.All(world.All<Building>(), item => Assert.Equal(1, item.Component.Kind.Stage));
     }
 }

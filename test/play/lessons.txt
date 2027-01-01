@@ -25,15 +25,6 @@ wait 3
 # The time stood still before, so the lesson about it does not come.
 expect lesson:0
 
-# The panel of the store.
-click Store
-until lesson:Shelf 5
-click part:GoodWood
-wait 0.3
-drag part:MostWood part:LeastWood
-until lesson:0 5
-key Esc
-
 # The first workplace of the player. Somebody goes there alone.
 speed 8
 until ready:ChoppingPlace 200
@@ -47,6 +38,17 @@ right ChoppingPlace
 key Space
 until lesson:Release 10
 click part:Pin
+until lesson:0 5
+key Esc
+
+# The panel of the store. Somebody can work there, so the lesson about the work comes before this one.
+key H
+wait 1
+click Store
+until lesson:Shelf 5
+click part:GoodWood
+wait 0.3
+drag part:MostWood part:LeastWood
 until lesson:0 5
 key Esc
 

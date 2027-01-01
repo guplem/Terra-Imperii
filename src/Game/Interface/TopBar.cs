@@ -99,7 +99,7 @@ internal sealed partial class TopBar : HFlowContainer
         var needs = Growth.Families(world);
         var homes = _state.Homes == Level.Good && needs.Any(need => !need.IsMet && need.Part == GrowthPart.Beds) ? Level.Low : _state.Homes;
         var isBedShort = homes != Level.Good;
-        var isAlone = needs.Any(need => !need.IsMet && need.Part != GrowthPart.Beds);
+        var isAlone = GrowthWords.NeedsCare(world);
         _person.Show(isAlone ? Style.Care : null, isAlone);
         _people.Say($"{_state.People}");
         _bed.Show(isBedShort ? Style.Of(homes) : null, isBedShort);

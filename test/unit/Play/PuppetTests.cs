@@ -181,6 +181,33 @@ public sealed class PuppetTests
         }
     }
 
+    // A woman at a tree shook by one millimetre for ever, because the hands of the player wanted a place behind the trunk.
+    [Fact]
+    public void The_hands_begin_also_when_something_stands_before_their_place()
+    {
+        var trunk = _town.World.Get<Position>(_town.Tree(21, 20)) is var at ? new Vector2(at!.X, at.Z) / 1000 : default;
+        var me = _town.Puppet(20, 20);
+        var work = new Act(Deed.Wait, 0, Good.None, 5);
+        for (var side = 0; side < 360; side += 5)
+        {
+            for (var turn = 100; turn <= 180; turn += 20)
+            {
+                var (from, to) = (trunk + Turned(new(1.1f, 0), side), trunk + Turned(new(0.5f, 0), side + turn));
+                _town.World.Set(me, new Position((int)(from.X * 1000), (int)(from.Y * 1000)));
+                var puppet = new Puppet(_town.World, me.Id);
+                puppet.Do(work, to);
+                var rules = puppet.Place;
+                var hasBegun = false;
+                for (var picture = 0; picture < 180 && !hasBegun; picture++)
+                {
+                    hasBegun = puppet.Update(Vector2.Zero, Picture, rules).Contains(work);
+                    rules = puppet.Place;
+                }
+                Assert.True(hasBegun, $"From {side} to {side + turn}, it stays at {puppet.Place - trunk}.");
+            }
+        }
+    }
+
     private static Vector2 Turned(Vector2 way, float degrees) => Vector2.Transform(way, Matrix3x2.CreateRotation(degrees * MathF.PI / 180));
 
     [Fact]

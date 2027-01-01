@@ -34,8 +34,9 @@ internal static class StartCheck
     /// <summary>In hundredths of a day. Below it, one bad day brings hunger.</summary>
     private const int LeastFood = 100;
 
-    /// <summary>In hundredths of a day. Above it, the start gives much more than it needs.</summary>
-    private const int MostFood = 800;
+    /// <summary>In hundredths of a day. Above it, the start gives much more than it needs. In the first summer, eight people fill
+    /// the shelves for 8.2 days. Fourteen people had six.</summary>
+    private const int MostFood = 900;
 
     /// <summary>The units on the ground that no eye calls a heap which grows for ever.</summary>
     private const int FewGoods = 40;
