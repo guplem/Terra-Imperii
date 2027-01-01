@@ -5,9 +5,11 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Homes;
 using Terra.Sim.Paths;
 using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
+using Terra.Sim.Transport;
 using Terra.Sim.Work;
 using static Terra.Play.Inspect.InspectLines;
 
@@ -101,8 +103,9 @@ public static class InspectShapes
     public static IReadOnlyList<string> Legend(int words, int near, double ownMs) =>
     [
         "",
-        Line($"shapes of the rules, {Around} m around the middle:"),
+        Line($"shapes, {Around} m around the middle (yellow, orange and pink: of the model, all others: of the rules)"),
         .. InspectMarks.All.Select(row => $"  {row.Color}: {row.Meaning}"),
+        Line($"  a body keeps {Stride.SolidAir / 1000.0:F1} m from red, and red circles count that"),
         Line($"  words over {words} of {near} people · shapes cost {ownMs:F1} ms, 4 times a second"),
     ];
 
@@ -115,8 +118,24 @@ public static class InspectShapes
         var errand = world.TryGet<Errand>(person, out var task)
             ? $"{task.Kind}{(task.Good == Good.None ? "" : $" {task.Good} {task.Amount}")}{(task.To == 0 ? "" : $" to #{task.To}")}"
             : $"no errand{(world.TryGet<Doing>(person, out var doing) ? $", {doing.Act.Deed}" : "")}";
-        var load = world.TryGet<Hands>(person, out var hands) && hands.Load != Good.None ? $" · has {hands.Load} {hands.Amount}" : "";
-        return $"#{person.Id} {errand}{load}";
+        return $"#{person.Id} {errand}{string.Concat(Loads(world, person).Select(load => $" · {load}"))}";
+    }
+
+    // All three can be true at once: the hands, the basket of a home keeper and the cart.
+    private static IEnumerable<string> Loads(World world, Entity person)
+    {
+        if (world.TryGet<Hands>(person, out var hands) && hands.Load != Good.None)
+        {
+            yield return $"has {hands.Load} {hands.Amount}";
+        }
+        if (Basket.Of(world, person) is var basket && GoodKinds.All.Any(good => basket[good] > 0))
+        {
+            yield return $"basket {ThingLines.List(basket)}";
+        }
+        if (Carriers.Led(world, person) is { } led && world.TryGet<Carrier>(led, out var cart))
+        {
+            yield return $"cart #{led.Id} {(cart.Load == Good.None ? "empty" : $"{cart.Load} {cart.Amount}")}";
+        }
     }
 
     private static IEnumerable<Cell> Near(World world, Position middle)

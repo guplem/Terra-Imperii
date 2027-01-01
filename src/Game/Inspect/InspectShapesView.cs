@@ -19,12 +19,14 @@ namespace Terra.Game.Inspect;
 internal sealed partial class InspectShapesView(SimWorld world, LandView land, CityView city, PeopleView people, Func<Vector2> middle) : Node3D
 {
     private const float Lift = 0.08f;
-    private const float Half = 0.25f; // metres, of a small square or cross
+    private const float Half = 0.2f; // metres, of a small square or cross
+    private const int Letter = 18;
+    private const float Row = 24; // pixels between two lines of words
     private const float OverHead = 2.3f;
     private const float Solid = 0.55f;
 
-    // A line has about two pixels at each distance.
-    private const float Thin = 0.0016f;
+    // A line has about one pixel at each distance, times its width.
+    private const float Thin = 0.0009f;
 
     private readonly Ways _ways = new();
     private readonly ImmediateMesh _mesh = new();
@@ -79,7 +81,7 @@ internal sealed partial class InspectShapesView(SimWorld world, LandView land, C
         {
             if (city.Views.TryGetValue(id, out var view))
             {
-                DrawPlaces(view, world.Has<Site>(new(id)));
+                DrawPlaces(view, new(id));
             }
         }
         if (_isEmpty)
@@ -96,7 +98,9 @@ internal sealed partial class InspectShapesView(SimWorld world, LandView land, C
     }
 
     // The words go with the bodies of each picture.
-    public override void _Process(double delta)
+    public override void _Process(double delta) => Follow();
+
+    private void Follow()
     {
         foreach (var figure in people.Figures)
         {
@@ -134,15 +138,20 @@ internal sealed partial class InspectShapesView(SimWorld world, LandView land, C
         }
     }
 
-    private void DrawPlaces(BuildingView view, bool isSite)
+    private void DrawPlaces(BuildingView view, Entity building)
     {
         foreach (var ring in view.Ground.Rings)
         {
             Lines([.. ring.Select(at => at + (Vector3.Up * Lift))], ColorOf(InspectMark.Raised), 1.5f, true);
         }
-        if (isSite)
+        void Goods(Transform3D place) => Square((view.Transform * place.Origin) + (Vector3.Up * Lift), ColorOf(InspectMark.Goods));
+        if (world.Has<Site>(building))
         {
-            // Nobody has a place in a building that is not there yet.
+            // Nobody has a place in a building that is not there yet, but the goods of the builders lie beside it.
+            foreach (var good in GoodKinds.All.Where(good => world.TryGet<Stock>(building, out var stock) && stock.Held[good] > 0))
+            {
+                Goods(view.SitePlace(good));
+            }
             return;
         }
         for (var i = 0; i < view.Model.Places.Count("Work"); i++)
@@ -154,7 +163,7 @@ internal sealed partial class InspectShapesView(SimWorld world, LandView land, C
         }
         foreach (var good in GoodKinds.All.Where(view.Model.Stock.Has))
         {
-            Square((view.Transform * view.Model.Stock.Of(good, false).Place.Origin) + (Vector3.Up * Lift), ColorOf(InspectMark.Goods));
+            Goods(view.Model.Stock.Of(good, false).Place);
         }
     }
 
@@ -175,14 +184,35 @@ internal sealed partial class InspectShapesView(SimWorld world, LandView land, C
                     FixedSize = true,
                     NoDepthTest = true,
                     PixelSize = 0.0009f,
-                    FontSize = 22,
-                    OutlineSize = 8,
+                    FontSize = Letter,
+                    OutlineSize = 6,
                     RenderPriority = 2,
                     OutlineRenderPriority = 1,
                 };
                 AddChild(words);
             }
             words.Text = text;
+        }
+        Follow();
+        Spread();
+    }
+
+    // Two lines over people who stand together would hide each other, so the later one goes up.
+    private void Spread()
+    {
+        var camera = GetViewport().GetCamera3D();
+        var used = new List<Rect2>();
+        foreach (var words in _words.Values.Where(words => !camera.IsPositionBehind(words.Position)).OrderBy(words => words.Position.DistanceTo(_eye)))
+        {
+            var wide = words.Text.Length * Letter * 0.6f;
+            var at = new Rect2(camera.UnprojectPosition(words.Position) - new Vector2(wide / 2, Row / 2), new(wide, Row));
+            var up = 0f;
+            while (used.Any(other => other.Intersects(at with { Position = at.Position + (Vector2.Up * up) })))
+            {
+                up += Row / 2;
+            }
+            used.Add(at with { Position = at.Position + (Vector2.Up * up) });
+            words.Offset = new(0, up);
         }
     }
 

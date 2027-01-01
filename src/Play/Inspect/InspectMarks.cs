@@ -1,5 +1,3 @@
-using Terra.Sim.Actions;
-
 namespace Terra.Play.Inspect;
 
 /// <summary>A kind of shape in the world. The last three come from the places of the model and of the ground, which only the screen has.</summary>
@@ -25,7 +23,7 @@ public static class InspectMarks
     /// <summary>One row for each mark, in the order of <see cref="InspectMark"/>.</summary>
     public static IReadOnlyList<InspectMarkRow> All { get; } =
     [
-        new(InspectMark.Solid, "red", "ff3b30", InspectLines.Line($"stops a led body: its middle stays {Stride.SolidAir / 1000.0:F1} m from a part, and out of a circle (no mark for deep water)")),
+        new(InspectMark.Solid, "red", "ff3b30", "stops a led body (deep water has no mark)"),
         new(InspectMark.Door, "green", "34e05a", "door, from the cell before it to the cell inside"),
         new(InspectMark.Cells, "blue", "4aa8ff", "cells of a building"),
         new(InspectMark.Way, "white", "ffffff", "way of a walker, as the rules know it now"),

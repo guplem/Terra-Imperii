@@ -5,10 +5,12 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Homes;
 using Terra.Sim.Living;
 using Terra.Sim.Paths;
 using Terra.Sim.Sight;
 using Terra.Sim.Tests;
+using Terra.Sim.Transport;
 using Terra.Sim.Work;
 using Xunit;
 
@@ -48,6 +50,19 @@ public sealed class InspectShapesTests
         Assert.Equal((me.Id, $"#{me.Id} Haul Wood 3 to #{store.Id} · has Wood 3"), Assert.Single(words));
         Assert.Equal(1, all);
         Assert.Equal(before, _town.World.StateHash());
+    }
+
+    [Fact]
+    public void The_line_names_what_lies_in_a_basket_and_on_a_cart()
+    {
+        var me = _town.Person(20, 14);
+        _town.World.Set(me, new Basket(Amounts.Of((Good.Bread, 4), (Good.Meat, 2))));
+        var cart = _town.World.Create();
+        _town.World.Set(cart, SmallTown.At(20, 15));
+        _town.World.Set(cart, new Carrier(CarrierType.HandCart, 0, me.Id, Good.Stone, 5, SmallTown.At(20, 14)));
+        var words = Assert.Single(InspectShapes.Words(_town.World, SmallTown.At(20, 14)).People).Words;
+        Assert.Contains("basket Bread 4, Meat 2", words, StringComparison.Ordinal);
+        Assert.Contains($"cart #{cart.Id} Stone 5", words, StringComparison.Ordinal);
     }
 
     [Fact]
