@@ -46,8 +46,15 @@ public static class Chains
     /// <summary>The player stays with this person: an order, or the minute after a walk.</summary>
     public static bool IsOrdered(World world, Entity person) => world.Has<Chain>(person) || world.Has<Stay>(person) || Now(world, person) is not null;
 
+    /// <summary>The steps with one more. It stands before work with no end, and other work with no end takes the place of that one.</summary>
+    public static StepList With(IReadOnlyList<ChainStep> steps, ChainStep step)
+    {
+        var last = steps.Count > 0 && IsEndless(steps[^1].Order) ? steps[^1] : null;
+        return new([.. last is null ? steps : steps.Take(steps.Count - 1), .. last is null || IsEndless(step.Order) ? [step] : new[] { step, last }]);
+    }
+
     /// <summary>An order with no Shift ends the chain of this person.</summary>
-    internal static Entity? EndedBy(Order order) => order switch
+    public static Entity? EndedBy(Order order) => order switch
     {
         TakeControl take => new(take.Person),
         EndDuty end => new(end.Person),
@@ -65,24 +72,7 @@ public static class Chains
         var now = world.Has<Chain>(person) ? null : Now(world, person);
         var chain = world.TryGet<Chain>(person, out var old) ? old
             : new(new(now is null ? [] : [new(1, now)]), now is null ? ChainState.Waits : ChainState.Goes, city, 2);
-        List<ChainStep> steps = [.. chain.Steps];
-        var step = new ChainStep(chain.Next, order);
-        if (steps.Count > 0 && IsEndless(steps[^1].Order))
-        {
-            if (IsEndless(order))
-            {
-                steps.RemoveAt(steps.Count - 1);
-                steps.Add(step);
-            }
-            else
-            {
-                steps.Insert(steps.Count - 1, step);
-            }
-        }
-        else
-        {
-            steps.Add(step);
-        }
+        var steps = With(chain.Steps, new(chain.Next, order));
         if (steps.Count > Chain.MostSteps)
         {
             return Refusal.ListFull;
@@ -92,7 +82,7 @@ public static class Chains
             // The own work makes room for the first step, as for an order alone.
             OrderSystem.Stop(world, person);
         }
-        world.Set(person, chain with { Steps = new(steps), Next = chain.Next + 1 });
+        world.Set(person, chain with { Steps = steps, Next = chain.Next + 1 });
         return Refusal.None;
     }
 

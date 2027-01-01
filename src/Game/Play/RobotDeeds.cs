@@ -27,6 +27,12 @@ internal sealed partial class Robot
                 Send(new InputEventMouseButton { ButtonIndex = MouseButton.Right, Pressed = true }, _mouse);
                 await Seconds(HoldSeconds);
                 return true;
+            case "shift":
+                // `shift on` holds the key until `shift off`.
+                _isShift = words[1] == "on";
+                Input.ParseInputEvent(new InputEventKey { Keycode = Key.Shift, PhysicalKeycode = Key.Shift, Pressed = _isShift });
+                await Frames(3);
+                return true;
             case "press-away":
                 await Move(Place(words[1]));
                 Send(new InputEventMouseButton { ButtonIndex = MouseButton.Right, Pressed = true }, _mouse);

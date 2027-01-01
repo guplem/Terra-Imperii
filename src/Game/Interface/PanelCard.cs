@@ -132,7 +132,7 @@ internal sealed partial class SelectionPanel
         _live.Add(() =>
         {
             var others = GetCombinedMinimumSize().Y - scroll.CustomMinimumSize.Y;
-            var most = Mathf.Max(LeastMore, GetViewportRect().Size.Y - others - OverPanel);
+            var most = Mathf.Max(LeastMore, GetViewportRect().Size.Y - others - OverPanel - (_play.Steps.Count > 0 ? StepsRoom : 0));
             var high = Mathf.Min(inside.GetCombinedMinimumSize().Y, most);
             if (!Mathf.IsEqualApprox(scroll.CustomMinimumSize.Y, high))
             {

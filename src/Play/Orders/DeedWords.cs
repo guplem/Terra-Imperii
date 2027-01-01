@@ -75,6 +75,9 @@ public sealed record Foretold(Answer Sign, string Title, string Result, Lasts La
 /// </summary>
 public sealed class DeedWords(World world, Texts texts, Ways ways, Territory borders)
 {
+    /// <summary>The player holds Shift: all of it comes after the orders before.</summary>
+    public bool IsLater { get; init; }
+
     private delegate (string Title, string Result) Row(DeedWords words, Response response, int target);
 
     // Each answer that sends somebody has its words here. A test names an `order.*` key that is in no list.
@@ -91,6 +94,8 @@ public sealed class DeedWords(World world, Texts texts, Ways ways, Territory bor
         ["order.live-here"] = (Lasts.FromNowOn, (words, response, target) => (words.Say("deed.live-here"), words.MoveIn(response, target))),
         ["order.keep-home"] = (Lasts.FromNowOn, (words, _, _) => (words.Say("deed.keep-home"), words.Say("deed.keep-home.then"))),
         ["order.carry"] = (Lasts.Once, (words, response, _) => words.Carry(response)),
+        ["order.bring-logs"] = (Lasts.Once, (words, response, _) => (words.Say("deed.bring-logs"), words.Say("deed.bring-logs.then"))),
+        ["order.hold"] = (Lasts.Once, (words, response, _) => (words.Say("deed.hold"), words.Say("deed.hold.then"))),
         ["order.cart-home"] = (Lasts.Once, (words, _, _) => (words.Say("deed.cart-home"), words.Say("deed.cart-home.then"))),
         ["order.mourn"] = (Lasts.Once, (words, response, _) => (words.Say("deed.mourn"), words.Say("deed.mourn.then", response))),
         ["order.out.Browse"] = (Lasts.Once, (words, response, target) => (words.Walk(target), words.Say("deed.out.Browse.then", response))),
@@ -134,7 +139,8 @@ public sealed class DeedWords(World world, Texts texts, Ways ways, Territory bor
         var (lasts, row) = Rows[response.Text];
         var (title, result) = row(this, response, target);
         var some = response.Orders.Count < selected && response.Orders.Count > 0 && Doers(response).First() is AssignJob or GoOut ? texts["deed.some", response.Orders.Count, selected] : "";
-        return new(response.Answer, title, Sentences(Before(response), result, some), lasts, response.Orders, target == 0 && response.Text == "order.go" && !EndsDuty(response) && Swimmers(response) == 0);
+        title = IsLater ? texts["then", $"{char.ToLowerInvariant(title[0])}{title[1..]}"] : title;
+        return new(response.Answer, title, Sentences(Before(response), result, some), lasts, response.Orders, !IsLater && target == 0 && response.Text == "order.go" && !EndsDuty(response) && Swimmers(response) == 0);
     }
 
     // Whom the player sent to a far work still goes there, and a home far from each store has long walks for the food.
@@ -157,7 +163,7 @@ public sealed class DeedWords(World world, Texts texts, Ways ways, Territory bor
     private string Before(Response response)
     {
         var duty = EndsDuty(response) ? texts["deed.ends-duty"] : "";
-        if (response.Orders is not [Send { Errand: var errand, Person: var person }] || world.Get<Hands>(new(person)) is not { Load: not Good.None } hands
+        if (IsLater || response.Orders is not [Send { Errand: var errand, Person: var person }] || world.Get<Hands>(new(person)) is not { Load: not Good.None } hands
             || (errand.Kind == ErrandKind.Haul && errand.By == 0 && (hands.Load == errand.Good || errand.From == 0)))
         {
             return duty;

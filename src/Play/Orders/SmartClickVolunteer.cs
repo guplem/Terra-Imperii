@@ -50,6 +50,6 @@ public sealed partial class SmartClick
     private bool IsFree(Entity person, Citizen citizen, Entity place) =>
         Body.IsAdult(citizen, world.Now) && (!world.Has<Job>(person) || (Crews.SiteOf(world, person) is { } site && site != place && !HireSystem.Stays(world, person))) && !world.Has<Controlled>(person) && !world.Has<Duty>(person) && !world.Has<Journey>(person)
         && !world.Has<Leaving>(person) && !world.Has<Traveller>(person) && !world.Has<Stay>(person) && !world.Has<Flight>(person) && !Fighting.IsBusy(world, person)
-        && !Sent.Is(world, person) && world.Get<Hands>(person).Load == Good.None && !(world.TryGet<Visit>(person, out var visit) && visit.ByOrder)
+        && !Sent.Is(world, person) && !world.Has<Chain>(person) && world.Get<Hands>(person).Load == Good.None && !(world.TryGet<Visit>(person, out var visit) && visit.ByOrder)
         && (!world.TryGet<Errand>(person, out var errand) || errand is { Kind: < ErrandKind.Mourn, By: 0, ForHome: 0 });
 }

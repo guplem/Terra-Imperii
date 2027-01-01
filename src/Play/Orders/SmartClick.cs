@@ -42,7 +42,7 @@ public sealed partial class SmartClick(World world)
     private readonly HashSet<int> _taken = [];
 
     /// <summary>The words for the answers of this click.</summary>
-    public DeedWords Words(Texts texts) => new(world, texts, _ways, _borders);
+    public DeedWords Words(Texts texts) => new(world, texts, _ways, _borders) { IsLater = IsAdding };
 
     /// <summary>What the click would do. It is null when no person is selected.</summary>
     public Response? At(IReadOnlyList<int> selected, int target, Position ground) => At(Who(selected, target, ground));
@@ -106,6 +106,10 @@ public sealed partial class SmartClick(World world)
         if (IsWork(kind) && adults.Count == 0)
         {
             return Response.No(Refusal.TooYoung);
+        }
+        if (kind is { Thing: Thing.Building or Thing.Site, IsForeign: false } && Logs(adults, new(target)) is { } logs)
+        {
+            return logs;
         }
         return kind.Thing switch
         {

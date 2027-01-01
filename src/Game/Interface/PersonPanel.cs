@@ -11,8 +11,8 @@ using Terra.Sim.Work;
 namespace Terra.Game.Interface;
 
 /// <summary>
-/// The part for one person: who it is and what they do now, the needs, what is wrong, and then the load, the work and the
-/// family. The reason, the mood, the skill and the story are behind the arrow.
+/// The part for one person: who it is, the needs, what is wrong, and then the load, the work and the
+/// family. What they do stands in the list above it (<see cref="Steps"/>). The reason, the mood, the skill and the story are behind the arrow.
 /// </summary>
 internal sealed partial class SelectionPanel
 {
@@ -29,7 +29,7 @@ internal sealed partial class SelectionPanel
             return Card(id, Portrait(id), () => PersonWords.Name(World, Texts, id), () => new(PersonWords.Doing(World, Texts, id)), null, null);
         }
         return Card(
-            id, Portrait(id), () => PersonWords.Name(World, Texts, id), DoingOf(id), MoodFace(id), () => Life(id), Age(id),
+            id, Portrait(id), () => PersonWords.Name(World, Texts, id), () => new(""), MoodFace(id), () => Life(id), Age(id),
             Bars(id), Hope(id), Troubles(id), new PartLine(), Belongings(id), Pinned(id));
     }
 

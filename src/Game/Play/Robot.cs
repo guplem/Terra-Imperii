@@ -200,6 +200,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
         int Count(Func<Entity, bool> isWanted) => world.Ours<Building>().Count(item => item.Component.Type == Type() && isWanted(item.Entity));
         return parts[0] switch
         {
+            "steps" => play.Steps.Count(row => row.Number > 0) == number,
             "selected" => play.Selection.Items.Count == number,
             "some" => play.Selection.Items.Count >= number,
             "active" => play.Selection.Active(world).Count == number,

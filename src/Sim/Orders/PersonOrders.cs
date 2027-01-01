@@ -12,9 +12,9 @@ using Terra.Sim.Work;
 namespace Terra.Sim.Orders;
 
 /// <summary>The orders that say what one person does next. An order alone and a step of a <see cref="Chain"/> begin here.</summary>
-internal static class PersonOrders
+public static class PersonOrders
 {
-    public static Refusal Do(World world, Ways ways, Order order) => order switch
+    internal static Refusal Do(World world, Ways ways, Order order) => order switch
     {
         Send send => SendTo(world, new(send.Person), send.Errand),
         Perform perform => Act(world, new(perform.Person), perform.Act),

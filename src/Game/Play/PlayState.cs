@@ -60,7 +60,7 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
     /// <summary>The player walked with the led person since the last look of the lessons.</summary>
     public bool HasWalked { get; set; }
 
-    public SmartClick SmartClick { get; } = new(world);
+    public SmartClick SmartClick { get; } = new(world) { Waiting = () => clock.Waiting };
 
     public Mode Mode { get; private set; }
 
@@ -185,6 +185,10 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
         if (refused.Order is Perform perform && (perform.Act.Deed == Deed.Stride || !world.Has<Position>(new(perform.Person))))
         {
             // A step of a body that the player just left.
+            return;
+        }
+        if (TellsStep(refused))
+        {
             return;
         }
         var key = Response.KeyOf(refused.Reason);
