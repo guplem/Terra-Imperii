@@ -627,7 +627,9 @@ The person wants to explore this part. [P] The coins came with #408, #353, #354 
 - A curtain leads from the menu into a city. It enters from left to right, shows progress and a tip, and leaves in the same direction. [P] (#328)
 - The same curtain comes for each change of the city: a saved game, the start menu, another language, the speed test and a game with friends. When the program starts, it is already closed. [A]
 - The time of the city begins when the curtain opens. A shared city does not wait, because the other players would wait too. [A]
-- The curtain never waits for the player to read. [A]
+- When the program starts, the logo of Triunity Studios first appears on the closed curtain with its melody, and the city loads meanwhile. Then the logo fades away, and the map, the name and the tip come. The bar stays there from the first moment. [P]
+- A key or a click ends the logo early. When the city is ready before the logo ends, the curtain opens with no map. The theme of the start menu waits for the end of the melody. [A]
+- The curtain never waits for the player to read. [A] It waits for the logo of the studio, one time in each start. [A]
 - The last city lives behind the start menu, and "Continue" enters it with no break. [P] Behind the menu, nobody gets hungry, no goods change and no time passes. People still walk and work there in the picture. Only the game moves this camera. After "Continue", it flies to the place that the player left, and the player can take it at once. [A] (#334, #302)
 - "Surprise me" can choose a civilization. It appears when there are two or more. [A]
 - Friends who play together begin a new game on the same page. [A]
