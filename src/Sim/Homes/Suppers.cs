@@ -123,6 +123,21 @@ public static class Suppers
     internal static bool IsExpected(World world, Entity person, Entity home) =>
         Supper.IsHot(world, home) && !(world.TryGet<WarmMeal>(person, out var meal) && meal.At >= world.Get<Supper>(home).Cooked);
 
+    /// <summary>The bowls of the others who did not sit at this pot yet.</summary>
+    internal static int Reserved(World world, Entity person, Entity home)
+    {
+        var bowls = 0;
+        foreach (var (other, resident) in world.All<Resident>())
+        {
+            if (resident.Home == home.Id && other != person && IsExpected(world, other, home) && IsHere(world, other)
+                && !(world.TryGet<Errand>(other, out var errand) && errand is { Kind: ErrandKind.Eat, Good: Good.Stew }))
+            {
+                bowls += world.Get<Needs>(other).Appetite(Good.Stew);
+            }
+        }
+        return bowls;
+    }
+
     /// <summary>In winter, the fire needs a log. In the warm months, some twigs are enough for a pot, and no rule counts them.</summary>
     internal static bool HasFire(World world, Entity home) => !Clock.IsWinter(world.Now) || Hearth.HasFuel(world, home);
 
@@ -178,16 +193,17 @@ public static class Suppers
         }
     }
 
-    // The most units that fill whole bowls. Two loaves are three bowls, so one loaf alone stays on the shelf.
+    // Units that fill whole bowls: two loaves are three bowls, so one loaf alone stays on the shelf. The daily food fills the pot up, so
+    // it can be a little too much. That is cold food for the next morning.
     private static int Full(int held, int food, Good good)
     {
-        var each = Needs.FoodIn(good);
-        var units = Math.Min(held, Math.Max(0, food) / each);
-        while (units * each % Needs.FoodIn(Good.Stew) != 0)
+        var (each, set) = (Needs.FoodIn(good), 1);
+        while (each * set % Needs.FoodIn(Good.Stew) != 0)
         {
-            units--;
+            set++;
         }
-        return units;
+        var wanted = Math.Max(0, food + (GoodKinds.Of(good).IsFresh ? 0 : each * set / 2)) / (each * set);
+        return Math.Min(held / set, wanted) * set;
     }
 
     // The bowls that the family eats at sunset, or now when it is later. Who is away tonight does not count.
@@ -196,13 +212,16 @@ public static class Suppers
         var (bowls, hunger) = (0, Math.Max(0, FirstGuests - Clock.TimeOfDay(world.Now)) * NeedSystem.Hunger / NeedSystem.Interval);
         foreach (var (person, resident) in world.All<Resident>())
         {
-            if (resident.Home == home.Id && world.TryGet<Needs>(person, out var needs) && !world.Has<Journey>(person) && !world.Has<Duty>(person) && !world.Has<Leaving>(person))
+            if (resident.Home == home.Id && world.TryGet<Needs>(person, out var needs) && IsHere(world, person))
             {
                 bowls += (Needs.Full - needs.Food + hunger) / Needs.FoodIn(Good.Stew);
             }
         }
         return bowls;
     }
+
+    private static bool IsHere(World world, Entity person) =>
+        world.Has<Needs>(person) && !world.Has<Journey>(person) && !world.Has<Duty>(person) && !world.Has<Leaving>(person);
 
     private static bool HasAll(World world, Entity person, Entity home) =>
         world.TryGet<Household>(home, out var household) && HasFire(world, home)

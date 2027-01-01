@@ -51,7 +51,7 @@ public sealed class PlacePartTests
                 ErrandKind.Fetch => [(new(kind, home.Id, store.Id, Good.Bread, 1), (PlacePart.Use, store.Id)), (new(kind, home.Id), (PlacePart.Use, home.Id))],
                 ErrandKind.Eat or ErrandKind.Dress => [(new(kind, 0, store.Id, Good.Bread, 1), (PlacePart.Use, store.Id)), (new(kind, 0, 0, Good.Bread, 1), null)],
                 ErrandKind.Drink => [(new(kind, well.Id), (PlacePart.Use, well.Id)), (new(kind, 0), null)],
-                ErrandKind.Sleep or ErrandKind.Warm => [(new(kind, home.Id), (PlacePart.Use, home.Id)), (new(kind, 0), null)],
+                ErrandKind.Sleep or ErrandKind.Warm or ErrandKind.Cook => [(new(kind, home.Id), (PlacePart.Use, home.Id)), (new(kind, 0), null)],
                 _ => throw new InvalidOperationException($"Is {kind} work or use? Write it here."),
             };
             foreach (var (errand, wanted) in cases)
@@ -79,7 +79,7 @@ public sealed class PlacePartTests
                 Deed.Wait or Deed.Walk or Deed.Enter or Deed.Stride or Deed.TakePoles or Deed.LetGo or Deed.Strike or Deed.Guard or Deed.Dodge or Deed.Mourn => null,
                 Deed.Take or Deed.Put or Deed.Chop or Deed.Build or Deed.Sow or Deed.Harvest or Deed.Gather or Deed.Throw or Deed.MakeTool or Deed.Dig or Deed.Grind or Deed.Bake or Deed.DrawWater
                     or Deed.Demolish or Deed.Teach or Deed.Shear or Deed.Weave or Deed.Carve or Deed.Shape or Deed.Herd or Deed.Train => PlacePart.Work,
-                Deed.Learn or Deed.Eat or Deed.Drink or Deed.Sleep or Deed.Kindle or Deed.Dress or Deed.Browse or Deed.Pray or Deed.Talk or Deed.Play or Deed.Rest or Deed.Celebrate => PlacePart.Use,
+                Deed.Learn or Deed.Eat or Deed.Drink or Deed.Sleep or Deed.Kindle or Deed.Dress or Deed.Fill or Deed.Cook or Deed.Browse or Deed.Pray or Deed.Talk or Deed.Play or Deed.Rest or Deed.Celebrate => PlacePart.Use,
                 _ => throw new InvalidOperationException($"Is {deed} work or use? Write it here."),
             };
             World.Set(me, new Doing(new(deed, place.Id), 0, 0));

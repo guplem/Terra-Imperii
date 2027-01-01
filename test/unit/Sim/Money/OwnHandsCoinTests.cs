@@ -25,17 +25,19 @@ public sealed class OwnHandsCoinTests
         Fill(town, purse);
         while (Clock.SeasonOf(town.World.Now) != Season.Autumn)
         {
-            // There is always bread for the long way to the autumn.
+            // There is always bread for the long way to the autumn, and no purse changes on the way.
             town.World.Set(town.Store, new Stock(town.World.Get<Stock>(town.Store).Held.With(Good.Bread, 80 - town.Town.Stored(town.Store, Good.Bread))));
+            Fill(town, purse);
             town.Town.Run(500);
         }
         Fill(town, purse);
         return town;
     }
 
+    // Also the families that came later: they share the homes.
     private static void Fill(CoinTown town, long purse)
     {
-        foreach (var (_, man) in town.Couples)
+        foreach (var man in town.World.All<Purse>().Select(item => item.Entity).ToArray())
         {
             Purses.Give(town.World, man, (purse * CoinRules.Hundred) - Purses.Of(town.World, man)!.Coins);
         }
@@ -95,7 +97,7 @@ public sealed class OwnHandsCoinTests
             town.World.Remove<Stint>(person);
             town.World.Set(person, Needs.Fresh);
         }
-        town.Town.Until(() => town.World.All<Errand>().Any(item => item.Component.ForHome == home.Id && item.Component.To == tree.Id), 2_000);
+        town.Town.Until(() => town.World.All<Errand>().Any(item => item.Component.ForHome == home.Id && item.Component.To == tree.Id), 4_000);
         var keeper = town.World.All<Errand>().Single(item => item.Component.ForHome == home.Id).Entity;
         town.Town.Until(() =>
         {

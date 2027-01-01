@@ -87,7 +87,7 @@ internal sealed partial class NeedPlan(World world, Ways ways, Ledger ledger, Sp
         // The hands must be free for a meal, so it comes before the weapon.
         var leaves = raid == Diplomacy.RaidStage.Gather;
         var eats = isBedtime || (leaves && hands.Weapon == Good.None);
-        var isCalled = isBedtime && !leaves && needs.Water >= Needs.Low && home != default && Suppers.IsExpected(world, person, home);
+        var isCalled = isBedtime && !leaves && !IsSentOut(person) && needs.Water >= Needs.Low && home != default && Suppers.IsExpected(world, person, home);
         return (needs.Water < (leaves ? DepartureWater : isCalled ? 0 : isBedtime ? EveningWater : 0) ? Drink(person) : DrinkInTime(person, needs))
             ?? (needs.Food < (leaves ? eats ? EveningFood : Needs.Low : EatsBelow(person, needs, isBedtime, isCalled)) ? Eat(person) : null)
             ?? Heat(person, needs, home, isBedtime)
@@ -166,7 +166,7 @@ internal sealed partial class NeedPlan(World world, Ways ways, Ledger ledger, Sp
         var here = Cell.Of(world.Get<Position>(person));
         var isAtHome = home != default && world.TryGet<Building>(home, out var building)
             && ways.CanReach(world, here, building.Entrance) && !EatsNearer(person, here, building.Entrance);
-        if (isAtHome && Bowls(needs, home) is > 0 and var bowls)
+        if (isAtHome && Bowls(person, needs, home) is > 0 and var bowls)
         {
             return new(ErrandKind.Eat, 0, home.Id, Good.Stew, bowls);
         }

@@ -48,6 +48,7 @@ enum Terra.Sim.Actions.Deed
   Carve
   Celebrate
   Chop
+  Cook
   Demolish
   Dig
   Dodge
@@ -56,6 +57,7 @@ enum Terra.Sim.Actions.Deed
   Drink
   Eat
   Enter
+  Fill
   Gather
   Grind
   Guard
@@ -850,6 +852,7 @@ enum Terra.Sim.Goods.Good
   Shield
   Sling
   Spear
+  Stew
   Stone
   StoneAxe
   StoneFieldTools
@@ -1005,8 +1008,14 @@ record Terra.Sim.Homes.Resident
   Home Number
 record Terra.Sim.Homes.StoreIds
   _stores Numbers
+record Terra.Sim.Homes.Supper
+  Cooked Number
+  From Thing Terra.Sim.Goods.Amounts
+  Share Number
 record Terra.Sim.Homes.Table
   Last Thing Terra.Sim.Goods.Amounts
+record Terra.Sim.Homes.WarmMeal
+  At Number
 record Terra.Sim.Hunting.Carries
   Type Name Terra.Sim.Herding.HerdType
 record Terra.Sim.Hunting.FlyingSpear
@@ -1314,6 +1323,7 @@ enum Terra.Sim.Moods.MoodCause
   Thirsty
   Tired
   WarmHome
+  WarmMeal
   WaterFar
   WaterNear
   WithFamily
@@ -1747,6 +1757,7 @@ record Terra.Sim.Work.Errand
 enum Terra.Sim.Work.ErrandKind
   Build
   Chop
+  Cook
   Craft
   Demolish
   Dress
