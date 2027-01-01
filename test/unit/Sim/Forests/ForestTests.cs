@@ -173,7 +173,7 @@ public sealed class ForestTests
         Assert.True(town.World.Get<Sapling>(tree).Grown(town.World.Now) < 100);
         town.Run(3 * Calendar.TicksPerDay);
         Assert.InRange(town.World.Get<Sapling>(tree).Grown(town.World.Now), 400, 600);
-        
+
         // Three warm days, and perhaps a whole winter between them.
         town.Run((3 * Calendar.TicksPerDay) + Calendar.TicksPerSeason + 100);
         Assert.False(town.World.Has<Sapling>(tree));
