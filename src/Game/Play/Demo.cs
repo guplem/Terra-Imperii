@@ -183,7 +183,9 @@ internal static partial class Demo
             Order(rules, [(BuildingType.School, 34, 14, 0), (BuildingType.BlockQuarry, 0, 0, 0)]);
             if (Arguments.Value("also") is { } more)
             {
-                Order(rules, [(Enum.Parse<BuildingType>(more), -12, 8, 0)]);
+                var types = more.Split(',').Select(Enum.Parse<BuildingType>).ToArray();
+                TeachFor(rules, types);
+                Order(rules, types.Select((type, i) => (type, -12 - (16 * i), 8 + (i == 0 ? 0 : 34), 0)));
             }
             Finish(rules);
         }
