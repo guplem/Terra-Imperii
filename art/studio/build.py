@@ -148,10 +148,28 @@ def studio() -> dict:
     }
 
 
+def picture(data: str, left: float, top: float, wide: float, high: float) -> str:
+    """A white picture, which the game colors. Its pixels are enough for the largest place of it."""
+    size = f'width="{wide * 0.6:.0f}" height="{high * 0.6:.0f}"'
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" {size} viewBox="{left:.1f} {top:.1f} {wide:.1f} {high:.1f}">'
+            f'<path fill="#fff" fill-rule="evenodd" d="{data}"/></svg>\n')
+
+
+def pictures(result: dict) -> dict[str, str]:
+    """The symbol and the name as two pictures of one height, so the name can come out from behind the symbol."""
+    lines = re.search(r' d="([^"]+)"', (HERE / "logo.svg").read_text(encoding="utf-8"))[1].split("M")[1:]
+    symbol, name = ("M" + "M".join(part) for part in (lines[: len(SYMBOL)], lines[len(SYMBOL) :]))
+    (left, top, right, low), middle = result["box"], result["symbolBox"][2]
+    return {"symbol": picture(symbol, left - 2, top - 2, middle - left + 4, low - top + 4),
+            "name": picture(name, middle + 2, top - 2, right - middle, low - top + 4)}
+
+
 def main() -> None:
     result = plain(studio())
     (SOURCE / "Play" / "Opening" / "studio.json").write_text(json.dumps(result, separators=(",", ":")) + "\n", encoding="utf-8")
     sound = melody.play(json.loads((HERE / "score.json").read_text(encoding="utf-8")))
+    for name, text in pictures(result).items():
+        (SOURCE / "Game" / "Interface" / "Studio" / f"{name}.svg").write_text(text, encoding="utf-8")
     target = SOURCE / "Game" / "Curtains" / "Studio" / "melody.ogg"
     # The same flags as the music, so the same sound gives the same bytes.
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(melody.RATE), "-ac", "2", "-i", "-",

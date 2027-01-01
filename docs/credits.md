@@ -2,6 +2,8 @@
 
 **Idea, direction and game design:** [Guillem Poy](https://triunitystudios.com/).
 
+**Studio:** [Triunity Studios](https://triunitystudios.com/). The logo, its movement and its melody belong to the studio.
+
 The page of credits in the start menu shows the same sources. Its list is `src/Play/Words/Credits.cs`. A test checks that each of its links is also here, with the same name.
 
 An installed game also has the file `LICENSES.txt` beside the program, and the page of credits opens it. It has the license of the game, the sections below, and the full license notices of Godot, .NET and their libraries. `scripts/lib/licenses.ts` makes it in each `bun run build`, so never write in the file itself. When the game gets another library, change `scripts/lib/licenses.ts` so that it adds the notices of that library.

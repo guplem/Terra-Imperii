@@ -28,6 +28,9 @@ internal sealed partial class CreditList : VBoxContainer
         var author = Credits.Author;
         AddChild(Middle(Style.Text(texts[$"credits.for.{author.Id}"], Style.Body, Style.SoftInk)));
         AddChild(Middle(new WebLink($"credits.{author.Id}", author.Names[0], Style.Head, true)));
+        var studio = Credits.Studio;
+        AddChild(Middle(Style.Text(texts[$"credits.for.{studio.Id}"], Style.Body, Style.SoftInk)));
+        AddChild(Middle(new StudioMark($"credits.{studio.Id}", studio.Names[0])));
         foreach (var group in Credits.Groups)
         {
             AddChild(Title(texts[$"credits.{group.Id}"]));

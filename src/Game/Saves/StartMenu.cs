@@ -48,6 +48,9 @@ internal sealed partial class StartMenu(StrategyCamera camera, GameView game) : 
         var version = new VersionMark(() => Go(ShowVersion));
         Root.AddChild(version.InCorner());
         Root.MoveChild(version, 0);
+        var studio = new StudioMark("menu.studio", Credits.Studio.Names[0], true);
+        Root.AddChild(studio.InCorner());
+        Root.MoveChild(studio, 0);
         Go(ShowFirst);
         Say(Together.TakeLastWords() is { Length: > 0 } last ? last : Keyboard.TakeLost());
     }
