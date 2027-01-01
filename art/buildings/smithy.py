@@ -16,7 +16,7 @@ def build(m):
     roofs.board_roof(m.roof, SX0, SY0, SX1, SY1, LOW, RISE, eave=0.4, side=0.3)
     _forge(b)
     _anvil(b)
-    _things(b)
+    _things(b, m.interior)
     m.marker("Door", 0.0, -3.2, 0)
     m.work((-2.4, -0.15, 0.02, 180))
     m.marker("Store", -0.6, -2.0, 0.02)
@@ -71,10 +71,10 @@ def _anvil(b):
     b.rod((x + 0.25, y, 0.69), (x + 0.5, y, 0.69), 0.065, IRON, sides=8, radius_b=0.01)
 
 
-def _things(b):
+def _things(b, i):
     furniture.table(b, -1.2, 2.3, 0.02, 1.4, 0.65)
-    props.basket(b, -4.9, 0.5, 0.02, 0.6, fill=c.SOOT)
+    props.basket(i, -4.9, 0.5, 0.02, 0.6, fill=c.SOOT)
     props.barrel(b, -5.0, -0.2, 0.02, 0.6)
     for k, kind in enumerate(("hammer", "hammer", "pick")):
-        props.tool(b, -2.6 + k * 0.3, 2.85, 0.02, kind, tilt=8, length=1.2)
+        props.tool(i, -2.6 + k * 0.3, 2.85, 0.02, kind, tilt=8, length=1.2)
     props.bush(b, 4.7, 3.2, 0, 0.6)

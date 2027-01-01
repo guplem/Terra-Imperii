@@ -15,12 +15,12 @@ def build(m):
     _foot(b)
     b.lathe(MX, MY, 0.02, DOME, EARTH, sides=14)
     b.lathe(MX, MY, 1.6, [(0.2, 0), (0.15, 0.08), (0.08, 0.08)], c.SOOT, sides=8)
-    _things(b)
+    _things(b, m.interior)
     # A small roof keeps the charcoal dry.
     for x in (1.5, 3.4):
-        for y, high in ((-2.8, 1.7), (-1.2, 2.1)):
+        for y, high in ((-2.8, 2.2), (-1.2, 2.6)):
             furniture.post(b, x, y, 0, high - 0.1, 0.12, color=c.WOOD, stone=False)
-    roofs.board_roof(m.roof, 1.5, -2.8, 3.4, -1.2, 1.7, 0.4, eave=0.25, side=0.2)
+    roofs.board_roof(m.roof, 1.5, -2.8, 3.4, -1.2, 2.2, 0.4, eave=0.25, side=0.2)
     m.marker("Door", -0.4, -3.4, 0)
     m.work((MX, -1.45, 0.02, 180))
     m.marker("Store", -0.5, -2.2, 0.02)
@@ -56,9 +56,9 @@ def _stack(b):
         b.rod((MX + math.cos(a) * 1.3, MY + math.sin(a) * 1.3, 0), (MX + math.cos(a) * 0.25, MY + math.sin(a) * 0.25, 1.45), 0.12, c.BARK, sides=6, end_color=c.PALE_WOOD)
 
 
-def _things(b):
+def _things(b, i):
     b.lump(2.6, 2.3, 0, (1.0, 0.9, 0.45), [EARTH, c.EARTH[0]], sides=9, rough=0.15)
     for k in range(3):
         b.lump(-2.4 + k * 0.4, 2.5, 0, (0.7, 0.8, 0.35), c.STRAW, sides=8, rough=0.12)
-    props.tool(b, 2.9, 1.3, 0, "shovel", turn=20, tilt=10, length=1.3)
+    props.tool(i, 2.9, 1.3, 0, "shovel", turn=20, tilt=10, length=1.3)
     props.bush(b, -3.0, 2.4, 0, 0.55)

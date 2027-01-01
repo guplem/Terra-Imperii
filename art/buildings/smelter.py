@@ -17,12 +17,12 @@ def build(m):
         b.bar([(OX + math.cos(math.tau * k / 14) * r, OY + math.sin(math.tau * k / 14) * r, z) for k in range(14)], (0.06, 0.06), c.WOOD, closed=True, sides=5)
     _mouth(b)
     _bellows(b)
-    _things(b)
+    _things(b, m.interior)
     # A small roof keeps the charcoal dry.
     for x in (2.1, 4.1):
-        for y, high in ((-0.5, 1.7), (1.5, 2.1)):
+        for y, high in ((-0.5, 2.2), (1.5, 2.6)):
             furniture.post(b, x, y, 0, high - 0.1, 0.12, color=c.WOOD, stone=False)
-    roofs.board_roof(m.roof, 2.1, -0.5, 4.1, 1.5, 1.7, 0.4, eave=0.25, side=0.2)
+    roofs.board_roof(m.roof, 2.1, -0.5, 4.1, 1.5, 2.2, 0.4, eave=0.25, side=0.2)
     m.marker("Door", -0.3, -4.0, 0)
     m.work((-1.9, -0.9, 0.02, 180))
     m.marker("Store", 0.2, -2.6, 0.02)
@@ -63,11 +63,11 @@ def _bellows(b):
         b.rod((-1.55, y, 0.2), (OX - 1.05, OY + (y - OY) * 0.4, 0.3), 0.08, CLAY, sides=7, end_color=c.SOOT)
 
 
-def _things(b):
+def _things(b, i):
     for k in range(10):
         s = b.rng.uniform(0.2, 0.42)
         b.lump(2.3 + b.rng.uniform(-0.5, 0.5), 2.7 + b.rng.uniform(-0.4, 0.4), 0, (s, s, s * 0.6), [c.SOOT, c.ROCK[3]], sides=5)
-    props.tool(b, -3.4, 2.4, 0, "shovel", turn=15, tilt=10, length=1.3)
-    props.amphora(b, -2.9, -1.9, 0.02, 0.65)
+    props.tool(i, -3.4, 2.4, 0, "shovel", turn=15, tilt=10, length=1.3)
+    props.amphora(i, -2.9, -1.9, 0.02, 0.65)
     props.bush(b, -3.7, 3.3, 0, 0.6)
     props.bush(b, 3.5, 3.4, 0, 0.55)
