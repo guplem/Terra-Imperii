@@ -26,8 +26,10 @@ internal static class FavoriteRows
                 return (target, texts[$"short.Birth.{(isHis ? Sex.Male : Sex.Female)}", favorites.Name(child)],
                     favorites.Knows(notice.Place) || favorites.Has(parents.Mother) || favorites.Has(parents.Father), null);
             case NoticeKind.Wedding when There(world, notice.Place) is not 0 and var bride && There(world, notice.Then) is not 0 and var groom:
-                return (target, texts["short.Wedding.names", favorites.Name(bride), favorites.Name(groom)],
-                    favorites.Knows(notice.Place) || favorites.Knows(notice.Then), null);
+                // A favorite and the new partner need no words about the family: the row says who married whom.
+                var isOwn = favorites.Has(notice.Place) || favorites.Has(notice.Then);
+                return (target, texts["short.Wedding.names", isOwn ? PersonWords.Name(world, texts, bride) : favorites.Name(bride), isOwn ? PersonWords.Name(world, texts, groom) : favorites.Name(groom)],
+                    isOwn || favorites.Knows(notice.Place) || favorites.Knows(notice.Then), null);
             case >= NoticeKind.DiedOfAge and <= NoticeKind.DiedInCombat when Dead(world, favorites, notice) is not 0 and var grave:
                 var its = world.Get<Grave>(new(grave));
                 var isFamily = its.WasRemembered || favorites.Knows(its.Name.Id);

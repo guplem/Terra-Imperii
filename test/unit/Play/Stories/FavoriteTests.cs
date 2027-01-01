@@ -108,6 +108,17 @@ public sealed class FavoriteTests
         Assert.DoesNotContain(CityWords.AllNotices(World, English), notice => notice.Key == StoryNews.Key);
     }
 
+    [Fact]
+    public void The_partner_of_a_favorite_is_not_called_so_in_their_own_wedding()
+    {
+        var bride = Favorite();
+        var groom = _town.Settler(22, 20, sex: Sex.Male);
+        World.Set(bride, new Family(groom.Id, 0, 0));
+        World.Set(groom, new Family(bride.Id, 0, 0));
+        News.Report(World, NoticeKind.Wedding, Severity.Info, World.Get<Position>(bride), bride.Id, then: groom.Id);
+        Assert.Equal($"The first wedding: {Name(bride)} and {Name(groom)}", Assert.Single(Starred()).Line);
+    }
+
     // Done when of #545. The real rules run a whole year, and needs stay full, so that only life goes on.
     [Fact, Trait("Time", "Long")]
     public void A_year_with_a_hundred_people_and_no_favorite_tells_only_the_first_ones()
