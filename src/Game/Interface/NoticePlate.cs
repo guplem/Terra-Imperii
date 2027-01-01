@@ -15,6 +15,7 @@ internal sealed partial class NoticePlate : PanelContainer
     private const float LeaveSeconds = 0.2f;
     private const float SignSize = 20;
     private const float ArrowSize = 13;
+    private const float StarSize = 15;
     private const float Side = 9;
     private const float Gap = 8;
     private readonly Texts _texts;
@@ -24,6 +25,8 @@ internal sealed partial class NoticePlate : PanelContainer
     private readonly float _around;
     private readonly Glyph? _sign;
     private readonly Glyph _arrow = new(Sign.Right, ArrowSize, Style.SoftInk) { SizeFlagsVertical = SizeFlags.ShrinkCenter };
+    // Beside the words, and not in place of the face: it says that this matters to you.
+    private readonly Glyph _star = new(Sign.Remember, StarSize, Style.Gold) { Visible = false, SizeFlagsVertical = SizeFlags.ShrinkCenter };
     private readonly Label _text;
     private Tween? _fade;
 
@@ -47,11 +50,11 @@ internal sealed partial class NoticePlate : PanelContainer
         _text = Style.Paragraph("", 0, Style.Body);
         (_text.SizeFlagsHorizontal, _text.SizeFlagsVertical) = (SizeFlags.ExpandFill, SizeFlags.ShrinkCenter);
         _sign = picture is null || severity != Severity.Info ? new Glyph(Sign.News, SignSize) { SizeFlagsVertical = SizeFlags.ShrinkCenter } : null;
-        Control[] parts = [.. ((Control?[])[_sign, picture]).OfType<Control>(), _text, _arrow];
+        Control[] parts = [.. ((Control?[])[_sign, picture]).OfType<Control>(), _star, _text, _arrow];
         // A row with no pin keeps its room, so the arrows of all rows stand in one line.
         Control[] marks = [(Control?)_pin ?? Style.Quiet(new Control { CustomMinimumSize = new(NoticeMark.Wide, 0) }), _remove];
         AddChild(Style.Row(0, Style.Row((int)Gap, parts), Style.Row(0, marks)));
-        _around = (2 * Side) + (Gap * (parts.Length - 1)) + ArrowSize + (marks.Length * NoticeMark.Wide) + (_sign is null ? 0 : SignSize) + (picture?.CustomMinimumSize.X ?? 0);
+        _around = (2 * Side) + (Gap * (parts.Length - 2)) + ArrowSize + (marks.Length * NoticeMark.Wide) + (_sign is null ? 0 : SignSize) + (picture?.CustomMinimumSize.X ?? 0);
 
         // A plate that says all has no tip.
         MouseEntered += () => TipLayer.Show(_text.Text == Notice?.Text ? null : () => new(_text.Text, Notice?.Text ?? ""), this);
@@ -111,7 +114,8 @@ internal sealed partial class NoticePlate : PanelContainer
 
     public void Show(Notice notice, float width)
     {
-        _text.CustomMinimumSize = new(width - _around, 0);
+        _star.Visible = notice.IsFavorite;
+        _text.CustomMinimumSize = new(width - _around - (notice.IsFavorite ? StarSize + Gap : 0), 0);
         if (notice == Notice)
         {
             return;
@@ -122,6 +126,7 @@ internal sealed partial class NoticePlate : PanelContainer
         var ink = isDanger ? Style.Marble : Style.TerracottaDark;
         _remove.Show(ink, false);
         _pin?.Show(isDanger ? Style.Marble : notice.IsPinned ? Style.TerracottaDark : Style.SoftInk, notice.IsPinned);
+        _star.Color = isDanger ? Style.Marble : Style.Gold;
         _text.Text = notice.Line.Length > 0 ? notice.Line : notice.Text;
 
         // The arrow is a promise. With nothing true to show, the row has none.

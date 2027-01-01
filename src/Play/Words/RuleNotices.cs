@@ -224,13 +224,13 @@ internal static class RuleNotices
         }
         var way = WayOut.Of(world, texts, notice);
         text = way is null ? text : $"{text}. {way.Help}";
-        var isFavorite = world.Has<Remembered>(new(target)) || (world.TryGet<Grave>(new(target), out var grave) && grave.WasRemembered);
+        var (thing, line, isFavorite, at) = FavoriteRows.Of(world, texts, notice, target);
         return new(
             help is null ? text : $"{text}. {texts[notice.Kind == NoticeKind.StoreFar ? "notice.help.store-near" : $"notice.help.{help}"]}",
-            target, help, notice.Severity, target != 0 || IsAboutPlace(notice.Kind) ? notice.At : null, notice.Key)
+            thing, help, notice.Severity, thing != 0 || IsAboutPlace(notice.Kind) ? at ?? notice.At : null, notice.Key)
         {
             Problem = problem,
-            Line = LineOf(world, texts, notice, name),
+            Line = line ?? LineOf(world, texts, notice, name),
             Id = id,
             Since = ToldAt(notice),
             // All news of a favorite stays as long as other news.

@@ -131,11 +131,10 @@ public sealed class StoryTests
         World.Set(father, World.Get<Sim.Lives.Life>(son) with { Lines = new([new(LifeEvent.Worked, World.Now, null, null, Skill.Baking, 1)]) });
         Assert.Empty(Notices(StoryNews.Key));
         World.Set(mother, new Remembered());
-        World.Set(son, new Remembered());
         string Name(Entity person) => PersonWords.Name(World, English, person.Id);
         var wedding = Named.Of(World, bride.Id)!;
         Assert.Equal(
-            [$"{Name(father)} bakes bread now", $"{Name(son)} married {StoryWords.Say(World, English, son.Id, new(LifeEvent.Married, 0, wedding))["Married ".Length..]}"],
+            [$"{Name(son)}, son of {Name(mother)}, married {StoryWords.Say(World, English, son.Id, new(LifeEvent.Married, 0, wedding))["Married ".Length..]}"],
             Notices(StoryNews.Key));
         _town.WaitUntil((Settlers.Day * 11 / 6) + 100);
         Assert.Empty(Notices(StoryNews.Key));
@@ -146,14 +145,17 @@ public sealed class StoryTests
     {
         var child = _town.Settler(20, 20, 14);
         World.Set(child, new Remembered());
-        Assert.Equal([$"{PersonWords.Name(World, English, child.Id)} is an adult now"], Notices(StoryNews.Key));
+        var name = PersonWords.Name(World, English, child.Id);
+        Assert.Equal([$"{name} is an adult now"], Notices(StoryNews.Key));
         Deaths.Die(World, child, DeathCause.Cold);
         Assert.Empty(Notices(StoryNews.Key));
         Assert.Single(Notices("notice.DiedOfCold"));
 
-        // Another death is the news of the city, so the marked one gets a line of its own.
+        // Another death of the same day joins the row, which still names the favorite.
         Deaths.Die(World, _town.Settler(22, 20, 40), DeathCause.Cold);
-        Assert.EndsWith("died of cold after 14 years of life", Assert.Single(Notices(StoryNews.Key)), StringComparison.Ordinal);
+        Assert.Empty(Notices(StoryNews.Key));
+        var row = Assert.Single(CityWords.AllNotices(World, English), notice => notice.Key == "notice.DiedOfCold");
+        Assert.Equal((true, $"{name} and 1 other died of cold"), (row.IsFavorite, row.Line));
     }
 
     [Fact]
@@ -164,7 +166,7 @@ public sealed class StoryTests
         var at = World.Get<Position>(person);
         Deaths.Die(World, person, DeathCause.Cold);
         Deaths.Die(World, _town.Settler(30, 30, 40), DeathCause.Cold);
-        Position? Place() => CityWords.AllNotices(World, English).Single(notice => notice.Key == StoryNews.Key).At;
+        Position? Place() => CityWords.AllNotices(World, English).Single(notice => notice.Key == "notice.DiedOfCold").At;
         Assert.Equal(at, Place());
         _town.Run(10);
         Assert.True(World.Has<Position>(World.All<Grave>()[0].Entity));
