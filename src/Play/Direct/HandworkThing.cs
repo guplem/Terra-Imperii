@@ -56,7 +56,7 @@ public sealed partial class Handwork
     private IEnumerable<Entity> Around(Vector2 front)
     {
         List<(float Score, Entity Thing)> near = [];
-        void Add(Entity thing, float later = 0)
+        void Add(Entity thing, bool isTool = false)
         {
             var place = world.Get<Position>(thing);
             var way = new Vector2(place.X - _at.X, place.Z - _at.Z) / 1000;
@@ -64,6 +64,10 @@ public sealed partial class Handwork
             var ahead = apart < 0.01f ? 1 : Vector2.Dot(way / apart, front);
             if (apart < Beside || (apart < Seen && ahead > 0.3f))
             {
+                // Who lays the axe down wants the log, not the axe again. Who looks straight at the axe means the axe.
+                var isMeant = apart >= Beside && ahead > (thing == _thing ? StillStraight : Straight);
+                var later = isTool && !isMeant ? Seen : 0;
+
                 // The thing of the last look stays, until another one is clearly nearer to the middle.
                 near.Add(((apart * (2 - ahead)) + later - (thing == _thing ? Hold : 0), thing));
             }
@@ -78,8 +82,7 @@ public sealed partial class Handwork
         }
         foreach (var (entity, pile) in world.Ours<Pile>())
         {
-            // Who lays the axe down wants the log, not the axe again.
-            Add(entity, GoodKinds.IsTool(pile.Good) ? Seen : 0);
+            Add(entity, GoodKinds.IsTool(pile.Good));
         }
         foreach (var cart in FreeCarts)
         {

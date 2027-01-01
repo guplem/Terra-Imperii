@@ -39,7 +39,12 @@ public sealed partial class Handwork(World world, Texts texts, int person)
     private const float Beside = 0.7f;
     private const float AtDoor = 1.2f;
 
+    // In metres, how much nearer another thing must be to take the place of the thing of the last look.
     private const float Hold = 0.08f;
+
+    // The cosines of 14 and 23 degrees from the middle of the picture. Two limits, so a small turn changes nothing.
+    private const float Straight = 0.97f;
+    private const float StillStraight = 0.92f;
 
     private const int All = 1_000;
 
