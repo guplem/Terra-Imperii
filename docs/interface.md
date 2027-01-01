@@ -30,7 +30,7 @@ Each part has one meaning, one place, one color rule and one sign. Use these par
 
 **The version of the game** stands at the lower left corner (`VersionMark`), small and quiet. A newer one makes it light, with the amber "!" of a thing that waits. The panel of a selection and the plates of a led body take this corner from it.
 
-**The symbol of the studio** stands at the lower right corner of the start menu (`StudioMark`), as quiet as the version. Under the mouse, the name "Triunity Studios" comes out from behind it. A click opens the web page. The page of credits has the whole logo.
+**The symbol of the studio** stands at the lower right corner of the start menu (`StudioMark`). It is only the logo, with no plate. [P] Under the mouse, the name "Triunity Studios" comes out from behind it. A click opens the web page. The page of credits has the whole logo.
 
 **The date of the top bar has one mark for each day of the season** (`SeasonPills`). A past day is full, today fills with the day, and the others are empty. A text that names a time to wait for says the day too: "Autumn, day 2, year 1".
 

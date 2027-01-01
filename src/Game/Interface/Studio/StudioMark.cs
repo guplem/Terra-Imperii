@@ -9,10 +9,9 @@ namespace Terra.Game.Interface;
 /// </summary>
 internal sealed partial class StudioMark : Button
 {
-    private const float HeightInCorner = 30;
+    private const float HeightInCorner = 36;
     private const float HeightOnPage = 64;
     private const float Edge = 14;
-    private const float Around = 9;
     private const float SecondsToOpen = 0.4f;
     private const float Quiet = 0.85f;
 
@@ -48,9 +47,7 @@ internal sealed partial class StudioMark : Button
         AddChild(_symbol);
         foreach (var look in (string[])["normal", "hover", "pressed"])
         {
-            AddThemeStyleboxOverride(look, isInCorner
-                ? Style.Box(new Color(Style.Ink, look == "normal" ? 0.5f : 0.8f), new Color(Style.BronzeLight, 0.35f))
-                : new StyleBoxEmpty());
+            AddThemeStyleboxOverride(look, new StyleBoxEmpty());
         }
         AddThemeStyleboxOverride("focus", isInCorner ? new StyleBoxEmpty() : Style.Box(new Color(Style.Marble, 0), Style.BronzeLight, 4, 2));
         Pressed += () => WebLink.Open(key, link.Address);
@@ -88,10 +85,10 @@ internal sealed partial class StudioMark : Button
     private void Open(float open)
     {
         _open = open;
-        var edge = _isInCorner ? Around : 4;
+        const int edge = 4;
         var (symbol, name) = (_symbol.Size.X, _name.Size.X);
         _symbol.Position = new(edge, edge);
-        (_room.Position, _room.Size) = (new(edge + symbol, edge), new(name * open, _high));
+        (_room.Position, _room.Size) = (new(edge + symbol, edge), new(name * open, _high + 3));
         _name.Position = new(-name * Way * (1 - open), 0);
         _name.Modulate = new(1, 1, 1, Mathf.SmoothStep(0.15f, 0.9f, open));
         var size = new Vector2((2 * edge) + symbol + (name * open), _high + (2 * edge));
@@ -102,16 +99,26 @@ internal sealed partial class StudioMark : Button
         }
     }
 
+    // The person wants only the logo over the world, with no plate. A soft shadow keeps it clear over pale flowers.
     private TextureRect Part(string file)
     {
         var picture = GD.Load<Texture2D>($"res://Interface/Studio/{file}.svg");
-        return Style.Quiet(new TextureRect
+        TextureRect Draw(Color color, float away) => Style.Quiet(new TextureRect
         {
             Texture = picture,
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             TextureFilter = TextureFilterEnum.LinearWithMipmaps,
             Size = new(_high * picture.GetWidth() / picture.GetHeight(), _high),
-            SelfModulate = _isInCorner ? Style.Marble : Style.Ink,
+            Position = new(0, away),
+            SelfModulate = color,
         });
+        var part = Draw(_isInCorner ? Style.Marble : Style.Ink, 0);
+        foreach (var away in _isInCorner ? (float[])[1, 2] : [])
+        {
+            var shadow = Draw(new Color(Style.Shadow, 0.3f), away);
+            shadow.ShowBehindParent = true;
+            part.AddChild(shadow);
+        }
+        return part;
     }
 }
