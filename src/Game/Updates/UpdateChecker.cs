@@ -68,7 +68,9 @@ public sealed partial class UpdateChecker : Node
     private static bool Opens(string program)
     {
         var start = new ProcessStartInfo(program) { UseShellExecute = false };
-        foreach (var argument in System.Environment.GetCommandLineArgs().Skip(1))
+        // Godot keeps the options that it uses itself. Of these, only a game with no screen needs its own again.
+        string[] engine = DisplayServer.GetName() == "headless" ? ["--headless"] : [];
+        foreach (var argument in engine.Concat(OS.GetCmdlineArgs()).Append("--").Concat(OS.GetCmdlineUserArgs()))
         {
             start.ArgumentList.Add(argument);
         }
