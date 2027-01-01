@@ -70,7 +70,7 @@ public sealed class UpdateDeskTests
         await desk.Check(Cancel);
         Assert.Equal(UpdateStep.None, desk.State.Step);
         Assert.True(desk.HasChecked);
-        Assert.False(desk.HasFailed);
+        Assert.Empty(desk.CheckProblem);
     }
 
     [Fact]
@@ -121,7 +121,7 @@ public sealed class UpdateDeskTests
         await work;
         Assert.Equal(UpdateStep.Waits, desk.State.Step);
         Assert.False(desk.IsWanted);
-        Assert.False(desk.HasFailed);
+        Assert.Empty(desk.InstallProblem);
         _releases.Gate.SetResult();
         await desk.Install(Cancel);
         Assert.Equal(UpdateStep.Ready, desk.State.Step);
@@ -136,12 +136,12 @@ public sealed class UpdateDeskTests
         _releases.Gate.SetResult();
         await desk.Install(Cancel);
         Assert.Equal(UpdateStep.Waits, desk.State.Step);
-        Assert.True(desk.HasFailed);
+        Assert.Equal("no network", desk.InstallProblem);
         Assert.False(desk.IsWanted);
         _releases.Fault = null;
         await desk.Install(Cancel);
         Assert.Equal(UpdateStep.Ready, desk.State.Step);
-        Assert.False(desk.HasFailed);
+        Assert.Empty(desk.InstallProblem);
     }
 
     [Fact]
@@ -152,7 +152,9 @@ public sealed class UpdateDeskTests
         _releases.Fault = new HttpRequestException("no network");
         await desk.Check(Cancel);
         Assert.Equal("1.3.0", desk.State.Version);
-        Assert.True(desk.HasFailed);
-        Assert.Equal("no network", desk.Problem);
+        Assert.Equal("no network", desk.CheckProblem);
+
+        // The player did not try to install, so no page may say that it failed.
+        Assert.Empty(desk.InstallProblem);
     }
 }

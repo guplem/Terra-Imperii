@@ -188,6 +188,7 @@ async function start(how = "check"): Promise<void> {
 try {
   makeRelease("0.0.1");
   makeRelease("0.0.2");
+  makeRelease("1.0.0");
   const install = windows
     ? [
         "powershell.exe",

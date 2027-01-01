@@ -47,11 +47,11 @@ public sealed class UpdateDesk(IReleases releases, string running) : IDisposable
     /// <summary>At least one check ended well, so the game can say that it is the newest one.</summary>
     public bool HasChecked { get; private set; }
 
-    /// <summary>The last check or download did not work.</summary>
-    public bool HasFailed => Problem.Length > 0;
+    /// <summary>Why the last check got no answer, or nothing.</summary>
+    public string CheckProblem { get; private set; } = "";
 
-    /// <summary>Why, for the log.</summary>
-    public string Problem { get; private set; } = "";
+    /// <summary>Why the last download did not work, or nothing.</summary>
+    public string InstallProblem { get; private set; } = "";
 
     /// <summary>Looks for a newer version, and downloads it when the player allows that.</summary>
     public async Task Check(CancellationToken cancel)
@@ -61,7 +61,7 @@ public sealed class UpdateDesk(IReleases releases, string running) : IDisposable
         try
         {
             _found = await releases.Find(cancel);
-            (HasChecked, Problem) = (true, "");
+            (HasChecked, CheckProblem) = (true, "");
             _state = _found is null ? new(UpdateStep.None) : new(_found.IsInstalled ? UpdateStep.Ready : UpdateStep.Waits, _found.Version);
             IsChecking = false;
             if (_found is { IsInstalled: false } && Automatic.Takes(running, _found.Version))
@@ -72,7 +72,7 @@ public sealed class UpdateDesk(IReleases releases, string running) : IDisposable
         catch (Exception error) when (!cancel.IsCancellationRequested)
         {
             // No network, or a strange answer. The game works without it, and looks again later.
-            Problem = error.Message;
+            CheckProblem = error.Message;
         }
         finally
         {
@@ -119,7 +119,7 @@ public sealed class UpdateDesk(IReleases releases, string running) : IDisposable
     private async Task Download(FoundRelease release, CancellationToken cancel)
     {
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancel);
-        (_stop, Problem) = (stop, "");
+        (_stop, InstallProblem) = (stop, "");
         _state = new(UpdateStep.Downloads, release.Version);
         try
         {
@@ -129,7 +129,7 @@ public sealed class UpdateDesk(IReleases releases, string running) : IDisposable
         catch (Exception error)
         {
             _state = new(UpdateStep.Waits, release.Version);
-            Problem = stop.IsCancellationRequested ? "" : error.Message;
+            InstallProblem = stop.IsCancellationRequested ? "" : error.Message;
         }
         finally
         {

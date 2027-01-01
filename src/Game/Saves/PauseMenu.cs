@@ -181,6 +181,9 @@ internal sealed partial class PauseMenu(PlayState play, SaveKeeper keeper) : Men
             leave();
             return;
         }
+
+        // The question takes the place of a page that waits for a new version.
+        UpdateChecker.Desk?.Stop();
         Open();
         Interrupt(() => AskLoss(leave));
     }

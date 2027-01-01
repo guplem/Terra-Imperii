@@ -47,7 +47,8 @@ public sealed partial class UpdateChecker : Node
     public static void Check() => _ = Task.Run(() => CheckOnce(_closing.Token));
 
     /// <summary>The player wants the new version now. <see cref="UpdateDesk.State"/> says how far it is.</summary>
-    public static void Install() => _ = Desk?.Install(_closing.Token);
+    /// <remarks>The check and the unpacking of the files need seconds, so they never run where the picture is made.</remarks>
+    public static void Install() => _ = Task.Run(() => Desk?.Install(_closing.Token) ?? Task.CompletedTask);
 
     /// <summary>Starts the launcher, which opens the newest version with the same options. Call it when this game ends.</summary>
     public static void OpenNewVersion()
@@ -56,20 +57,30 @@ public sealed partial class UpdateChecker : Node
         {
             return;
         }
-        var start = new ProcessStartInfo(Path.Combine(root, ReleaseFeed.LauncherProgram)) { UseShellExecute = false };
+        // An antivirus can take the launcher away. The game of the new version can then start alone.
+        var game = Desk is { State.Version: { Length: > 0 } version } ? Path.Combine(new InstalledVersions(root).FolderOf(version), ReleaseFeed.GameProgram) : "";
+        if (Opens(Path.Combine(root, ReleaseFeed.LauncherProgram)) || Opens(game))
+        {
+            GD.Print("UPDATE restart");
+        }
+    }
+
+    private static bool Opens(string program)
+    {
+        var start = new ProcessStartInfo(program) { UseShellExecute = false };
         foreach (var argument in System.Environment.GetCommandLineArgs().Skip(1))
         {
             start.ArgumentList.Add(argument);
         }
         try
         {
-            using var launcher = Process.Start(start);
-            GD.Print("UPDATE restart");
+            using var opened = Process.Start(start);
+            return true;
         }
-        catch (Win32Exception error)
+        catch (Exception error) when (error is Win32Exception or InvalidOperationException)
         {
-            // The new version is there, and the next start by hand opens it.
-            GD.PushError($"The new version did not open: {error.Message}");
+            GD.PushError($"{program} did not open: {error.Message}");
+            return false;
         }
     }
 
@@ -177,6 +188,7 @@ public sealed partial class UpdateChecker : Node
         {
             await desk.Install(closing);
             last = desk.IsWanted ? OpenNewVersion : null;
+            GD.Print($"UPDATE {desk.State.Step} {desk.InstallProblem}");
         }
         Callable.From(() => Closing.Quit((SceneTree)Engine.GetMainLoop(), last: last)).CallDeferred();
     }
@@ -200,10 +212,10 @@ public sealed partial class UpdateChecker : Node
         try
         {
             await Desk!.Check(closing);
-            if (Desk.HasFailed)
+            if ((Desk.CheckProblem.Length > 0 ? Desk.CheckProblem : Desk.InstallProblem) is { Length: > 0 } problem)
             {
                 // No network, or a bad release. The game works without the update, and tries again later.
-                GD.PushWarning($"The update failed: {Desk.Problem}");
+                GD.PushWarning($"The update failed: {problem}");
                 return;
             }
             GD.Print(Desk.State is { Step: not UpdateStep.None } state ? $"UPDATE {(state.Step == UpdateStep.Ready ? "installed" : "waits")} {state.Version}" : "UPDATE none");

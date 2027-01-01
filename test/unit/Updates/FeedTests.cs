@@ -144,9 +144,12 @@ public sealed class FeedTests : IDisposable
     public async Task Only_one_running_copy_updates_at_a_time()
     {
         Publish("0.2.0");
-        using var other = new FileStream(Path.Combine(_root, ".update-lock"), FileMode.Create, FileAccess.Write, FileShare.None);
-        await Assert.ThrowsAsync<IOException>(() => Install("0.1.0"));
+        var other = new FileStream(Path.Combine(_root, ".update-lock"), FileMode.Create, FileAccess.Write, FileShare.None);
+        var install = Install("0.1.0");
+        await Task.Delay(50, TestContext.Current.CancellationToken);
         Assert.Equal(["/latest"], _server.Asked);
+        await other.DisposeAsync();
+        Assert.Equal("0.2.0", await install);
     }
 
     [Fact]

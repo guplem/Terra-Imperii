@@ -57,7 +57,7 @@ public sealed class ReleaseFeed(string root, string publicKey, string running, H
 
     public async Task Install(FoundRelease release, Action<long, long> tell, CancellationToken cancel)
     {
-        using var turn = TakeTurn();
+        await using var turn = await TakeTurn(cancel);
         var (version, links) = (release.Version, release.Links);
         var versions = new InstalledVersions(root);
         if (!versions.Needs(version))
@@ -93,9 +93,22 @@ public sealed class ReleaseFeed(string root, string publicKey, string running, H
         return client;
     }
 
-    // Two copies of the game can run at the same time. Only one of them updates, and the other one gets an error.
-    private FileStream TakeTurn() => new(
-        Path.Combine(root, ".update-lock"), FileMode.OpenOrCreate, FileAccess.Write, FileShare.None, 1, FileOptions.DeleteOnClose);
+    // Two copies of the game can run at the same time. Only one of them updates, and the other one waits for it.
+    private async Task<FileStream> TakeTurn(CancellationToken cancel)
+    {
+        var path = Path.Combine(root, ".update-lock");
+        while (true)
+        {
+            try
+            {
+                return new FileStream(path, FileMode.OpenOrCreate, FileAccess.Write, FileShare.None, 1, FileOptions.DeleteOnClose);
+            }
+            catch (IOException) when (File.Exists(path))
+            {
+                await Task.Delay(TimeSpan.FromSeconds(0.5), cancel);
+            }
+        }
+    }
 
     private bool LauncherIsCurrent(string checksums)
     {

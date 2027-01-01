@@ -6,6 +6,13 @@ using Terra.Updates;
 
 namespace Terra.Game.Updates;
 
+/// <summary>What a page shows about a new version. Another thread changes it, so the page takes all of it at one moment.</summary>
+internal sealed record UpdateSight(UpdateStep Step, string Version, bool IsWanted, bool IsChecking, bool HasChecked, bool HasNoAnswer, bool HasFailed)
+{
+    public static UpdateSight Of(UpdateDesk desk) =>
+        new(desk.State.Step, desk.State.Version, desk.IsWanted, desk.IsChecking, desk.HasChecked, desk.CheckProblem.Length > 0, desk.InstallProblem.Length > 0 && desk.State.Step == UpdateStep.Waits);
+}
+
 /// <summary>
 /// The part of a page that follows a new version: the bar of the download, and its numbers. It asks for the page again when
 /// something else changed.
@@ -16,17 +23,17 @@ internal sealed partial class UpdateWatch : VBoxContainer
     private const int Parts = 1000;
     private readonly UpdateDesk? _desk;
     private readonly Action _again;
-    private readonly (UpdateStep, bool, bool, bool) _seen;
+    private readonly UpdateSight? _seen;
     private readonly Meter _bar = new(null, hasNumber: false);
     private readonly Label _number = Style.Text("", Style.Body, Style.SoftInk);
 
     /// <param name="desk">What it follows.</param>
+    /// <param name="seen">What the page shows.</param>
     /// <param name="hasBar">It shows the download.</param>
     /// <param name="again">Shows the page again.</param>
-    public UpdateWatch(UpdateDesk? desk, bool hasBar, Action again)
+    public UpdateWatch(UpdateDesk? desk, UpdateSight? seen, bool hasBar, Action again)
     {
-        (_desk, _again) = (desk, again);
-        _seen = Now;
+        (_desk, _seen, _again) = (desk, seen, again);
         Visible = hasBar;
         AddChild(_bar);
         AddChild(_number);
@@ -34,15 +41,13 @@ internal sealed partial class UpdateWatch : VBoxContainer
     }
 
     public UpdateWatch()
-        : this(null, false, () => { })
+        : this(null, null, false, () => { })
     {
     }
 
-    private (UpdateStep, bool, bool, bool) Now => _desk is null ? default : (_desk.State.Step, _desk.HasFailed, _desk.IsWanted, _desk.IsChecking);
-
     public override void _Process(double delta)
     {
-        if (Now != _seen)
+        if (_desk is not null && UpdateSight.Of(_desk) != _seen)
         {
             SetProcess(false);
             _again();
