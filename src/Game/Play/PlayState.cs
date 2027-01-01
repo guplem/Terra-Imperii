@@ -104,6 +104,11 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
 
     public void AskMenu() => MenuAsked?.Invoke();
 
+    /// <summary>A click on the version in the corner.</summary>
+    public event Action? VersionAsked;
+
+    public void AskVersion() => VersionAsked?.Invoke();
+
     /// <summary>The words of a serious problem, or null. They stay on the screen.</summary>
     public string? Problem { get; private set; }
 

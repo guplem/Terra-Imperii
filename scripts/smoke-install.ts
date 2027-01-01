@@ -158,9 +158,9 @@ function hasNotices(name: string): boolean {
   ].every((notice) => text.includes(notice));
 }
 
-async function start(): Promise<void> {
+async function start(how = "check"): Promise<void> {
   const launcher = Bun.spawn(
-    [join(installed, launcherProgram(hostPlatform)), "--headless", "--", "--quit-after-update-check=1"],
+    [join(installed, launcherProgram(hostPlatform)), "--headless", "--", `--quit-after-update-check=${how}`],
     { env, stdout: "pipe", stderr: "pipe" },
   );
   let output = "";
@@ -188,6 +188,7 @@ async function start(): Promise<void> {
 try {
   makeRelease("0.0.1");
   makeRelease("0.0.2");
+  makeRelease("1.0.0");
   const install = windows
     ? [
         "powershell.exe",
@@ -217,6 +218,15 @@ try {
   if (!hasNotices("0.0.2")) throw new Error(`The updated game has no full ${licensesFile}.`);
   await start();
   await until("the next start opens the new version", () => existsSync(version("0.0.2", ".healthy")));
+  // A major version never comes alone. After the click of the player, the game opens it by itself.
+  latest = "1.0.0";
+  await start();
+  await Bun.sleep(3000);
+  if (existsSync(version("1.0.0"))) throw new Error("A major version came without a click of the player.");
+  await start("install");
+  await until("the click installs the major version and opens it", () =>
+    existsSync(version("1.0.0", ".healthy")),
+  );
   checkShortcut("of an old install, after the next start,");
   if (windows) {
     // Windows writes a short path such as `RUNNER~1` in its long form.

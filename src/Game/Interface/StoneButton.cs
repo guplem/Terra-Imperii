@@ -54,6 +54,9 @@ internal sealed partial class StoneButton : Button
 
     public string Key { get; }
 
+    /// <summary>A new page does not give it the keyboard, because a key that was meant for the city must not press it.</summary>
+    public bool IsAside { get; init; }
+
     /// <summary>Why the button is not possible now. The mouse shows it.</summary>
     public string Why { get; set; } = "";
 

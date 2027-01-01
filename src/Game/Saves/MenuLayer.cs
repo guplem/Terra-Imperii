@@ -4,6 +4,7 @@ using Terra.Game.Curtains;
 using Terra.Game.Interface;
 using Terra.Game.Net;
 using Terra.Game.Shell;
+using Terra.Game.Updates;
 using Terra.Play.Keys;
 using Terra.Play.Saves;
 using Terra.Play.Words;
@@ -80,7 +81,8 @@ internal abstract partial class MenuLayer : CanvasLayer
         {
             return;
         }
-        if (key is { Pressed: true, Echo: false, Keycode: Key.Escape })
+        // Nothing else happens while the new version comes. Its page has the way out.
+        if (key is { Pressed: true, Echo: false, Keycode: Key.Escape } && UpdateChecker.Desk is not { IsWanted: true })
         {
             Back();
         }
@@ -189,7 +191,7 @@ internal abstract partial class MenuLayer : CanvasLayer
         _title = title;
 
         // A keyboard starts at the first part that it can use.
-        column.FindChildren("*", owned: false).OfType<Control>().FirstOrDefault(part => part is StoneSlider or StoneButton { Disabled: false })?.CallDeferred(Control.MethodName.GrabFocus, !IsByKey);
+        column.FindChildren("*", owned: false).OfType<Control>().FirstOrDefault(part => part is StoneSlider or StoneButton { Disabled: false, IsAside: false })?.CallDeferred(Control.MethodName.GrabFocus, !IsByKey);
     }
 
     /// <summary>The last line of a page: the way back at the left, and what else the page can do at the right.</summary>
@@ -220,6 +222,7 @@ internal abstract partial class MenuLayer : CanvasLayer
     public static string? RobotName(Node part) => part switch
     {
         StoneButton button => button.Key,
+        VersionMark => VersionMark.PartName,
         KeyRow row => row.Key,
         StoneSlider slider => slider.Key,
         WebLink link => link.Key,
