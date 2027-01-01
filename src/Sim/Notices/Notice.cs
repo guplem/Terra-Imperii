@@ -169,6 +169,15 @@ public enum NoticeKind : byte
 
     /// <summary>The first family paid for what it took. The count is the coins, and the place is the market or the store.</summary>
     FirstSale,
+
+    /// <summary>Our people turned round on the way to a neighbor. The place is one of them.</summary>
+    NoWayThere,
+
+    /// <summary>Somebody of ours stands far from home, and the way back is closed.</summary>
+    NoWayHome,
+
+    /// <summary>All people of a neighbor are gone, and with them our deal.</summary>
+    NobodyThere,
 }
 
 public enum Severity : byte

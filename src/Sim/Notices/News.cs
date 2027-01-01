@@ -23,7 +23,7 @@ public static class NoticeRules
     /// </summary>
     public static int Joins(NoticeKind kind) => kind switch
     {
-        >= NoticeKind.DiedOfAge and <= NoticeKind.DiedInCombat or NoticeKind.FamilyLeft or NoticeKind.TradeMissed or NoticeKind.TradeWaits or NoticeKind.GiftCame => Calendar.TicksPerDay,
+        >= NoticeKind.DiedOfAge and <= NoticeKind.DiedInCombat or NoticeKind.FamilyLeft or NoticeKind.TradeMissed or NoticeKind.TradeWaits or NoticeKind.GiftCame or NoticeKind.NoWayThere or NoticeKind.NoWayHome or NoticeKind.NobodyThere => Calendar.TicksPerDay,
         // Closed doors end all trades with a neighbor at once, and several parts of a deal can end together.
         NoticeKind.FamilyCame or NoticeKind.TradeStopped or NoticeKind.PartLapsed => Together,
         _ => 0,

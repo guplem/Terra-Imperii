@@ -67,13 +67,13 @@ internal static class Scouts
             .FirstOrDefault(wrong => wrong.Place != 0 && wrong.Talks != Talks.Settled && !(Outlook.Age(world, city, wrong.At) < Day));
         if (old != null)
         {
-            if (Out(world, city).Length == 0)
+            if (Out(world, city).Length == 0 && DayTrip.CanLook(world, city, old.At))
             {
                 Send(world, city, new(old.At));
             }
         }
         // Without a square, no messenger goes there and nobody hears of a new one. So somebody looks at the city from time to time.
-        else if (!Outlook.HasSquare(world, city, other) && Outlook.Door(world, city, other) is { } door && !(Outlook.Age(world, city, door.Building.Middle) < LooksAgain) && Out(world, city).Length == 0)
+        else if (!Outlook.HasSquare(world, city, other) && Outlook.Door(world, city, other) is { } door && !(Outlook.Age(world, city, door.Building.Middle) < LooksAgain) && Out(world, city).Length == 0 && DayTrip.CanLook(world, city, door.Building.Middle))
         {
             Send(world, city, new(door.Building.Middle, other));
         }
@@ -91,7 +91,7 @@ internal static class Scouts
         }
         var busy = Out(world, city);
         return busy.Any(other => !other.IsSearch && Distance(Cell.Of(other.Place), Cell.Of(place)) <= Wide)
-            || (busy.All(other => other.IsSearch) && !Clock.IsWinter(world.Now) && !Clock.IsNight(world.Now) && Send(world, city, new(place)));
+            || (busy.All(other => other.IsSearch) && DayTrip.CanLook(world, city, place) && Send(world, city, new(place)));
     }
 
     /// <summary>Somebody of the city saw the place in the last half of a day.</summary>

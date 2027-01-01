@@ -141,7 +141,7 @@ internal static class Messages
         {
             return null;
         }
-        if (relation.Trust >= Relation.Warm && Clock.SeasonOf(world.Now) == Season.Autumn && relation.NextPresent <= world.Now
+        if (relation.Trust >= Relation.Warm && Clock.SeasonOf(DayTrip.Sunrise(world)) == Season.Autumn && relation.NextPresent <= world.Now
             && Market.Present(world, city, other, Helpers) is { } present)
         {
             return Say(Purpose.BringGift, gives: present);
@@ -169,7 +169,7 @@ internal static class Messages
 
     private static Purpose? Help(World world, int city) =>
         Pantry.FoodDays(world, 0, city) < NeedOffers.HungryCity && world.Now > Day && !NeedOffers.IsFoodComing(world, city) ? Purpose.AskForFood
-        : Clock.SeasonOf(world.Now) == Season.Autumn && Pantry.FuelDays(world, city) < NeedOffers.ColdCity && !NeedOffers.IsWoodComing(world, city)
+        : Clock.SeasonOf(DayTrip.Sunrise(world)) == Season.Autumn && Pantry.FuelDays(world, city) < NeedOffers.ColdCity && !NeedOffers.IsWoodComing(world, city)
             ? Purpose.AskForWood
         : null;
 

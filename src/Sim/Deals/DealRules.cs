@@ -36,8 +36,8 @@ public static class DealRules
     /// <summary>The peace of this deal still lasts. A short one can be over long before the last load of its price.</summary>
     public static bool HasPeace(World world, Entity deal) => PromisesOf(world, deal).Any(item => item.Promise.Part.Kind == DealKind.Peace);
 
-    /// <summary>Somebody can begin a walk to another city now. Nobody carries goods there in the evening or in winter.</summary>
-    public static bool IsTimeToGo(World world) => Promises.IsTimeToGo(world);
+    /// <summary>When somebody of this city can leave for the other one. They come home in the light, and nobody is on the way in winter.</summary>
+    public static Departure Leaves(World world, int city, int other, Purpose purpose) => DayTrip.When(world, city, other, purpose);
 
     /// <summary>
     /// The agreed deals in which somebody still has something to do. A peace or a shared view only lasts, and it can last for years, so it

@@ -161,7 +161,7 @@ public static class SquareRows
                 : shown.IsCalled ? Of(OrderStep.Gathers, texts["square.row.gathers", good, count], shown.Good, bar)
                 : Of(OrderStep.Waits, texts["square.row.turn"]);
         }
-        return Of(OrderStep.Waits, DealRows.Leaves(world, texts) ?? texts[HasWorker(world) ? "square.row.ready" : "square.row.nobody"]);
+        return Of(OrderStep.Waits, DealRows.Leaves(world, texts, city, isPresent) ?? texts[HasWorker(world) ? "square.row.ready" : "square.row.nobody"]);
     }
 
     private static int Stored(World world, Good good) => DealRules.Stock(world, Us, good).Stored - Squares.Held(world, Us, good);

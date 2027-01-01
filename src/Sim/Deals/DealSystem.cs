@@ -1,6 +1,7 @@
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
+using Terra.Sim.Notices;
 using Terra.Sim.Work;
 
 namespace Terra.Sim.Deals;
@@ -47,6 +48,11 @@ public sealed class DealSystem : ISystem
     {
         if (!Ownership.HasPeople(world, deal.From) || !Ownership.HasPeople(world, deal.To))
         {
+            // The player waits for something that never comes. An old no needs no more words.
+            if (deal.State != DealState.Refused && Ownership.FirstCity is var us && (deal.From == us || deal.To == us) && Ownership.HasPeople(world, us))
+            {
+                DealRules.Tell(world, NoticeKind.NobodyThere, Severity.Info, deal);
+            }
             DealRules.Drop(world, entity);
         }
         else if (deal.State == DealState.Refused && world.Now - deal.Since > DealTalks.Season)

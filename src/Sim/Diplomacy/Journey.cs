@@ -180,9 +180,10 @@ public sealed record Load(Good Good, int Amount)
 /// <param name="Tone">How the person says it. It comes from the character of the city.</param>
 /// <param name="Topic">What a visitor talks about, or the need behind a deal.</param>
 /// <param name="IsClosed">The doors are closed already, so the messenger cannot threaten with that.</param>
+/// <param name="Until">The tick when a guest goes home, also with no answer. It is 0 for somebody who never arrived.</param>
 public sealed record Journey(
     int Host, Purpose Purpose, int Subject, Stage Stage, long Since, Load Gives, Load Gets, Choice Answer = Choice.None,
-    Trait Tone = Trait.None, int Loads = 1, Topic Topic = Topic.None, bool IsClosed = false)
+    Trait Tone = Trait.None, int Loads = 1, Topic Topic = Topic.None, bool IsClosed = false, long Until = 0)
 {
     /// <summary>The key of the words that the person says, such as <c>message.Complain.Hot</c>.</summary>
     public string Key => $"message.{Purpose}" + (IsClosed ? ".Closed" : Topic != Topic.None ? $".{Topic}" : Tone != Trait.None ? $".{Tone}" : "");
@@ -223,6 +224,9 @@ public sealed record Journey(
         purpose is Purpose.Complain or Purpose.Warn or Purpose.ComplainOfTrees or Purpose.WarnOfTrees or Purpose.ComplainOfViolence
             or Purpose.ComplainOfDeal
             || IsThreat(purpose);
+
+    /// <summary>The last words before the city closes its doors or sends soldiers. Silence is a no there.</summary>
+    public static bool IsWarning(Purpose purpose) => purpose is Purpose.Warn or Purpose.WarnOfTrees || IsThreat(purpose);
 
     /// <summary>After a bad answer, soldiers come.</summary>
     public static bool IsThreat(Purpose purpose) => purpose is Purpose.Threaten or Purpose.ThreatenForHarm;

@@ -14,6 +14,7 @@ using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
 using Terra.Sim.Tests;
 using Terra.Sim.Tests.Cities;
+using Terra.Sim.Tests.Living;
 using Xunit;
 
 namespace Terra.Play.Tests;
@@ -50,7 +51,8 @@ public sealed class DiplomacyWordTests
         Assert.Equal(("A messenger waits", Level.Low, person), (RelationBrief.Now(town.World, English, veii).Words, RelationBrief.Now(town.World, English, veii).Level, RelationBrief.Now(town.World, English, veii).Helper));
         Assert.Empty(RelationWords.Character(town.World, English, Ownership.Of(town.World, new(person))));
         Assert.Equal(("Lives in Veii", "Waits for an answer"), (PersonWords.Job(town.World, English, person), PersonWords.Doing(town.World, English, person)));
-        Assert.Contains(CityWords.AllNotices(town.World, English), notice => notice.Target == person && notice.Text == "A messenger from Veii waits for your answer");
+        Assert.Contains(CityWords.AllNotices(town.World, English), notice => notice.Target == person && notice.Text == "A messenger from Veii waits for your answer, and leaves before dark");
+        Assert.Equal(English["messenger.patience"], MessengerWords.Patience(town.World, English, person));
         var answers = MessengerWords.Answers(town.World, English, person);
         Assert.Equal([Choice.Welcome, Choice.SendAway], answers.Select(answer => answer.Choice));
         Assert.Equal(new Effect("Trust +8", true, true), Assert.Single(answers[0].Effects));
@@ -62,6 +64,30 @@ public sealed class DiplomacyWordTests
         Assert.DoesNotContain(CityWords.AllNotices(town.World, English), notice => notice.Text.Contains("waits for your answer", StringComparison.Ordinal));
         Assert.StartsWith("Your answer is on its way to Veii", RelationWords.Summary(town.World, English, NeighborNews.Known(town.World).Single()), StringComparison.Ordinal);
         Assert.Equal("Goes home with the answer", PersonWords.Doing(town.World, English, person));
+    }
+
+    [Theory]
+    [InlineData(600, ".soon")]
+    [InlineData(2_000, ".day")]
+    [InlineData(Clock.NightStart, "")]
+    public void The_notice_says_when_the_messenger_leaves_and_only_what_is_true(int wait, string key)
+    {
+        var (town, city, _, _) = Neighbors.Two(Full, Fed);
+        var person = Ownership.All<Needs>(town.World, city)[0].Entity;
+        town.World.Set(person, new Journey(0, Purpose.Warn, 0, Stage.Wait, town.World.Now, Load.None, Load.None, Until: town.World.Now + wait));
+        Assert.Contains(CityWords.AllNotices(town.World, English), notice => notice.Text == English[$"notice.MessengerWaits{key}", "Veii"]
+            && notice.Line == (key == ".soon" ? "The messenger leaves soon" : "Messenger from Veii"));
+        Assert.Equal(English["messenger.patience.no"], MessengerWords.Patience(town.World, English, person.Id));
+    }
+
+    [Theory]
+    [InlineData(300, "Leaves early tomorrow")]
+    [InlineData(-900, "Leaves in spring")]
+    public void An_order_says_when_its_messenger_leaves(int beforeDark, string words)
+    {
+        var (town, city, _, _) = Neighbors.Two(Full, Fed);
+        town.WaitUntil(beforeDark > 0 ? Clock.NightStart - beforeDark : (3 * Calendar.TicksPerSeason) + beforeDark);
+        Assert.Equal(words, DealRows.Leaves(town.World, English, city, false));
     }
 
     [Fact, Trait("Time", "Long")]

@@ -160,7 +160,7 @@ internal static class NeedOffers
     public static bool IsHungry(World world, StoreNews ours) => ours.FoodDays < HungryCity && world.Now > Calendar.TicksPerDay;
 
     /// <summary>The winter is near, and the homes have too little wood for it. The answer and the carriers need some days, so the city thinks of it early.</summary>
-    public static bool IsCold(World world, StoreNews ours) => !Clock.IsWinter(world.Now) && Clock.IsWinter(world.Now + DaysForWood) && ours.FuelDays < ColdCity;
+    public static bool IsCold(World world, StoreNews ours) => !Clock.IsWinter(DayTrip.Sunrise(world)) && Clock.IsWinter(DayTrip.Sunrise(world) + DaysForWood) && ours.FuelDays < ColdCity;
 
     private static IEnumerable<Need> Foods(Topic topic, int people, int foodDays) => GoodKinds.Foods.Where(GoodKinds.Traded.Contains)
         .Select(good => new Need(topic, good, (((EnoughFood - foodDays) * people * Living.Needs.FoodPerDay / 100) + Feeds(good) - 1) / Feeds(good)));

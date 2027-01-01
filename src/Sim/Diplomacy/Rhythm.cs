@@ -30,7 +30,7 @@ internal static class Rhythm
     /// longer.
     /// </summary>
     public static bool HasTime(World world, int city, int other, Relation relation) => relation.LastMessage < 0
-        ? world.Now >= Greeting && Clock.TimeOfDay(world.Now) <= DiplomacySystem.LastStart && IsTurn(world, city, other, Pause)
+        ? world.Now >= Greeting && IsTurn(world, city, other, Pause)
         : world.Now - relation.LastMessage >= (long)Pause << Math.Min(relation.Ignored, MostPatience) && IsTurn(world, city, other, Pause);
 
     // The next visit comes at most eight times later.
@@ -40,9 +40,8 @@ internal static class Rhythm
     {
         if (other != Ownership.FirstCity)
         {
-            // On the first day, a city thinks only of its own bread and of the player. And its people are home at night.
-            return world.Now >= Day && Clock.TimeOfDay(world.Now) <= DiplomacySystem.LastStart
-                && Silence(world, relation => relation.From == city && relation.To != Ownership.FirstCity) >= Day
+            // On the first day, a city thinks only of its own bread and of the player.
+            return world.Now >= Day && Silence(world, relation => relation.From == city && relation.To != Ownership.FirstCity) >= Day
                 && (pause == Day || Silence(world, relation => relation.To == other) >= pause);
         }
         var others = Ownership.Cities(world).Where(each => each != city && each != Ownership.FirstCity && Ownership.HasPeople(world, each) && Outlook.Knows(world, each, other)).ToArray();

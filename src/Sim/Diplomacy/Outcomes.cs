@@ -130,6 +130,10 @@ internal static class Outcomes
         {
             return; // The own eyes saw it, and nobody spoke.
         }
+        if (journey is { Answer: Choice.None, Until: 0, Choices.Count: > 0 })
+        {
+            return; // Nobody there saw the messenger, so nobody was silent.
+        }
         var host = journey.Host;
         var character = Character.Of(world, city);
         void Trust(RelationCause cause, int points) =>
@@ -139,12 +143,12 @@ internal static class Outcomes
         {
             Relations.Change(world, city, host, relation => relation with { Talks = relation.Talks + 1, Ignored = 0 });
         }
-        // They came only to talk. Next time they wait longer.
-        else if (journey.Purpose is Purpose.Greet or Purpose.Visit or Purpose.Propose)
+        // The time was short, and nobody blames us for it. Next time they only wait longer.
+        else if (journey.Choices.Count > 0 && !Journey.IsWarning(journey.Purpose))
         {
             Relations.Change(world, city, host, relation => relation with { Ignored = relation.Ignored + 1 });
         }
-        // It is not friendly, but nobody is an enemy because of it.
+        // Silence after a warning is a no.
         else if (journey.Choices.Count > 0)
         {
             Relations.Remember(world, city, host, RelationPart.Trust, RelationCause.IgnoredMessenger, -2, 8);
@@ -233,7 +237,7 @@ internal static class Outcomes
         {
             return; // The building is already gone, so no answer matters.
         }
-        var isWarning = journey.Purpose is Purpose.Warn or Purpose.WarnOfTrees || Journey.IsThreat(journey.Purpose);
+        var isWarning = Journey.IsWarning(journey.Purpose);
         var excuses = Relations.Of(world, city, journey.Host).Excuses + 1;
         var (talks, points) = journey.Answer switch
         {
