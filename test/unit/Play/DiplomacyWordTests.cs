@@ -14,6 +14,7 @@ using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
 using Terra.Sim.Tests;
 using Terra.Sim.Tests.Cities;
+using Terra.Sim.Tests.Living;
 using Xunit;
 
 namespace Terra.Play.Tests;
