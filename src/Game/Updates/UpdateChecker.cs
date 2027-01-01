@@ -1,3 +1,5 @@
+using System.ComponentModel;
+using System.Diagnostics;
 using Godot;
 using Terra.Game.Saves;
 using Terra.Game.Shell;
@@ -6,8 +8,8 @@ using Terra.Updates;
 namespace Terra.Game.Updates;
 
 /// <summary>
-/// Looks for a new version at the start and every few hours. The new version goes in its own folder,
-/// and the launcher opens it the next time. The game that runs now never changes.
+/// Looks for a new version at the start, every few hours, and when the player asks. The new version goes in its own folder,
+/// and the launcher opens it the next time. The game that runs now never changes. <see cref="Desk"/> decides what comes alone.
 /// </summary>
 public sealed partial class UpdateChecker : Node
 {
@@ -17,8 +19,71 @@ public sealed partial class UpdateChecker : Node
     // The install test signs its releases with its own key.
     private static string? TestKey => System.Environment.GetEnvironmentVariable("TERRA_UPDATE_TEST_KEY");
 
-    private readonly CancellationTokenSource _closing = new();
+    private const string Section = "updates";
+    private const string AutomaticKey = "automatic";
+
+    // A download goes on when the player opens another city, so all of this outlives the scene.
+    private static readonly CancellationTokenSource _closing = new();
+    private static bool _hasBegun;
     private InstalledVersions? _versions;
+
+    /// <summary>Null in a copy that nobody installed, such as the one of a developer.</summary>
+    public static UpdateDesk? Desk { get; } = DeskOf();
+
+    /// <summary>What the game downloads by itself.</summary>
+    public static AutomaticUpdates Automatic
+    {
+        get => Enum.TryParse<AutomaticUpdates>(Settings.Text(Section, AutomaticKey), out var choice) ? choice : AutomaticUpdates.All;
+        set
+        {
+            Settings.Set(Section, AutomaticKey, value.ToString());
+            if (Desk is not null)
+            {
+                Desk.Automatic = value;
+            }
+        }
+    }
+
+    public static void Check() => _ = Task.Run(() => CheckOnce(_closing.Token));
+
+    /// <summary>The player wants the new version now. <see cref="UpdateDesk.State"/> says how far it is.</summary>
+    public static void Install() => _ = Desk?.Install(_closing.Token);
+
+    /// <summary>Starts the launcher, which opens the newest version with the same options. Call it when this game ends.</summary>
+    public static void OpenNewVersion()
+    {
+        if (Root is not { } root)
+        {
+            return;
+        }
+        var start = new ProcessStartInfo(Path.Combine(root, ReleaseFeed.LauncherProgram)) { UseShellExecute = false };
+        foreach (var argument in System.Environment.GetCommandLineArgs().Skip(1))
+        {
+            start.ArgumentList.Add(argument);
+        }
+        try
+        {
+            using var launcher = Process.Start(start);
+            GD.Print("UPDATE restart");
+        }
+        catch (Win32Exception error)
+        {
+            // The new version is there, and the next start by hand opens it.
+            GD.PushError($"The new version did not open: {error.Message}");
+        }
+    }
+
+    // Only an installed copy updates itself. The launcher sets this variable.
+    private static string? Root => System.Environment.GetEnvironmentVariable("TERRA_INSTALL_ROOT") is { Length: > 0 } root ? root : null;
+
+    private static UpdateDesk? DeskOf()
+    {
+        if (Arguments.Value("update") is { } version)
+        {
+            return new(new PretendReleases(version, Arguments.Value("update-fails") is not null), Hud.Version) { Automatic = AutomaticUpdates.Off };
+        }
+        return Root is { } root ? new(new ReleaseFeed(root, TestKey ?? ReleaseKey.Public, Hud.Version), Hud.Version) { Automatic = Automatic } : null;
+    }
 
     // Each city is a new scene, but the game is the same.
     private static double _played;
@@ -26,14 +91,13 @@ public sealed partial class UpdateChecker : Node
     public override void _Ready()
     {
         GuideTaskBar();
-        // Only an installed copy updates itself. The launcher sets this variable.
-        if (System.Environment.GetEnvironmentVariable("TERRA_INSTALL_ROOT") is not { Length: > 0 } root)
+        _versions = Root is { } root ? new(root) : null;
+        SetProcess(_versions is not null);
+        if (Desk is not null && !_hasBegun)
         {
-            SetProcess(false);
-            return;
+            _hasBegun = true;
+            _ = Task.Run(() => CheckForever(_closing.Token));
         }
-        _versions = new InstalledVersions(root);
-        _ = Task.Run(() => CheckForever(root, _versions, _closing.Token));
     }
 
     private static nint Window => (nint)DisplayServer.WindowGetNativeHandle(DisplayServer.HandleType.WindowHandle);
@@ -42,7 +106,7 @@ public sealed partial class UpdateChecker : Node
     private static void GuideTaskBar()
     {
         if (!OperatingSystem.IsWindows()
-            || (System.Environment.GetEnvironmentVariable("TERRA_INSTALL_ROOT") is { Length: > 0 } root ? root : TaskBar.RootOf(System.Environment.ProcessPath ?? "")) is not { } install)
+            || (Root ?? TaskBar.RootOf(System.Environment.ProcessPath ?? "")) is not { } install)
         {
             return;
         }
@@ -82,24 +146,39 @@ public sealed partial class UpdateChecker : Node
             {
                 TaskBar.Forget(Window);
             }
+            _closing.Cancel();
         }
-        _closing.Cancel();
     }
 
-    private async Task CheckForever(string root, InstalledVersions versions, CancellationToken closing)
+    private static async Task CheckForever(CancellationToken closing)
     {
-        versions.RemoveOld(Hud.Version);
-        RepairShortcut(root);
+        if (Root is { } root)
+        {
+            new InstalledVersions(root).RemoveOld(Hud.Version);
+            RepairShortcut(root);
+        }
         while (!closing.IsCancellationRequested)
         {
-            await CheckOnce(root, closing);
-            if (Arguments.Value("quit-after-update-check") is not null)
+            await CheckOnce(closing);
+            if (Arguments.Value("quit-after-update-check") is { } how)
             {
-                Callable.From(() => Closing.Quit(GetTree())).CallDeferred();
+                await QuitAfterCheck(how, closing);
                 return;
             }
             await Task.Delay(TimeSpan.FromHours(HoursBetweenChecks), closing).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         }
+    }
+
+    // The test of the install. With `install`, it does what a click of the player does.
+    private static async Task QuitAfterCheck(string how, CancellationToken closing)
+    {
+        Action? last = null;
+        if (how == "install" && Desk is { State.Step: not UpdateStep.None } desk)
+        {
+            await desk.Install(closing);
+            last = desk.IsWanted ? OpenNewVersion : null;
+        }
+        Callable.From(() => Closing.Quit((SceneTree)Engine.GetMainLoop(), last: last)).CallDeferred();
     }
 
     private static void RepairShortcut(string root)
@@ -116,17 +195,18 @@ public sealed partial class UpdateChecker : Node
         TaskBar.Repair(root, StartShortcut.File);
     }
 
-    private static async Task CheckOnce(string root, CancellationToken closing)
+    private static async Task CheckOnce(CancellationToken closing)
     {
         try
         {
-            var found = await new ReleaseFeed(root, TestKey ?? ReleaseKey.Public).InstallNewest(Hud.Version, closing);
-            GD.Print(found is null ? "UPDATE none" : $"UPDATE installed {found}");
-        }
-        catch (Exception error) when (!closing.IsCancellationRequested)
-        {
-            // No network, or a bad release. The game works without the update, and tries again later.
-            GD.PushWarning($"The update failed: {error.Message}");
+            await Desk!.Check(closing);
+            if (Desk.HasFailed)
+            {
+                // No network, or a bad release. The game works without the update, and tries again later.
+                GD.PushWarning($"The update failed: {Desk.Problem}");
+                return;
+            }
+            GD.Print(Desk.State is { Step: not UpdateStep.None } state ? $"UPDATE {(state.Step == UpdateStep.Ready ? "installed" : "waits")} {state.Version}" : "UPDATE none");
         }
         catch (OperationCanceledException)
         {

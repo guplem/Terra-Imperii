@@ -1,0 +1,60 @@
+# The version in the corner, and a new one: the city stands still while it comes, and the player can stop it.
+# options: --update=9.9.9 --save-every=600
+wait 1
+expect speed:1
+shot version-corner.png
+click person
+wait 1
+shot version-person.png
+key Esc
+
+# The panel needs the corner, so the version comes back after it.
+wait 1
+click menu.version
+expect menu
+expect paused
+expect says:update.help
+wait 1
+shot version-ask.png
+
+# "Back" leads to the city, because the player came from there.
+key Esc
+expect menu:0
+until speed:1 5
+click menu.version
+click menu.update.install
+until says:update.wait 5
+wait 1
+shot version-loads.png
+
+# Nothing else happens now.
+key Esc
+key Space
+key B
+expect menu
+expect paused
+expect says:update.wait
+click menu.update.stop
+until says:update.help 5
+key Esc
+expect menu:0
+
+# The choice in the settings, and the way from the menu of the play.
+key Esc
+click menu.options
+click menu.updates
+click menu.update.Fixes
+wait 1
+shot version-settings.png
+click menu.update.see
+expect says:update.help
+key Esc
+expect menu
+wait 1
+shot version-pause.png
+click menu.to-start
+reload
+wait 1
+shot version-start.png
+click menu.version
+expect says:update.help

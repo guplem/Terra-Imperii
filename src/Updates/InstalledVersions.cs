@@ -51,6 +51,9 @@ public sealed class InstalledVersions(string root)
     public bool Needs(string version) =>
         !Directory.Exists(FolderOf(version)) || (IsBroken(version) && !File.Exists(Mark(version, RepairedFile)));
 
+    /// <summary>False for a version that the launcher leaves out, because it ended badly too often.</summary>
+    public bool CanStart(string version) => Directory.Exists(FolderOf(version)) && !IsBroken(version);
+
     /// <summary>Keeps the running version, each newer version and one older version.</summary>
     public void RemoveOld(string running)
     {

@@ -3,6 +3,7 @@ using Terra.Game.Interface;
 using Terra.Game.Net;
 using Terra.Game.Play;
 using Terra.Game.Shell;
+using Terra.Game.Updates;
 using Terra.Sim.Achievements;
 
 namespace Terra.Game.Saves;
@@ -20,6 +21,12 @@ internal sealed partial class PauseMenu(PlayState play, SaveKeeper keeper) : Men
         base._Ready();
         (IsOpen, Visible) = (false, false);
         play.MenuAsked += Open;
+        play.VersionAsked += () =>
+        {
+            // "Back" leads to the city, because the player came from there.
+            _isFirst = true;
+            Open(ShowVersion);
+        };
         play.Said += text =>
         {
             if (IsOpen)
@@ -43,11 +50,15 @@ internal sealed partial class PauseMenu(PlayState play, SaveKeeper keeper) : Men
     }
 
     /// <summary>The player closes the window. The menu opens only when the city cannot go to the disk.</summary>
-    public void Quit() => Finish(() =>
+    public void Quit() => Quit(null);
+
+    protected override void Restart() => Quit(UpdateChecker.OpenNewVersion);
+
+    private void Quit(Action? last) => Finish(() =>
     {
         // The other players hear why the city closes.
         Together.KeepOnly(null);
-        Closing.Quit(GetTree());
+        Closing.Quit(GetTree(), last: last);
     });
 
     protected override void Back()
@@ -82,7 +93,7 @@ internal sealed partial class PauseMenu(PlayState play, SaveKeeper keeper) : Men
                     Item(Together.IsGuest ? "together.leave" : "together.close", () => Leave(() => null)),
                     Style.Paragraph(Texts[Together.IsGuest ? "together.leave.help" : "together.close.help"], PageWidth, Style.Body, Style.SoftInk),
                     .. Together.IsGuest || Together.Address.Length == 0 ? (Control[])[] : [Style.Paragraph(Texts["together.invite", Together.Address], PageWidth, Style.Body)],
-                    Centered(Style.Text(Hud.NameWithVersion, Style.Small, Style.SoftInk)),
+                    new VersionMark(() => To(ShowVersion), true),
                 ]);
             return;
         }
@@ -98,7 +109,7 @@ internal sealed partial class PauseMenu(PlayState play, SaveKeeper keeper) : Men
                 Item("menu.options", () => To(ShowOptions)),
                 Item("menu.to-start", () => Leave(() => null)),
                 Item("menu.save-quit", Quit)),
-            Centered(Style.Text(Hud.NameWithVersion, Style.Small, Style.SoftInk)));
+            new VersionMark(() => To(ShowVersion), true));
     }
 
     // The page of a win opens by itself. A key or a click that was meant for the city must not close it before the player
