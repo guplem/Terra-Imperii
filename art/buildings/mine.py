@@ -14,7 +14,7 @@ def build(m):
     _slope(b)
     _mouth(b)
     _things(b)
-    quarry._shed(m)
+    quarry._shed(m, mason=False)
     m.marker("Door", 0.2, -4.6, 0)
     m.work(*CUTTERS)
     m.marker("Store", 1.7, -3.2, 0.02)
