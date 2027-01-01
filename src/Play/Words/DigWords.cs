@@ -18,6 +18,9 @@ public static class DigWords
     private const int Good = 90;
     private const int Rich = 115;
 
+    // In metres, in a straight line. From here on, the walk to a meal takes a large part of the day.
+    private const int LongWalk = 120;
+
     /// <summary>The place in one line, for a plan and for a building, or null for a building that does not dig or finds nothing any more.</summary>
     public static (string Text, string Brief)? Ground(World world, Texts texts, Building building)
     {
@@ -27,7 +30,14 @@ public static class DigWords
         }
         var pace = Digging.Pace(world, building);
         var key = pace < Good ? "dig.poor" : pace < Rich ? "dig.good" : "dig.rich";
-        return (texts[key, pace], texts[$"{key}.brief"]);
+        return (FoodAway(world, building) is { } metres ? texts["dig.food-far", texts[key, pace], metres] : texts[key, pace], texts[$"{key}.brief"]);
+    }
+
+    // A far place costs its people a long walk to each meal, and the player must know it before the click.
+    private static long? FoodAway(World world, Building digger)
+    {
+        var stores = world.Ours<Building>().Where(item => item.Component.Kind.StoresFood && Storage.IsStore(world, item.Entity)).Select(item => Digging.Apart(digger.Middle, item.Component.Middle)).ToArray();
+        return stores.Length > 0 && stores.Min() is var metres && metres >= LongWalk ? (metres + 5) / 10 * 10 : null;
     }
 
     /// <summary>What is left under the place, and for how many years at the speed of the last year. It is null when nothing can end.</summary>

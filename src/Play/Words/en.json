@@ -1832,6 +1832,7 @@
   "dig.poor": "Poor ground: {0}% of the usual speed",
   "dig.good": "Good ground: {0}% of the usual speed",
   "dig.rich": "Rich ground: {0}% of the usual speed",
+  "dig.food-far": "{0}. The nearest store with food is {1} m away",
   "dig.left": "The ground still has {0}",
   "dig.left-short": "The ground still has {0}. That is less than a year of work",
   "dig.left-years": "The ground still has {0}, enough for about {1}",

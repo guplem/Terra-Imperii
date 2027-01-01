@@ -199,6 +199,10 @@ internal sealed class Player(bool isGood)
             (Best(BuildingType.BrickHouse, hasBeams ? BuildingType.TimberHouse : BuildingType.Hut), beds < Math.Min(MostPeople, people + 5)),
             (BuildingType.TimberTemple, people > 40 && Has(BuildingType.TimberTemple) + Has(BuildingType.Temple) == 0),
             (BuildingType.Stable, people > 40 && Has(BuildingType.Stable) == 0),
+            (BuildingType.Mine, Has(BuildingType.Mine) == 0),
+            (BuildingType.CharcoalMound, Has(BuildingType.Mine) > 0 && Has(BuildingType.CharcoalMound) == 0),
+            (BuildingType.Smelter, Has(BuildingType.Mine) > 0 && Has(BuildingType.Smelter) == 0),
+            (BuildingType.Smithy, Has(BuildingType.Smelter) > 0 && Has(BuildingType.Smithy) == 0),
         ];
         Amounts Cost(BuildingType type) => Culture.PeopleOf(world).Of(type).Cost;
         var next = wishes.FirstOrDefault(item => item.IsMissing && !_impossible.Contains(item.Type) && HasAllBut(world, Cost(item.Type)) && Knows(world, item.Type));
@@ -227,7 +231,7 @@ internal sealed class Player(bool isGood)
         var middle = Cell.Of(Placement.TheLand(world).Start);
         var place = type switch
         {
-            BuildingType.Quarry or BuildingType.BlockQuarry or BuildingType.ClayPit => Dig(world, middle, type),
+            BuildingType.Quarry or BuildingType.BlockQuarry or BuildingType.ClayPit or BuildingType.Mine => Dig(world, middle, type),
             BuildingType.WoodCamp or BuildingType.ChoppingPlace => Forest(world, middle) is { } forest ? GrownCity.Find(world, forest, type) : null,
             _ => GrownCity.Find(world, middle, type),
         };
