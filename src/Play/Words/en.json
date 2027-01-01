@@ -2329,7 +2329,7 @@
   "saves.file": "Terra Imperii game",
   "menu.continue": "Continue",
   "menu.new": "New game",
-  "menu.new.help": "The same code always gives the same map. In a game, F3 shows its code.",
+  "menu.new.help": "The same code always gives the same map. In a game, F3 shows it as \"seed\".",
   "menu.map": "Map code",
   "menu.other-map": "Another map",
   "place.new": "Random map",
