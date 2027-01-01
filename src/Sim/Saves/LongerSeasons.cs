@@ -1,7 +1,7 @@
 namespace Terra.Sim.Saves;
 
 /// <summary>
-/// Until format 53, a season was one day. Now it has three. The city wakes up at the same hour of the same season and year. A warm season
+/// Until format 54, a season was one day. Now it has three. The city wakes up at the same hour of the same season and year. A warm season
 /// begins again with its first day, so there is time to prepare for the longer winter. A winter goes on with its last day, because the city
 /// has only the wood and the food for one.
 /// </summary>

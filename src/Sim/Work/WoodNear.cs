@@ -19,7 +19,7 @@ namespace Terra.Sim.Work;
 /// <param name="Logs">The logs of the trees that stand now.</param>
 /// <param name="Close">The part of them with a short walk.</param>
 /// <param name="Soon">The logs of the young trees that are ready in four days.</param>
-/// <param name="Yearly">What one camp of the city cuts in four days.</param>
+/// <param name="InFourDays">What one camp of the city cuts in four days.</param>
 public readonly record struct WoodSupply(int Logs, int Close, int Soon, int InFourDays)
 {
     /// <summary>A cut tree is back after about four times four days, so such a wood gives as much as it loses.</summary>

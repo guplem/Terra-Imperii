@@ -71,6 +71,24 @@ public sealed class LongerSeasonTests
         Assert.Equal((24, (int)(Now / Day) - 1), (line.Days, line.Last));
     }
 
+    // The version before the longer seasons wrote this file, at noon of the first winter of a new game with no orders.
+    [Fact, Trait("Time", "Long")]
+    public void A_real_village_from_the_winter_of_an_older_version_lives_on_with_the_same_ages()
+    {
+        var world = SaveFile.Read(File.ReadAllBytes(Path.Combine(SaveTests.Here(), "winter-53-village.terra")), GameRules.Systems());
+        int[] ages = [33, 38, 31, 40, 29, 24, 25, 34, 44, 33, 11, 14, 14, 12, 7];
+        var people = world.All<Citizen>().Select(item => item.Entity).ToArray();
+        int[] Ages() => [.. people.Select(person => Body.Age(world.Get<Citizen>(person), world.Now))];
+        Assert.Equal(ages, Ages());
+        Assert.Equal((Season.Winter, Calendar.DaysPerSeason - 1), (Clock.SeasonOf(world.Now), Clock.DayOfSeason(world.Now)));
+        for (var i = 0; i < 2 * Day; i++)
+        {
+            world.Tick();
+        }
+        Assert.All(people, person => Assert.True(world.Has<Needs>(person)));
+        Assert.All(Ages().Zip(ages), age => Assert.InRange(age.First - age.Second, 0, (2 * Day / Calendar.TicksPerAge) + 1));
+    }
+
     [Fact]
     public void A_young_tree_keeps_its_size()
     {
