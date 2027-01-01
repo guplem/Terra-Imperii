@@ -49,10 +49,10 @@ public sealed class DayTripTests
         Assert.True(town.World.Now - came >= 4 * Minute, $"{town.World.Now - came}");
         Assert.False(Clock.IsNight(town.World.Now));
         town.Until(() => !town.World.Has<Journey>(person), Day);
-        Assert.Equal(isLight, !Clock.IsNight(town.World.Now));
+        // From 600 cells, this is the light of the next morning.
+        Assert.Equal(isLight, !Clock.IsNight(town.World.Now) && town.World.Now / Day == came / Day);
         Assert.True(town.NeedsOf(person) is { Health: >= 950 }, $"left {left}, came {came}, home {town.World.Now}: {town.NeedsOf(person)}");
         Assert.Equal((0, 1), (town.Feels(city).Trust, town.Feels(city).Ignored));
-        Assert.Equal(came / Day, town.World.Now / Day);
     }
 
     [Theory]

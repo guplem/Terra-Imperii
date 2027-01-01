@@ -355,9 +355,9 @@ internal static class JourneySteps
             {
                 return NoWays.Stay(world, ways, springs, person, journey);
             }
-            // Not from the middle of the way: the own water is nearer then.
-            var toHome = ways.Distance(world, Cell.Of(world.Get<Position>(person)), Reach.Goal(world, home));
-            return Drink(world, ways, springs, person, journey, toHome) ?? walk;
+            // Nobody turns back in the middle of the way: the own water is nearer then, or the last drink is enough.
+            var toHome = ways.Distance(world, Cell.Of(world.Get<Position>(person)), Reach.Goal(world, home)) / 2;
+            return Drink(world, ways, springs, person, journey, NoWays.HasWater(world, ways, person, home) ? Math.Min(toHome, 2 * Detour) : toHome) ?? walk;
         }
         Money.Wages.Trip(world, person);
         world.Remove<Journey>(person);

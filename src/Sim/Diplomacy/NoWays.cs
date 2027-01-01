@@ -46,6 +46,10 @@ internal static class NoWays
     /// <summary>A hungry guest takes one meal out of a store.</summary>
     public static bool MayEat(World world, Entity person, Act act) => act.Deed == Deed.Take && IsHungry(world, person, out var needs) && act.Amount <= needs.Appetite(act.Good);
 
+    /// <summary>The last drink is enough until home.</summary>
+    public static bool HasWater(World world, Ways ways, Entity person, Entity home) => world.TryGet<Needs>(person, out var needs)
+        && WayTime.Ticks(world, ways, person, Terrain.Cell.Of(world.Get<Position>(person)), Reach.Goal(world, home)) is { } way && needs.Water - (way * NeedSystem.Thirst / NeedSystem.Interval) > 0;
+
     /// <summary>Somebody came home from there, so the way is open.</summary>
     public static void Forget(World world, int city, Journey journey) => News.TakeBack(world, NoticeKind.NoWayHome, city, journey.Host);
 
