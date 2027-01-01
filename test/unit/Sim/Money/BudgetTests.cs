@@ -71,10 +71,7 @@ public sealed class BudgetTests
 
         // Each new family brings new coins, so the homes are full first.
         town.Days(7);
-        CoinRules.Change(town.World, Ownership.FirstCity, chest => chest with { Coins = 300_000 });
-
-        // The pay of today can still be short from before.
-        town.Days(1);
+        CoinRules.Change(town.World, Ownership.FirstCity, chest => chest with { Coins = 200_000 });
         var (foretold, hasNotice) = (0, false);
         for (var day = 0; day < 40 && town.Chest.Percent >= 100; day++)
         {
@@ -182,7 +179,7 @@ public sealed class BudgetTests
         Assert.True(year.Percent > 100);
         town.Days(Budget.Days);
         Assert.True(town.Chest.Percent > 100);
-        Assert.InRange(town.Chest.Coins, year.Chest * 7 / 10, year.Chest * 13 / 10);
+        Assert.InRange(town.Chest.Coins, year.Chest * 8 / 10, year.Chest * 12 / 10);
     }
 
     // A low number of the player in a city with a full chest: people get their usual coins, so nobody says that the pay is low.

@@ -137,8 +137,8 @@ public sealed class LowPayTests
         {
             Town.UntilSale();
             Town.Town.Order(new ChooseOwnPay(Camp.Id, new(PayWay.Thing, pay, 0)));
-            // Four days. One log more or less changes a single day, and the test looks at the last one. Later, a man with a long way cuts few logs.
-            for (var i = 0; i < 16; i++)
+            // Five days. One log more or less changes a single day, and the test looks at the last one.
+            for (var i = 0; i < 20; i++)
             {
                 // The city always needs more logs, and the camp has room.
                 Town.Bake();

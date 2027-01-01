@@ -143,7 +143,7 @@ internal sealed class PastimePlan(World world, Ways ways, TreeMap trees)
         }
         var (hour, isWinter) = (Clock.TimeOfDay(world.Now), Clock.IsWinter(world.Now));
         var home = HomeOf(person);
-        if (hour < LastOuting && !isWinter && Body.IsAdult(citizen, world.Now))
+        if (hour < LastOuting && !isWinter && Body.IsAdult(citizen, world.Now) && !Suppers.Tends(world, person))
         {
             Visit? best = null;
             var oldest = long.MaxValue;

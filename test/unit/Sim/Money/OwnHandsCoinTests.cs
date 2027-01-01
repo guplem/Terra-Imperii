@@ -97,13 +97,13 @@ public sealed class OwnHandsCoinTests
             town.World.Remove<Stint>(person);
             town.World.Set(person, Needs.Fresh);
         }
-        town.Town.Until(() => town.World.All<Errand>().Any(item => item.Component.ForHome == home.Id && item.Component.To == tree.Id), 4_000);
+        town.Town.Until(() => town.World.All<Errand>().Any(item => item.Component.ForHome == home.Id && item.Component.To == tree.Id), 2_000);
         var keeper = town.World.All<Errand>().Single(item => item.Component.ForHome == home.Id).Entity;
         town.Town.Until(() =>
         {
             Assert.False(town.World.Get<Errand>(keeper).ForHome != 0 && WageSystem.Of(town.World, keeper) is not null);
             return town.Town.Stored(home, Good.Wood) == Pantry.WinterLogs;
-        }, 4_000);
+        }, 2_000);
         town.Town.Until(() => town.World.TryGet<Errand>(keeper, out var rest) && rest.Kind == ErrandKind.Haul && rest.ForHome == 0 && rest.Good == Good.Wood, 1_000);
         var earned = Purses.Of(town.World, keeper)!.Now(town.World.Now).Earned;
         town.Town.Until(() => !town.World.All<Pile>().Any(item => item.Component.Good == Good.Wood) && town.World.Get<Citizens.Hands>(keeper).Load == Good.None, 2_000);

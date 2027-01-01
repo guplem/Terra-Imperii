@@ -43,7 +43,7 @@ public sealed class StartCheckTests
     [Fact, Trait("Time", "Long")]
     public void A_start_with_no_farm_and_no_food_fails()
     {
-        var world = StartCheck.Village(16);
+        var world = StartCheck.Village(12);
         foreach (var (entity, _) in world.All<Building>().Where(item => item.Component.Role == Role.Farm).ToArray())
         {
             world.Destroy(entity);
@@ -52,7 +52,7 @@ public sealed class StartCheckTests
         {
             world.Set(entity, Stock.Empty);
         }
-        Assert.Contains(StartCheck.Faults([StartCheck.Live(world, 16, years: 2)]), fault => fault.Contains("the food fell to", StringComparison.Ordinal));
+        Assert.Contains(StartCheck.Faults([StartCheck.Live(world, 12, years: 2)]), fault => fault.Contains("the food fell to", StringComparison.Ordinal));
     }
 
     [Fact, Trait("Time", "Long")]

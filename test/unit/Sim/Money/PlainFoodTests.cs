@@ -177,7 +177,7 @@ public sealed class PlainFoodTests
             town.Town.Tree(24 + (i * 2), 26);
         }
         var cuts = false;
-        for (var i = 0; i < 60 && !cuts; i++)
+        for (var i = 0; i < 10 && !cuts; i++)
         {
             // More than half of the food of a day, and not all of it.
             town.World.Set(Home(town, 0), new Stock(Amounts.Of((Good.Grain, 2))));
@@ -201,7 +201,7 @@ public sealed class PlainFoodTests
     public void A_purse_that_cannot_pay_a_meal_for_each_keeps_its_coins()
     {
         (Good, int)[] goods = [(Good.Grain, 80), (Good.Bread, 80), (Good.Wood, 80)];
-        const long few = 3 * CoinRules.Hundred;
+        const long few = 7 * CoinRules.Hundred;
         var town = Town(goods);
         var spent = Purses.Of(town.World, town.Couples[0].Man)!.Now(town.World.Now).Spent;
         Run(town, Calendar.TicksPerDay / 2, few, goods);

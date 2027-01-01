@@ -338,9 +338,13 @@ internal sealed partial class Planner
         var isInTheWay = hands.Load != Goods.Good.None && need.Kind != ErrandKind.Drink
             && !((need.Kind is ErrandKind.Eat or ErrandKind.Dress && need.Good == hands.Load) || (need.Kind == ErrandKind.Cook && hands.Load == Goods.Good.Water));
         return isInTheWay ? Bring(person, hands.Load, hands, here, job)
-            : hands.Tool != Goods.Good.None && (need.Kind is ErrandKind.Sleep or ErrandKind.Haul or ErrandKind.Warm || (need.Kind == ErrandKind.Cook && Clock.IsNight(_world.Now)) || _walks.LeavesTool(person, need)) ? Bring(person, hands.Tool, hands, here, job)
+            : hands.Tool != Goods.Good.None && (need.Kind is ErrandKind.Sleep or ErrandKind.Haul or ErrandKind.Warm || IsEveningAtHome(person, need) || _walks.LeavesTool(person, need)) ? Bring(person, hands.Tool, hands, here, job)
             : need;
     }
+
+    // The tool goes back before the meal. Else the person walks to the workplace once more in the dark.
+    private bool IsEveningAtHome(Entity person, Errand need) => Clock.IsNight(_world.Now)
+        && (need.Kind == ErrandKind.Cook || (need is { Kind: ErrandKind.Eat, From: not 0 } && _world.TryGet<Resident>(person, out var own) && own.Home == need.From));
 
     // A drink or an order can end the walk with a full basket. It goes home, then to a place with room, or to the ground.
     private Errand? FullBasket(Entity person)

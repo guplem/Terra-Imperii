@@ -68,9 +68,10 @@ internal sealed partial class NeedPlan(World world, Ways ways, Ledger ledger, Sp
         {
             return new(ErrandKind.Sleep, home.Id);
         }
-        // Who is free sits at the hot pot with the others, also some minutes before the own bedtime.
+        // Who is free sits at the hot pot with the others, also some minutes before the own bedtime. Who works longer in warm clothes comes
+        // later, and the pot is still hot then.
         var isSupper = home != default && Clock.IsNight(world.Now) && Suppers.IsExpected(world, person, home);
-        var isBedtime = IsBedtime(world, person) || (isSupper && now is null);
+        var isBedtime = IsBedtime(world, person) || (isSupper && now is null && !Cooks.WorksLonger(world, person));
         if (isOnTheWayToFood && !isBedtime)
         {
             return DrinkInTime(person, needs);

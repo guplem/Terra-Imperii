@@ -54,6 +54,9 @@ public static class Suppers
     /// <summary>A jar from farther away, in metres, is no work for an evening.</summary>
     internal const int FarWater = 100;
 
+    /// <summary>In the time of work, nobody carries a jar farther than this, in metres.</summary>
+    private const int NearHome = 60;
+
     /// <summary>At this hour, the last families go to bed. Then nobody waits any more.</summary>
     internal const int Latest = Clock.NightStart + (Calendar.TicksPerDay * 3 / 25);
 
@@ -62,6 +65,9 @@ public static class Suppers
 
     /// <summary>A person with less does not wait. It is more than the hunger that makes somebody sad.</summary>
     private const int CanWait = 250;
+
+    /// <summary>A small hunger so long before the bed waits for the supper. Who is hungry at noon eats at noon.</summary>
+    private const int SoonSupper = Clock.NightStart / 4;
 
     /// <summary>In the evening, somebody with less takes a place at the pot.</summary>
     internal const int TakesAPlace = 850;
@@ -74,11 +80,10 @@ public static class Suppers
     /// <summary>The keeper cooks tonight, or is on the way for it.</summary>
     public static bool IsPlanned(World world, Entity home)
     {
-        if (!world.TryGet<Keeper>(home, out var keeper) || keeper.Person == 0 || IsDone(world, home))
+        if (IsDone(world, home) || Cooks.Of(world, home) is not { } person)
         {
             return false;
         }
-        var person = new Entity(keeper.Person);
         if (!world.Has<Hands>(person))
         {
             // The keeper died, and the home gets another one at the next look.
@@ -86,7 +91,7 @@ public static class Suppers
         }
         var start = Math.Max(Clock.TimeOfDay(world.Now), world.Has<Job>(person) ? NeedPlan.Bedtime(world, person) : 0);
         return !world.Has<Controlled>(person)
-            && ((world.TryGet<Errand>(person, out var errand) && errand.Kind == ErrandKind.Cook) || (HasAll(world, person, home) && start + Ticks(world, person, home) <= Latest));
+            && ((world.TryGet<Errand>(person, out var errand) && errand.Kind == ErrandKind.Cook) || (HasAll(world, person, home) && start + Ticks(world, person, home) <= LatestIn(world, home)));
     }
 
     /// <summary>All that a pot needs lies in the home of this person, apart from the fire. The player can cook at each hour.</summary>
@@ -111,24 +116,27 @@ public static class Suppers
     /// <summary>It is time for this keeper to begin with the supper.</summary>
     internal static bool Begins(World world, Entity person, bool isBedtime)
     {
-        if (Keepers.HomeOf(world, person) is not { } home || IsDone(world, home) || !HasAll(world, person, home))
+        if (Cooks.HomeOf(world, person) is not { } home || IsDone(world, home) || !HasAll(world, person, home))
         {
             return false;
         }
         var ready = Clock.TimeOfDay(world.Now) + Ticks(world, person, home);
-        return ready <= Latest && (isBedtime || (!world.Has<Job>(person) && ready >= Math.Max(FirstGuests, Call(world, home) - CookTicks)));
+        return ready <= LatestIn(world, home) && (isBedtime || (!world.Has<Job>(person) && ready >= Math.Max(FirstGuests, Call(world, home) - CookTicks)));
     }
 
     /// <summary>It is late enough to put the pot on the fire. A jar can come home earlier.</summary>
-    internal static bool IsHour(World world) => Clock.TimeOfDay(world.Now) is >= FirstGuests - (2 * CookTicks) and <= Latest + CookTicks;
+    internal static bool IsHour(World world, Entity home) => Clock.TimeOfDay(world.Now) is >= FirstGuests - (2 * CookTicks) and var hour && hour <= LatestIn(world, home) + CookTicks;
+
+    /// <summary>The same hour for one home. When only people in warm clothes could cook, their family waits longer at the fire.</summary>
+    internal static int LatestIn(World world, Entity home) => Latest + (Cooks.Of(world, home) is { } cook && Cooks.WorksLonger(world, cook) ? Garment.LongerDay : 0);
 
     /// <summary>
     /// A keeper with a job fetches no water in a winter night. So the jar comes home after a drink of the afternoon, when the home
-    /// has none. Who works longer in warm clothes comes home too late to cook.
+    /// has none, and only when the home is near.
     /// </summary>
     internal static bool NeedsAJar(World world, Entity person) => Clock.IsWinter(world.Now) && Clock.TimeOfDay(world.Now) is > Clock.NightStart / 3 and < Clock.NightStart
-        && world.Has<Job>(person) && NeedPlan.Bedtime(world, person) + CookTicks <= Latest && Keepers.HomeOf(world, person) is { } home && !HasWater(world, person, home) && !IsDone(world, home)
-        && world.TryGet<Household>(home, out var household) && household.WaterMetres <= FarWater && HasFire(world, home);
+        && world.Has<Job>(person) && Cooks.HomeOf(world, person) is { } home && !HasWater(world, person, home) && !IsDone(world, home)
+        && world.TryGet<Household>(home, out var household) && household.WaterMetres <= FarWater && HasFire(world, home) && Metres(world, person, home) <= NearHome;
 
     /// <summary>
     /// This person eats with the family a little later, and is not really hungry until then. At the end of the day, nobody walks to a
@@ -142,13 +150,16 @@ public static class Suppers
         }
         var (home, hour, bedtime) = (new Entity(resident.Home), Clock.TimeOfDay(world.Now), NeedPlan.Bedtime(world, person));
         return hour < bedtime
-            ? hour > Clock.NightStart / 2 && needs.Food - ((bedtime - hour) * NeedSystem.Hunger / NeedSystem.Interval) >= CanWait && (Supper.IsHot(world, home) || IsPlanned(world, home))
-            : hour < Latest && needs.Food >= CanWait && (Supper.IsHot(world, home) ? hour < Call(world, home) && IsExpected(world, person, home) : IsPlanned(world, home));
+            ? bedtime - hour < SoonSupper && needs.Food - ((bedtime - hour) * NeedSystem.Hunger / NeedSystem.Interval) >= CanWait && (Supper.IsHot(world, home) || IsPlanned(world, home))
+            : hour < LatestIn(world, home) && needs.Food >= CanWait && (Supper.IsHot(world, home) ? hour < Call(world, home) && IsExpected(world, person, home) : IsPlanned(world, home));
     }
 
     /// <summary>The person had no place at the pot of this evening yet.</summary>
     internal static bool IsExpected(World world, Entity person, Entity home) =>
         Supper.IsHot(world, home) && !(world.TryGet<WarmMeal>(person, out var meal) && meal.At >= world.Get<Supper>(home).Cooked);
+
+    /// <summary>This person cooked, and somebody of the family did not eat yet. So the cook stays at the fire and goes nowhere.</summary>
+    internal static bool Tends(World world, Entity person) => Cooks.HomeOf(world, person) is { } home && Supper.IsHot(world, home) && Reserved(world, person, home) > 0;
 
     /// <summary>The bowls of the others who did not sit at this pot yet.</summary>
     internal static int Reserved(World world, Entity person, Entity home)
@@ -252,16 +263,21 @@ public static class Suppers
 
     private static bool HasAll(World world, Entity person, Entity home) =>
         world.TryGet<Household>(home, out var household) && HasFire(world, home)
-        && Needs.FoodIn(world.Get<Stock>(home).Held) >= (long)household.People * Needs.FoodIn(Good.Stew)
+        && Ingredients(world, home).Total > 0
         && (HasWater(world, person, home) || (household.WaterMetres <= FarWater && !(Clock.IsWinter(world.Now) && world.Has<Job>(person))));
 
     // An estimate: to the water, home and the time at the fire.
     private static int Ticks(World world, Entity person, Entity home)
     {
+        var metres = Metres(world, person, home) + (HasWater(world, person, home) ? 0 : 2L * world.Get<Household>(home).WaterMetres);
+        return CookTicks + (int)(metres * 1_000 / Pace);
+    }
+
+    private static long Metres(World world, Entity person, Entity home)
+    {
         var (at, door) = (world.Get<Position>(person), world.Get<Building>(home).Middle);
         long dx = at.X - door.X;
         long dz = at.Z - door.Z;
-        var metres = (WholeMath.Root((dx * dx) + (dz * dz)) / 1_000) + (HasWater(world, person, home) ? 0 : 2L * world.Get<Household>(home).WaterMetres);
-        return CookTicks + (int)(metres * 1_000 / Pace);
+        return WholeMath.Root((dx * dx) + (dz * dz)) / 1_000;
     }
 }

@@ -62,7 +62,7 @@ internal static class NeedSteps
     private static Act? Cook(World world, Ways ways, Springs springs, Entity person, Entity home)
     {
         var load = world.Get<Hands>(person).Load;
-        if (Keepers.HomeOf(world, person) != home || !Storage.IsReady(world, home) || load is not (Good.None or Good.Water) || Suppers.IsDone(world, home))
+        if (Cooks.HomeOf(world, person) != home || !Storage.IsReady(world, home) || load is not (Good.None or Good.Water) || Suppers.IsDone(world, home))
         {
             return null;
         }
@@ -80,7 +80,7 @@ internal static class NeedSteps
                 : water.Well == default ? Act.WalkTo(water.At.Center)
                 : ErrandSteps.GoTo(world, ways, person, water.Well) ?? new Act(deed, water.Well.Id);
         }
-        return !Suppers.IsHour(world) || Suppers.Ingredients(world, home).Total == 0 ? null
+        return !Suppers.IsHour(world, home) || Suppers.Ingredients(world, home).Total == 0 ? null
             : GoIn(world, ways, person, home) ?? Kindle(world, home) ?? new Act(Deed.Cook, home.Id);
     }
 

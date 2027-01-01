@@ -17,7 +17,7 @@ public sealed class FarPlaceYearsTests
 
     // The limits of the trips are for the mean of these distances, in cells. The walks of one town follow chance: with one distance
     // alone, a third of all distances were over a limit, before and after a change that has nothing to do with it.
-    private static readonly int[] Distances = [380, 390, 400, 410, 420];
+    private static readonly int[] Distances = [380, 390, 400, 410, 420, 425];
 
     // Both places have a field. The old store has food for a hard winter, because this is not a test of the mills. Each day it gets
     // more bread than its own people eat, but less than the people of both places.
@@ -27,9 +27,9 @@ public sealed class FarPlaceYearsTests
         var (trips, health) = (new int[Distances.Length][], new int[Distances.Length]);
         Parallel.For(0, Distances.Length, i => (trips[i], health[i]) = Live(Distances[i]));
 
-        // Who walks in the cold of a winter evening feels it, and is well again a day later. Nobody dies. The worst day follows chance too:
-        // of 20 distances, one has a night that is hard, and the mean is about 770.
-        Assert.True(health.Min() > 0 && health.Average() > 600, $"The worst health: {string.Join(' ', health)}.");
+        // Who walks in the cold of a winter evening feels it, and is well again a day later. With 425 cells, a keeper once began the way home
+        // with a basket and with no drink, and died in the night.
+        Assert.True(health.Min() > 500, $"The worst health: {string.Join(' ', health)}.");
 
         // Only who brings a load or a tool goes to the other place, and most people stay at home on most days.
         const int days = 2 * Calendar.TicksPerYear / Calendar.TicksPerDay;

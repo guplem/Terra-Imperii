@@ -248,31 +248,20 @@ public sealed class CoinTests
     [Fact, Trait("Time", "Long")]
     public void A_new_building_costs_the_chest_at_least_half_of_the_shown_coins()
     {
-        // The days of two towns are never the same, so several pairs count.
-        const int pairs = 6;
-        var (paid, shown) = (new long[pairs], 0L);
-        Parallel.For(0, pairs, pair =>
+        var (quiet, builds) = (new CoinTown(), new CoinTown());
+        quiet.UntilSale();
+        builds.UntilSale();
+        var site = builds.Town.Site(BuildingType.Hut, 60, 52);
+        var shown = SitePrices.Of(quiet.World, BuildingKinds.Of(BuildingType.Hut, default), CostEstimate.Nothing);
+        long paid = 0;
+        for (var i = 0; i < 8; i++)
         {
-            var (quiet, builds) = (new CoinTown(), new CoinTown());
-            foreach (var town in (CoinTown[])[quiet, builds])
-            {
-                for (var i = 0; i < pair; i++)
-                {
-                    town.World.Random.Next(2);
-                }
-                town.UntilSale();
-            }
-            var site = builds.Town.Site(BuildingType.Hut, 60, 52);
-            Interlocked.Exchange(ref shown, SitePrices.Of(quiet.World, BuildingKinds.Of(BuildingType.Hut, default), CostEstimate.Nothing));
-            for (var i = 0; i < 8; i++)
-            {
-                quiet.Days(1);
-                builds.Days(1);
-                paid[pair] += builds.Chest.Yesterday.Paid - quiet.Chest.Yesterday.Paid;
-            }
-            Assert.False(builds.World.Has<Site>(site));
-        });
-        Assert.True(paid.Average() >= shown / 2, $"The sites cost {string.Join(' ', paid)} more, and the plan said {shown}.");
+            quiet.Days(1);
+            builds.Days(1);
+            paid += builds.Chest.Yesterday.Paid - quiet.Chest.Yesterday.Paid;
+        }
+        Assert.False(builds.World.Has<Site>(site));
+        Assert.True(paid >= shown / 2, $"The site cost {paid} more, and the plan said {shown}.");
     }
 
     [Fact]

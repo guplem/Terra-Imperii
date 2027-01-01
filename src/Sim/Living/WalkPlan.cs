@@ -78,7 +78,7 @@ internal sealed class WalkPlan(World world, Ways ways, Springs springs, NeedPlan
     /// </summary>
     public Errand? BeforeTheWayBack(Entity person, Errand work)
     {
-        if (work is not { Kind: ErrandKind.Haul, From: not 0, By: 0 } || !world.TryGet<Needs>(person, out var body) || (body.Food >= EnoughFood && body.Water >= EnoughWater)
+        if (work is not { Kind: ErrandKind.Haul or ErrandKind.Fetch, From: not 0, By: 0 } || !world.TryGet<Needs>(person, out var body) || (body.Food >= EnoughFood && body.Water >= EnoughWater)
             || world.Get<Hands>(person).Load != Goods.Good.None || !world.Has<Position>(new(work.From)) || !world.Has<Position>(new(work.To)))
         {
             return null;
