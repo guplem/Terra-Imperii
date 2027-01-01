@@ -44,7 +44,7 @@ public sealed class StudioMotionTests
     [Fact]
     public void All_of_it_rests_at_the_end()
     {
-        var end = Motion.Long - StudioMotion.Fade;
+        var end = Motion.Seconds - StudioMotion.Fade;
         Assert.All(Enumerable.Range(0, 5), i => Assert.Equal(1, Motion.Piece(i, end).Scale, 3));
         Assert.All(Enumerable.Range(0, Logo.Name.Length), i => Assert.InRange(Motion.Drop(i, end), -0.1, 0.1));
         Assert.All(Enumerable.Range(0, Logo.Studios.Length), i => Assert.Equal(1, Motion.Small(i, end).Scale, 3));
@@ -56,7 +56,7 @@ public sealed class StudioMotionTests
     public void Nothing_jumps_from_one_picture_to_the_next()
     {
         const double step = 1 / 240.0;
-        for (var t = step; t < Motion.Long; t += step)
+        for (var t = step; t < Motion.Seconds; t += step)
         {
             var (now, before) = (Motion.Camera(t), Motion.Camera(t - step));
             Assert.InRange(Math.Abs(now.Zoom - before.Zoom), 0, 0.01);
