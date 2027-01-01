@@ -98,6 +98,15 @@ internal static class GoodLooks
         // Bricks and tiles in each piece, because one fire makes both.
         [Good.Bricks] = new(BrickMeshes.Pile, new(0.5f, 0.26f, 0.36f), new(3, 2, 4), Load.Bricks, Sound.StoneDown) { Turn = 0.05f, Photo = BrickMeshes.Sign, Tilt = 0.4f },
 
+        // STAND-INS until the forms of #356 are ready: docs/plans/iron.md lists them.
+        [Good.Ore] = Heaped(GatheredMeshes.Stones, Load.StoneBasket, 2, Sound.StoneDown, GatheredMeshes.StoneSign),
+        [Good.Charcoal] = Heaped(GatheredMeshes.Stones, Load.StoneBasket, 6, Sound.BasketDown, GatheredMeshes.StoneSign),
+        [Good.Metal] = new(BrickMeshes.Pile, new(0.5f, 0.26f, 0.36f), new(3, 2, 4), Load.Bricks, Sound.Tool) { Turn = 0.05f, Photo = BrickMeshes.Sign, Tilt = 0.4f },
+        [Good.MetalAxe] = Tool(ToolMeshes.Axe, GoodSigns.StoneAxe),
+        [Good.MetalPick] = Tool(ToolMeshes.Pick, GoodSigns.StonePick),
+        [Good.MetalSpade] = Tool(ToolMeshes.Spade, GoodSigns.WoodSpade),
+        [Good.MetalFieldTools] = Tool(ToolMeshes.StoneField, GoodSigns.StoneFieldTools),
+
         [Good.Meat] = Heaped(HuntMeshes.Legs, Load.MeatBasket, 5, Sound.BasketDown, HuntMeshes.LegSign),
 
         // They have their own place in the hands, and they are no load.

@@ -65,6 +65,7 @@ internal static class DigKinds
             Tool = ToolUse.Pick,
             Recipes = [new(Deed.Dig, Amounts.Empty, Good.Ore, 1, 40_000)],
             OutputLimit = 12,
+            LandNeeds = Good.Ore,
             Rock = 4_000,
         };
 }

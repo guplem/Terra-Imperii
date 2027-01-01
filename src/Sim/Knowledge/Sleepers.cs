@@ -1,6 +1,9 @@
+using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.Deposits;
+using Terra.Sim.Goods;
 
 namespace Terra.Sim.Knowledge;
 
@@ -20,9 +23,9 @@ public static class Sleepers
         return HasNoUse(world, city, piece) || (last < Culture.PeopleOf(world, city).Stages.Count - 1 && StageOf(world, city, piece) > last);
     }
 
-    // Without the material in the ground, such as ore on a land from an old save, none of its buildings can work.
-    private static bool HasNoUse(World world, int city, Piece piece) => PieceKinds.Of(piece) is { Opens.Count: > 0, Gain: Gain.None } kind
-        && Books.Opens(Culture.Of(world, city), kind) is { Count: > 0 } opens && opens.All(design => design.People is null && !StageRules.LandGives(world, design.Type, city));
+    // All that it opens needs a material that this land does not have, such as ore on a land from an old save.
+    private static bool HasNoUse(World world, int city, Piece piece) => Books.Opens(Culture.Of(world, city), PieceKinds.Of(piece)) is { Count: > 0 } opens
+        && opens.All(design => BuildingKinds.Of(design.Type, design.People ?? Culture.Of(world, city)).LandNeeds is not Good.None and var needed && !Digging.Exists(world, needed));
 
     /// <summary>The number of the stage that brings the piece. It is 0 for a piece that is there from the start.</summary>
     public static int StageOf(World world, int city, Piece piece)

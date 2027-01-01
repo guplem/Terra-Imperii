@@ -20,7 +20,7 @@ internal static class RomanBook
         new(Piece.Mortar, Statistic.BuildingsFinished, 8),
         new(Piece.Bricks, Statistic.ClayDug, 30, Piece.Mortar),
         new(Piece.Arch, Statistic.StonesLaid, 70, Piece.Mortar, Piece.Wedges),
-        new(Piece.Smelting, Statistic.StonesDug, 150, Piece.Bricks),
+        new(Piece.Smelting, Statistic.StonesDug, 150, Piece.Wedges),
         new(Piece.Crane, Statistic.StonesLaid, 120, Piece.Arch, Piece.WellPulley),
 
         // Everybody works with wood, so it comes with no school after about an hour and a half.

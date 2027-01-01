@@ -71,12 +71,15 @@ public static class BuildMenu
 
         // It gives another good than the pit, and a town wants both. So it has a cell of its own below it.
         new(MenuType.Materials, 'S', BuildingType.BlockQuarry),
+        new(MenuType.Materials, 'D', BuildingType.Mine),
         new(MenuType.Materials, 'Z', new Design(BuildingType.BlockQuarry, Civilization.Rome)),
 
-        new(MenuType.Workshops, 'Q', BuildingType.ToolBench),
+        new(MenuType.Workshops, 'Q', BuildingType.ToolBench, BuildingType.Smithy),
         new(MenuType.Workshops, 'W', BuildingType.Potter),
         new(MenuType.Workshops, 'E', BuildingType.Weaver),
         new(MenuType.Workshops, 'R', BuildingType.Kiln),
+        new(MenuType.Workshops, 'S', BuildingType.CharcoalMound),
+        new(MenuType.Workshops, 'D', BuildingType.Smelter),
         new(MenuType.Workshops, 'Z', new Design(BuildingType.Kiln, Civilization.Rome)),
 
         new(MenuType.Ways, 'Q', BuildingType.Road),

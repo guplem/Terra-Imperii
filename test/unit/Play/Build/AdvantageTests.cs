@@ -31,6 +31,7 @@ public sealed class AdvantageTests
         (Civilization.Rome, BuildingType.TrainingGround, "better weapons | than the training clearing", "mejores armas | que el claro de entrenamiento"),
         (Civilization.Rome, BuildingType.Warehouse, "room for 60 more of most goods | than the store", "sitio para 60 más de casi todo | que el almacén"),
         (Civilization.Rome, BuildingType.EstateFarm, "up to 40 more sacks each harvest | than the farm", "hasta 40 sacos más por cosecha | que la granja"),
+        (Civilization.Rome, BuildingType.Smithy, "faster tools | than the tool bench", "herramientas más rápidas | que el banco de herramientas"),
         (Civilization.Egypt, BuildingType.TrainingGround, "better weapons | than the training clearing", "mejores armas | que el claro de entrenamiento"),
         (Civilization.Egypt, BuildingType.BrickHouse, "20 more mood and 1 more bed | than the house", "20 de ánimo más y 1 cama más | que la casa"),
     ];

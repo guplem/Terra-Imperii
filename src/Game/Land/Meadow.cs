@@ -129,7 +129,7 @@ internal sealed class Meadow(Relief relief, GroundKinds kinds, float[] forest, L
 
     private bool IsStone(Vector2 at) => relief.Land.GroundAt(Mathf.RoundToInt(at.X * 1000), Mathf.RoundToInt(at.Y * 1000)) == Ground.Stone;
 
-    private bool IsClay(Vector2 at) => relief.Land.GroundAt(Mathf.RoundToInt(at.X * 1000), Mathf.RoundToInt(at.Y * 1000)) == Ground.Clay;
+    private bool IsClay(Vector2 at) => relief.Land.GroundAt(Mathf.RoundToInt(at.X * 1000), Mathf.RoundToInt(at.Y * 1000)) is Ground.Clay or Ground.Ore;
 
     private static float Any(Member member, int layer) => SoftNoise.Hash(Mathf.FloorToInt(member.Place.X * 97), Mathf.FloorToInt(member.Place.Y * 97), layer);
 

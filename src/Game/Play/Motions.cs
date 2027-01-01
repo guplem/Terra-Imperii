@@ -74,12 +74,12 @@ internal static class Motions
         {
             // Without a pick, a stone breaks the stone. In the grain, bare hands pull.
             Good.None => motion == Move.DigStone || (motion == Move.Throw && DeedOf(world, person) == Deed.Throw) ? Tool.Stone : Tool.None,
-            Good.StoneAxe => Tool.Axe,
-            Good.StonePick => Tool.Pick,
-            Good.WoodSpade => Tool.Spade,
-            Good.WoodFieldTools or Good.StoneFieldTools when motion == Move.Sow => Tool.None,
+            Good.StoneAxe or Good.MetalAxe => Tool.Axe,
+            Good.StonePick or Good.MetalPick => Tool.Pick,
+            Good.WoodSpade or Good.MetalSpade => Tool.Spade,
+            Good.WoodFieldTools or Good.StoneFieldTools or Good.MetalFieldTools when motion == Move.Sow => Tool.None,
             Good.WoodFieldTools => motion == Move.Harvest ? Tool.WoodSickle : Tool.WoodHoe,
-            Good.StoneFieldTools => motion == Move.Harvest ? Tool.Sickle : Tool.Hoe,
+            Good.StoneFieldTools or Good.MetalFieldTools => motion == Move.Harvest ? Tool.Sickle : Tool.Hoe,
             Good.WoodSpear => Tool.WoodSpear,
             Good.StoneSpear => Tool.StoneSpear,
             _ => Tool.None,

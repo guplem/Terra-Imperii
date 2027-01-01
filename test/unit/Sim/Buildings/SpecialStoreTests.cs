@@ -36,7 +36,7 @@ public sealed class SpecialStoreTests
         foreach (var (type, own, most) in new (BuildingType, Good[], int)[]
         {
             (BuildingType.Granary, [Good.Grain, Good.Bread, Good.Flour, Good.Berries, Good.Greens, Good.Meat, Good.Pot], 200),
-            (BuildingType.Yard, [Good.Wood, Good.Stone, Good.Straw, Good.Clay, Good.Block, Good.Bricks], 150),
+            (BuildingType.Yard, [Good.Wood, Good.Stone, Good.Straw, Good.Clay, Good.Block, Good.Bricks, Good.Ore, Good.Charcoal, Good.Metal], 150),
             (BuildingType.Armory, [Good.StoneAxe, Good.StonePick, Good.WoodSpear, Good.Spear, Good.Sling, Good.Shield, Good.HardenedSpear], 40),
         })
         {

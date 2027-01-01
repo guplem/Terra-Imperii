@@ -27,7 +27,7 @@ public static class DealBoard
         var (giver, taker) = isOffer ? (us, draft.City) : (draft.City, us);
 
         // What lies in their stores is a secret, unless we see all. An order of ours can wait for goods, so what we lack comes last.
-        IEnumerable<DealPart> all = GoodKinds.Traded.Select(good => DealPart.Goods(good, 1)).Where(part => isOffer ? CanCome(world, us, part.Load.Good) : !Vision.Of(world).IsAbsolute || DealRules.CanGive(world, giver, taker, part))
+        IEnumerable<DealPart> all = GoodKinds.Traded.Where(good => isOffer || GoodKinds.Of(good).Group != GoodGroup.Raw || OpenDesigns.NeedForWork(world, good, us)).Select(good => DealPart.Goods(good, 1)).Where(part => isOffer ? CanCome(world, us, part.Load.Good) : !Vision.Of(world).IsAbsolute || DealRules.CanGive(world, giver, taker, part))
             .OrderBy(part => isOffer && !DealRules.CanGive(world, giver, taker, part));
         if (Peaces.Lengths.Any(length => IsPossible(world, draft, length)))
         {

@@ -175,7 +175,7 @@ internal sealed class LandTextures
         for (var i = 0; i < land.Columns * land.Rows; i++)
         {
             var (column, row) = (i % land.Columns, i / land.Columns);
-            clay[((row + Relief.Border) * size) + column + Relief.Border] = land.GroundAt(column * SimLand.CellSize, row * SimLand.CellSize) == Terra.Sim.Terrain.Ground.Clay ? 1 : 0;
+            clay[((row + Relief.Border) * size) + column + Relief.Border] = land.GroundAt(column * SimLand.CellSize, row * SimLand.CellSize) is Terra.Sim.Terrain.Ground.Clay or Terra.Sim.Terrain.Ground.Ore ? 1 : 0; // STAND-IN for #356: ore looks like clay.
         }
         Distances.Blur(clay, size, 1);
         foreach (var ford in _relief.Fords)
