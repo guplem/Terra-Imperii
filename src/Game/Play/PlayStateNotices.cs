@@ -1,3 +1,4 @@
+using Terra.Play.Diplomacy;
 using Terra.Play.Selections;
 using Terra.Play.Words;
 using Terra.Sim.Core;
@@ -71,6 +72,13 @@ internal sealed partial class PlayState
             case StepKind.Neighbor:
                 ClosePages();
                 OpenRelation(step.City);
+                return;
+            case StepKind.Ask:
+                OpenDeals(step.City);
+                if (IsDealsOpen)
+                {
+                    GoodAsk.Fill(Draft, step.Good);
+                }
                 return;
             case StepKind.Look:
                 Selection.Set([step.Thing]);

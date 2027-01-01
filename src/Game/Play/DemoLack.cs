@@ -20,7 +20,7 @@ namespace Terra.Game.Play;
 /// <summary>
 /// `--lacks=Wood`: the homes miss some logs for the winter, and the player sent everybody to a store. `--lacks=Food`: the stores
 /// are empty, nothing grows in the land, and only a neighbor can help. So a robot can press the buttons of these notices.
-/// `--lacks=Places`: a site and each place lack logs and grain, for a picture of the signs.
+/// `--lacks=Places`: a site and each place lack logs and grain, for a picture of the signs. The neighbor has logs to spare.
 /// </summary>
 internal static class DemoLack
 {
@@ -59,6 +59,12 @@ internal static class DemoLack
         }
         if (lack == Places)
         {
+            // The neighbor has some to spare, so the row can name it.
+            if (world.All<Building>().Select(item => item.Entity).FirstOrDefault(place => world.IsForeign(place.Id) && Storage.IsStore(world, place)) is { Id: not 0 } theirs)
+            {
+                world.Set(theirs, new Stock(world.Get<Stock>(theirs).Held.With(Good.Wood, 100)));
+            }
+
             // A new site, which waits for logs.
             if (Demo.Near(world, BuildingType.Hut, -6, 14, 0) is { } hut)
             {

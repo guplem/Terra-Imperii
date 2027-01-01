@@ -52,9 +52,9 @@ public sealed class DiplomacyWordTests
         Assert.Equal(("Lives in Veii", "Waits for an answer"), (PersonWords.Job(town.World, English, person), PersonWords.Doing(town.World, English, person)));
         Assert.Contains(CityWords.AllNotices(town.World, English), notice => notice.Target == person && notice.Text == "A messenger from Veii waits for your answer");
         var answers = MessengerWords.Answers(town.World, English, person);
-        Assert.Equal([Choice.Welcome, Choice.GiveGift, Choice.SendAway], answers.Select(answer => answer.Choice));
+        Assert.Equal([Choice.Welcome, Choice.SendAway], answers.Select(answer => answer.Choice));
         Assert.Equal(new Effect("Trust +8", true, true), Assert.Single(answers[0].Effects));
-        Assert.False(answers[2].Effects[0].IsGood);
+        Assert.False(answers[1].Effects[0].IsGood);
         Assert.All(answers, answer => Assert.Null(answer.Obstacle));
         town.Order(MessengerWords.Answer(person, Choice.Welcome));
         town.Run(2);
@@ -85,11 +85,12 @@ public sealed class DiplomacyWordTests
         var (town, city, _, _) = Neighbors.Two(Full, Fed);
         Assert.Equal((city, "Veii"), (NeighborNews.Known(town.World).Single(), RelationWords.Name(town.World, city)));
         Assert.StartsWith("You do not know each other", RelationWords.Summary(town.World, English, city), StringComparison.Ordinal);
-        town.Building(BuildingType.Quarry, 68, 53);
         town.Answer(Purpose.Greet, Choice.Welcome);
+        town.Building(BuildingType.Quarry, 68, 53);
+        town.Run(600);
         var meters = RelationWords.Meters(town.World, English, city).ToDictionary(meter => meter.Name);
         Assert.Equal((8, 8), (meters["Trust"].Value, meters["Trust"].Change));
-        Assert.Equal("You welcomed their messenger", meters["Trust"].Reasons[0].Text);
+        Assert.Equal("Your first meeting was friendly", meters["Trust"].Reasons[0].Text);
         Assert.Equal(8, meters["Trust"].Past[^1]);
         Assert.StartsWith("Stone pit west of their homes", meters["Grievances"].Reasons[0].Text, StringComparison.Ordinal);
         Assert.NotNull(meters["Grievances"].Reasons[0].At);
