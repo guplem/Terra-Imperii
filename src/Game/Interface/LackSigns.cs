@@ -1,6 +1,7 @@
 using Godot;
 using Terra.Game.Play;
 using Terra.Play.Words;
+using Terra.Sim.Citizens;
 using Terra.Sim.Goods;
 
 namespace Terra.Game.Interface;
@@ -79,13 +80,15 @@ internal sealed partial class LackSigns(PlayState play, IconStudio studio, Func<
             }
             (plate.Sign, plate.Wanted, plate.Position) = (sign, true, box.Position);
         }
+
+        // A building in the hand, and an order for the chosen people, must go through to the ground.
+        var filter = play.Mode == Mode.Normal && !play.Selection.Items.Any(id => play.World.Has<Citizen>(new(id))) ? MouseFilterEnum.Stop : MouseFilterEnum.Ignore;
         foreach (var (key, plate) in _plates.ToArray())
         {
             plate.Shown = Mathf.MoveToward(plate.Shown, plate.Wanted ? 1 : 0, (float)delta / SecondsToShow);
             plate.Modulate = new(1, 1, 1, plate.Shown * strength);
             plate.Visible = plate.Shown * strength > 0.01f;
-            // A building in the hand must go through to the ground.
-            plate.MouseFilter = play.Mode == Mode.Normal ? MouseFilterEnum.Stop : MouseFilterEnum.Ignore;
+            plate.MouseFilter = filter;
             if (!plate.Wanted && plate.Shown <= 0)
             {
                 _plates.Remove(key);
