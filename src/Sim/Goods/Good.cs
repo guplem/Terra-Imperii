@@ -76,6 +76,9 @@ public enum Good : byte
     MetalPick,
     MetalSpade,
     MetalFieldTools,
+
+    /// <summary>A bowl from the pot of a family: one or two foods, cooked with water. It stays in the home.</summary>
+    Stew,
 }
 
 /// <summary>How the homes keep a good.</summary>
@@ -295,6 +298,9 @@ public static class GoodKinds
         MetalTool(ToolUse.Pick),
         MetalTool(ToolUse.Spade),
         MetalTool(ToolUse.Field),
+
+        // Stew: a bowl. Its mood comes on top of the food that is in it: see Supper.
+        new(1, 1, 10, false) { Group = GoodGroup.Food, Meal = new(100, MoodCause.WarmMeal, 5) },
     ];
 
     private static GoodKind MetalTool(ToolUse use) =>

@@ -28,6 +28,19 @@ public sealed class HomePlaceTests
         Assert.NotNull(HomePlaces.Seat(places, 1));
     }
 
+    [Theory]
+    [MemberData(nameof(AllHomes))]
+    public void A_whole_family_eats_at_one_time(BuildingType type, Civilization builders)
+    {
+        var places = new ModelPlaces(new Glb(ModelNames.Of(type, builders)).Markers, Transform3D.Identity);
+        var (people, seats) = (BuildingKinds.Of(type, builders).Home!.Beds, places.Count("Seat"));
+        var eaters = Enumerable.Range(0, people).Select(number => (HomePlaces.Seat(places, number) ?? HomePlaces.Standing(places, number - seats)).Origin).ToArray();
+        for (var i = 0; i < eaters.Length; i++)
+        {
+            Assert.All(eaters.Skip(i + 1), other => Assert.True(eaters[i].DistanceTo(other) > 0.59f, $"Person {i} stands in another one: {string.Join(' ', eaters)}."));
+        }
+    }
+
     [Fact]
     public void Two_share_a_bed_and_the_others_take_the_mats()
     {

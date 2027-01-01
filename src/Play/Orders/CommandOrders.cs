@@ -41,7 +41,7 @@ public static class CommandOrders
         Command.PutDown =>
         [
             .. from id in selected
-               where world.TryGet<Hands>(new(id), out var hands) && hands.Load != Good.None
+               where world.TryGet<Hands>(new(id), out var hands) && Commands.IsLoad(hands.Load)
                let load = world.Get<Hands>(new(id))
                select new Perform(id, Act.Drop(load.Load, load.Amount)),
         ],

@@ -26,7 +26,7 @@ public sealed class HistoryTests
 
     private static CityHistory Of(SmallTown town) => CityHistory.Of(town.World)!;
 
-    private static int Living(World world) => world.All<Citizen>().Count(item => !world.Has<Leaving>(item.Entity));
+    private static int Living(World world) => world.All<Citizen>().Count(item => !world.Has<Leaving>(item.Entity) && !world.Has<Terra.Sim.Families.Traveller>(item.Entity));
 
     // Without the goods of a site: they are walls already.
     private static int Held(SmallTown town, Good good) =>
@@ -62,9 +62,13 @@ public sealed class HistoryTests
             }
             var plots = world.All<Plot>();
             var trees = world.All<Falling>().ToDictionary(item => item.Entity, item => Fells.Logs(world.Get<Stump>(item.Entity)));
-            var loaves = world.All<Hands>().Where(item => world.TryGet<Doing>(item.Entity, out var doing) && doing.Act.Deed == Deed.Eat)
+            var loaves = world.All<Hands>().Where(item => world.TryGet<Doing>(item.Entity, out var doing) && doing.Act.Deed == Deed.Eat && doing.Act.Good != Good.Stew)
                 .ToDictionary(item => item.Entity, item => item.Component.Amount);
+            var now = world.Now;
             world.Tick();
+
+            // What goes into a pot is a meal too.
+            eaten += world.All<Supper>().Where(item => item.Component.Cooked >= now).Sum(item => item.Component.From[Good.Bread] + item.Component.From[Good.Grain]);
             harvested += plots.Count(plot => !plot.Component.IsBare && world.Get<Plot>(plot.Entity).IsBare);
             logs += trees.Where(tree => !world.Has<Falling>(tree.Key)).Sum(tree => tree.Value);
             eaten += loaves.Where(item => world.TryGet<Hands>(item.Key, out var hands) && !world.Has<Leaving>(item.Key) && hands.Amount < item.Value)

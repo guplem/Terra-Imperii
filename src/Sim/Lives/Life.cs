@@ -26,6 +26,9 @@ public enum LifeEvent : byte
 
     /// <summary>Dreamed of warm clothes, saved for them and bought them.</summary>
     SavedForClothes,
+
+    /// <summary>Was old and alone, and went to live with this child.</summary>
+    MovedToChild,
 }
 
 /// <summary>

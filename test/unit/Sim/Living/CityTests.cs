@@ -39,7 +39,7 @@ public sealed class CityTests
     public void Food_leaves_the_world_only_into_a_person_and_a_loaded_city_goes_on_in_the_same_way()
     {
         var town = City();
-        // No harvest and no workshop: then each loaf and each sack can only go into a person.
+        // No harvest and no workshop: then each loaf and each sack can only go into a person, or first into a pot.
         foreach (var (entity, building) in town.World.All<Building>())
         {
             if (building.Type is BuildingType.Mill or BuildingType.Farm)
@@ -50,14 +50,14 @@ public sealed class CityTests
         var loaded = town.World.Copy(GameRules.Systems());
         for (var i = 0; i < Day; i++)
         {
-            var (bread, grain) = (town.Total(Good.Bread), town.Total(Good.Grain));
+            var (bread, grain, stew) = (town.Total(Good.Bread), town.Total(Good.Grain), town.Total(Good.Stew));
             var fed = town.World.All<Needs>();
             town.World.Tick();
             loaded.Tick();
             // A turn of the clock takes at most 5 from each of them, so a meal is easy to see.
             var gained = fed.Where(item => town.World.Has<Needs>(item.Entity))
                 .Sum(item => Math.Max(0, town.NeedsOf(item.Entity).Food - item.Component.Food + 5) / 10 * 10);
-            Assert.InRange(gained - ((bread - town.Total(Good.Bread)) * 150) - ((grain - town.Total(Good.Grain)) * 500), -9, 9);
+            Assert.InRange(gained - ((bread - town.Total(Good.Bread)) * 150) - ((grain - town.Total(Good.Grain)) * 500) - ((stew - town.Total(Good.Stew)) * 100), -9, 9);
             Assert.Equal((12, 12, 12), (town.Total(Good.StoneAxe), town.Total(Good.StonePick), town.Total(Good.StoneFieldTools)));
         }
         Assert.True(town.Total(Good.Bread) < 60);

@@ -26,12 +26,12 @@ internal static class Motions
         Deed.Dig => Move.DigStone,
         Deed.Grind => Move.Grind,
 
-        // Both hands move a blade along the wood, to and fro.
-        Deed.Bake or Deed.Weave or Deed.Carve or Deed.MakeTool or Deed.Shape => Move.Knead,
+        // Both hands move a blade along the wood, to and fro, or the spoon in the pot.
+        Deed.Bake or Deed.Cook or Deed.Weave or Deed.Carve or Deed.MakeTool or Deed.Shape => Move.Knead,
         Deed.DrawWater => Move.DrawWater,
         Deed.Teach => Move.Talk,
         Deed.Learn => Move.Sit,
-        Deed.Take or Deed.Drink => Move.Take,
+        Deed.Take or Deed.Drink or Deed.Fill => Move.Take,
         Deed.Put or Deed.Kindle or Deed.Dress => Move.Put,
         Deed.Sleep => Move.Sleep,
         Deed.Train => Move.Ready,

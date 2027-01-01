@@ -1,6 +1,7 @@
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Homes;
 using Terra.Sim.Living;
 
 namespace Terra.Sim.Families;
@@ -54,7 +55,7 @@ public sealed record CityLog(int Born, int Arrived, int Left, int DiedOfAge, int
         : world.All<CityLog>().Where(item => !world.Has<City>(item.Entity)).Select(item => (Entity?)item.Entity).FirstOrDefault();
 }
 
-/// <summary>The people who live together: a couple with their children, or a single person.</summary>
+/// <summary>The people who live together: a couple with their children and sometimes an old parent, or a single person.</summary>
 public static class FamilyUnits
 {
     /// <summary>All families of a city, the oldest first. A grown child stays with the parents until the wedding.</summary>
@@ -92,6 +93,7 @@ public static class FamilyUnits
         }
         var family = Family.Of(world, new(person));
         head = Lives(family.Partner) ? Math.Min(person, family.Partner)
+            : Child() is { } child ? child
             : Lives(family.Mother) ? Head(world, family.Mother, known)
             : Lives(family.Father) ? Head(world, family.Father, known)
             : person;
@@ -100,6 +102,10 @@ public static class FamilyUnits
             known[person] = head;
         }
         return head;
+
+        // When the partner of the child dies, the child comes back to the old person, so only a couple is the head here.
+        int? Child() => world.TryGet<LivesWith>(new(person), out var with) && Lives(with.Child)
+            && Family.Of(world, new(with.Child)).Partner is var partner && Lives(partner) ? Math.Min(with.Child, partner) : null;
 
         bool Lives(int id) => id != 0 && world.Has<Citizen>(new(id)) && !world.Has<Leaving>(new(id));
     }

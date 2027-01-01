@@ -143,7 +143,7 @@ internal sealed class PastimePlan(World world, Ways ways, TreeMap trees)
         }
         var (hour, isWinter) = (Clock.TimeOfDay(world.Now), Clock.IsWinter(world.Now));
         var home = HomeOf(person);
-        if (hour < LastOuting && !isWinter && Body.IsAdult(citizen, world.Now))
+        if (hour < LastOuting && !isWinter && Body.IsAdult(citizen, world.Now) && !Suppers.Tends(world, person))
         {
             Visit? best = null;
             var oldest = long.MaxValue;
@@ -167,6 +167,11 @@ internal sealed class PastimePlan(World world, Ways ways, TreeMap trees)
             }
         }
         var rounds = (FirstBed + (person.Id % 5 * BedStep) - hour) / SitTicks;
+        if (rounds <= 0 && world.TryGet<Needs>(person, out var needs) && Suppers.Waits(world, person, needs))
+        {
+            // The pot is late today, so this person sits there a little longer.
+            rounds = 1;
+        }
         return home != null && hour >= Clock.NightStart && rounds > 0 && (!isWinter || Hearth.HasFuel(world, new(world.Get<Resident>(person).Home)))
             ? new(Deed.Rest, world.Get<Resident>(person).Home, 0, rounds)
             : null;

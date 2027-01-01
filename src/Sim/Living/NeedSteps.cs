@@ -1,4 +1,5 @@
 using Terra.Sim.Actions;
+using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
@@ -24,6 +25,7 @@ internal static class NeedSteps
         {
             ErrandKind.Dress => Dress(world, ways, person, errand),
             ErrandKind.Eat => Eat(world, ways, person, errand, needs),
+            ErrandKind.Cook => Cook(world, ways, springs, person, home),
             ErrandKind.Drink => needs.Water >= Needs.Full * 9 / 10 ? null : Drink(world, ways, springs, person, errand),
             ErrandKind.Sleep => !NeedPlan.StaysInBed(world, person, needs) ? null
                 : errand.To == 0 ? Leisure.Aside(world, ways, person) ?? new Act(Deed.Sleep)
@@ -54,6 +56,32 @@ internal static class NeedSteps
         var isHome = world.TryGet<Resident>(person, out var resident) && resident.Home == errand.From;
         return (isHome ? GoIn(world, ways, person, from) : ErrandSteps.GoTo(world, ways, person, from))
             ?? Act.Take(from, errand.Good, Money.Sales.AtShelf(world, person, from, errand.Good, errand.Amount));
+    }
+
+    // First the jar, when the home has none, and then the pot. A jar of the afternoon waits for the evening.
+    private static Act? Cook(World world, Ways ways, Springs springs, Entity person, Entity home)
+    {
+        var load = world.Get<Hands>(person).Load;
+        if (Cooks.HomeOf(world, person) != home || !Storage.IsReady(world, home) || load is not (Good.None or Good.Water) || Suppers.IsDone(world, home))
+        {
+            return null;
+        }
+        if (load == Good.Water)
+        {
+            return Storage.Room(world, home, Good.Water) <= 0 ? null : GoIn(world, ways, person, home) ?? Act.Put(home, Good.Water, 1);
+        }
+        if (Storage.Held(world, home, Good.Water) == 0)
+        {
+            var at = world.Get<Position>(person);
+            // Who stands at the water drinks first, or the thirst comes before the meal.
+            var deed = world.Get<Needs>(person).Water < Needs.Full * 9 / 10 ? Deed.Drink : Deed.Fill;
+            return Springs.IsWater(world, at) ? new Act(deed)
+                : springs.Nearest(world, Reach.Goal(world, home), Ownership.Of(world, person)) is not { } water ? null
+                : water.Well == default ? Act.WalkTo(water.At.Center)
+                : ErrandSteps.GoTo(world, ways, person, water.Well) ?? new Act(deed, water.Well.Id);
+        }
+        return !Suppers.IsHour(world, home) || Suppers.Ingredients(world, home).Total == 0 ? null
+            : GoIn(world, ways, person, home) ?? Kindle(world, home) ?? new Act(Deed.Cook, home.Id);
     }
 
     private static Act? Dress(World world, Ways ways, Entity person, Errand errand)

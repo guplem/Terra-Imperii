@@ -38,6 +38,7 @@ internal sealed partial class Robot
             "keeper-out" => person => Does(person, errand => errand is { Kind: ErrandKind.Fetch, From: not 0 }),
             "keeper" => person => GoodKinds.All.Count(good => Sim.Homes.Basket.Of(world, person)[good] > 0) > 1,
             "keeper-wood" => person => Sim.Homes.Basket.Of(world, person) is var goods && goods[Good.Wood] > 0 && goods.Total > goods[Good.Wood],
+            "jar-home" => person => Sim.Homes.Keepers.HomeOf(world, person) is { } own && Does(person, errand => errand.To == own.Id) && world.Get<Hands>(person).Load == Good.Water,
             "own-cutter" => person => Does(person, errand => errand is { Kind: ErrandKind.Chop, ForHome: not 0 }) && world.TryGet<Doing>(person, out var blow) && blow.Act.Deed == Deed.Chop,
             "own-logs" => person => Does(person, errand => errand is { Kind: ErrandKind.Haul, From: 0, ForHome: not 0, Good: Good.Wood }),
             "own-gatherer" => person => Does(person, errand => errand is { Kind: ErrandKind.Gather, ForHome: not 0 }) && world.TryGet<Doing>(person, out var picks) && picks.Act.Deed == Deed.Gather,

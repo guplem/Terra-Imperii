@@ -96,6 +96,11 @@ public sealed class BudgetTests
         hard.Days(3);
         normal.Bake(300);
         hard.Bake(300);
+        foreach (var town in (CoinTown[])[normal, hard])
+        {
+            // A family looks also at the wood, and how much lies in the store at this hour is chance.
+            town.World.Set(town.Store, new Stock(town.World.Get<Stock>(town.Store).Held.With(Good.Wood, 60)));
+        }
         Assert.True(MoodFromCoins(hard) <= MoodFromCoins(normal) - 8);
         Assert.InRange(MigrationSystem.Chance(hard.World, 0), 1, MigrationSystem.Chance(normal.World, 0) / 2);
         Assert.True(hard.World.All<Needs>().Count >= 12);

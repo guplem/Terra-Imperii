@@ -77,12 +77,17 @@ public sealed class FarPlaceLastTests
     {
         var far = new FarPlace(140, (Good.Bread, 300), (Good.Stone, 200), (Good.Wood, 100));
         far.World.Set(far.FarStore, new Stock(Amounts.Of((Good.Wood, 40), (Good.Stone, 20))));
+        foreach (var hut in (Entity[])[far.FarHut, far.SecondHut])
+        {
+            // A new family could move there.
+            far.World.Destroy(hut);
+        }
         var home = far.World.All<Building>().First(item => item.Component.Role == Role.Home).Entity;
         far.Give(new MoveHome(far.Town.Couple(far.Column, far.Column).Man.Id, home.Id));
         var worker = far.Town.Couple(far.FarColumn, far.Column);
         far.Give(new MoveHome(worker.Man.Id, home.Id));
         far.Give(new AssignJob(worker.Man.Id, far.FarStore.Id));
-        far.Give(new AssignJob(worker.Woman.Id, far.Town.Site(BuildingType.Hut, far.FarColumn + 16, far.Column).Id));
+        far.Give(new AssignJob(worker.Woman.Id, far.Town.Site(BuildingType.WoodCamp, far.FarColumn + 16, far.Column).Id));
         Assert.DoesNotContain(Hauls(far, Calendar.TicksPerDay), haul => haul.Errand.To == far.FarStore.Id);
     }
 

@@ -13,6 +13,8 @@ internal static class HomePlaces
 
     public const int InOneBed = 2;
     private const float BedHalf = 0.25f;
+    private const float Elbows = 0.7f;
+    private const float SameFloor = 0.06f;
 
     // From the top of the straw to the end of the roof: the smoke of a hut goes through the straw.
     private const float InRoof = 0.15f;
@@ -28,6 +30,30 @@ internal static class HomePlaces
 
     /// <summary>A stool or a bench, or null when all are taken.</summary>
     public static Transform3D? Seat(ModelPlaces places, int number) => places.TryGet($"Seat{number + 1}", out var seat) ? seat : null;
+
+    /// <summary>
+    /// The place of a person who eats or waits when all seats are taken. The first one is for who cooks. A hut has a marker for each
+    /// one between the door and its fire. In a larger home, it is a place where somebody works.
+    /// </summary>
+    public static Transform3D Standing(ModelPlaces places, int number)
+    {
+        if (places.Count("Stand") is > 0 and var stands)
+        {
+            return places[$"Stand{(number % stands) + 1}"];
+        }
+        var first = places["Work1"];
+
+        // A place with another height is in the yard.
+        Transform3D[] inside = [.. Enumerable.Range(1, places.Count("Work")).Select(work => places[$"Work{work}"]).Where(work => Mathf.Abs(work.Origin.Y - first.Origin.Y) < SameFloor)];
+        if (inside.Length == 0)
+        {
+            return first;
+        }
+
+        // The next ones stand beside the first ones, one on each side.
+        var row = number / inside.Length;
+        return inside[number % inside.Length] * new Transform3D(Basis.Identity, new((row % 2 == 0 ? -1 : 1) * ((row + 1) / 2) * Elbows, 0, 0));
+    }
 
     /// <summary>Where the smoke of the fire comes out, on the site. A model with no such place lets it through the top of its roof.</summary>
     public static Vector3 Smoke(ModelPlaces places, float height) =>

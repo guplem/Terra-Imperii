@@ -43,6 +43,7 @@ public sealed class HomeSystem(Ways ways) : ISystem
         {
             hasMoved |= Settle(world, homes, unit, hasMoved);
         }
+        Elders.Join(world, homes, units);
         Describe(world, city, homes);
         Keepers.Choose(world, city);
     }
@@ -88,6 +89,15 @@ public sealed class HomeSystem(Ways ways) : ISystem
             homes.Move(unit, room);
             return false;
         }
+        if (Elders.Part(world, unit) is { } rest && rest.Length < unit.Length)
+        {
+            Settle(world, homes, rest, hasMoved);
+            foreach (var old in unit.Except(rest))
+            {
+                Settle(world, homes, [old], hasMoved);
+            }
+            return false;
+        }
         // No home is large enough: better a bed for some than for nobody.
         foreach (var person in unit)
         {
@@ -112,6 +122,7 @@ public sealed class HomeSystem(Ways ways) : ISystem
                 world.Remove<Table>(home);
                 world.Remove<Keeper>(home);
                 world.Remove<NearStore>(home);
+                Suppers.Leave(world, home);
             }
         }
         var terms = new Terms(world);
@@ -130,6 +141,7 @@ public sealed class HomeSystem(Ways ways) : ISystem
                 world.Remove<Household>(home);
                 world.Remove<Table>(home);
                 world.Remove<Keeper>(home);
+                Suppers.Leave(world, home);
                 continue;
             }
             var eatsGrain = !hasBread || terms.IsGiven(home, Good.Grain);
@@ -224,6 +236,8 @@ internal sealed class HomeList
 
     public IEnumerable<(Entity Home, Building Building, int People)> All() =>
         _homes.Select(home => (home.Home, home.Building, _people[home.Home.Id]));
+
+    public int FreeIn(Entity home) => _homes.Find(item => item.Home == home) is { Kind: { } kind } ? kind.Beds - _people[home.Id] : 0;
 
     public int ComfortOf(Entity home) => _homes.First(item => item.Home == home).Kind.Comfort;
 

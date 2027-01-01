@@ -28,6 +28,9 @@ internal sealed partial class StockPlaces
     // A marker at the height of the land stands on the land, and each floor is a little higher.
     private const float LowestFloor = 0.001f;
 
+    /// <summary>One pot has all the bowls of a family, and it is never smaller.</summary>
+    public const int Pot = 100;
+
     private static readonly Form SiteStone = new(4, 2, 4);
 
     private readonly Dictionary<(Good Good, bool IsSite), Shelf> _shelves = [];
@@ -56,6 +59,26 @@ internal sealed partial class StockPlaces
                 (_next.TryGetValue(good, out var next) ? next : _next[good] = []).Add(shelf);
             }
         }
+        if (places.Count("Bed") > 0 && AtFire(places) is { } hearth)
+        {
+            _shelves.TryAdd((Good.Stew, false), new(At(hearth), new(1, 1, 1, Units: Pot), 1, false));
+            _shelves.TryAdd((Good.Water, false), new(At(BesideFire(hearth, places)), new(1, 1, 1), 1, false));
+        }
+    }
+
+    // The pot of a family is over its fire, and not with the sacks. The marker is in the middle of the flames, and the pot has its feet below them.
+    private static Vector3? AtFire(ModelPlaces places) =>
+        places.TryGet("Fire1", out var fire) || places.TryGet("YardFire1", out fire) ? fire.Value.Origin + (Vector3.Down * 0.24f) : null;
+
+    // The jar stands outside the ring of stones, on the side where the keeper works, and nobody sits there.
+    private static Vector3 BesideFire(Vector3 fire, ModelPlaces places)
+    {
+        var people = places.All.Where(item => IsStock(item.Key) || item.Key.StartsWith("Seat", StringComparison.Ordinal) || item.Key.StartsWith("Bed", StringComparison.Ordinal) || item.Key == "Store")
+            .Select(item => item.Value.Origin).ToArray();
+        var middle = new Vector3(places["Store"].Origin.X, fire.Y, places["Store"].Origin.Z);
+        return Enumerable.Range(0, 48).Select(i => fire + (new Vector3(Mathf.Cos(i % 16 * Mathf.Tau / 16), 0, Mathf.Sin(i % 16 * Mathf.Tau / 16)) * (0.72f + (i / 16 * 0.15f))))
+            .OrderByDescending(place => Math.Min(people.Min(other => new Vector2(other.X - place.X, other.Z - place.Z).Length()), 0.75f))
+            .ThenBy(place => place.DistanceTo(middle)).First();
     }
 
     /// <summary>

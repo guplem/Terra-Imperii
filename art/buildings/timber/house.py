@@ -27,7 +27,7 @@ def build(m):
     _yard(b)
     _rooms(m.interior)
     m.marker("Door", X0 + 1.75, Y0 - 1.0, 0)
-    m.work((-2.6, 1.2, F, 180), (-1.3, -1.4, F, 180), (2.0, Y0 - 1.15, 0, 0))
+    m.work((-2.6, 1.28, F, 180), (-1.3, -1.4, F, 180), (2.0, Y0 - 1.15, 0, 0))
     m.beds((1.25, 1.3, 0.59), (2.78, 1.3, 0.59))
     m.marker("Store", -0.6, 1.5)
     m.marker("Mat1", 2.15, -0.15, 0.14, 90)
@@ -69,13 +69,12 @@ def _rooms(i):
     walls.partition(i, (0.35, Y0 + 0.26), (0.35, Y1 - 0.26), HOUSE.height - 0.1, [walls.gap(1.2, 0.95, 2.0, F)], [(9, p.DRY)], cut=p.TOP)
     for y in (Y0 + 0.4, Y0 + 2.05, 0.9, Y1 - 0.4):
         i.box(0.35, y, F, 0.24, 0.16, HOUSE.height - F - 0.12, c.WOOD, bevel=0.0)
-    # The fire is low, and a pot hangs over it.
+    # The fire is low, and the game hangs the pot over it while the family cooks and eats.
     frame.hearth(i, -2.6, 1.95, F, 0.46)
     for side in (-1, 1):
         i.rod((-2.6 + side * 0.68, 1.95, F), (-2.6 + side * 0.62, 1.95, 1.35), 0.04, c.BARK, sides=6)
     i.rod((-3.35, 1.95, 1.33), (-1.85, 1.95, 1.33), 0.035, c.PALE_WOOD, sides=6)
     i.beam((-2.6, 1.95, 0.95), (-2.6, 1.95, 1.33), 0.025, 0.025, p.ROPE, ends=False)
-    props.pot(i, -2.6, 1.95, 0.68, 0.32, color=c.SOOT)
     furniture.table(i, -2.0, 0.0, F, 1.6, 0.7, color=c.PALE_WOOD)
     for y in (0.68, -0.68):
         frame.log_bench(i, -2.0, y, F, 1.4, high=0.38)

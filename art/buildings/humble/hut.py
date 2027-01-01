@@ -50,6 +50,10 @@ def build(m):
     m.marker("Mat1", 0, -0.85, 0.05, 90)
     m.marker("Seat1", -0.9, -1.35, 0.05, 148.5)
     m.marker("Seat2", 1.05, -1.3, 0.05, 217.2)
+    # Who has no stool stands between the door and the fire.
+    m.marker("Stand1", -0.3, -1.0, 0.05, 163)
+    m.marker("Stand2", 0.4, -0.95, 0.05, 202)
+    m.marker("Stand3", 0.1, -1.65, 0.05, 183)
     m.marker("StockWood_2x1x4_posts_each3", -3.3, -0.918, 0, 90)
     m.marker("StockBread_1x1x2_each12", -1.55, -1.28, 0.05)
     m.marker("StockGrain_1x1x1_each7", -0.8, 1.38, 0.05)
@@ -131,12 +135,11 @@ def _yard(b):
 
 def _room(i):
     furniture.hearth(i, 0, 0.05, 0.05, 0.42, stones=8)
-    # Three sticks hold the pot over the fire.
+    # Three sticks and a rope for the pot. The game hangs it there while the family cooks and eats.
     for k in range(3):
         a = math.tau * k / 3 + 0.5
         i.rod((math.cos(a) * 0.52, 0.05 + math.sin(a) * 0.52, 0.02), (math.cos(a) * -0.04, 0.05 - math.sin(a) * 0.04, 1.28), 0.028, c.WOOD, sides=5)
     i.rod((0, 0.05, 0.8), (0, 0.05, 1.2), 0.012, p.ROPE, sides=4)
-    props.pot(i, 0, 0.05, 0.5, 0.36, color=p.HIDE[1])
     furniture.straw_bed(i, -1.55, 0.35, 0.04, blanket=p.HIDE[0])
     furniture.straw_bed(i, 1.55, 0.35, 0.04, blanket=p.HIDE[2])
     # Round stones carry the board. The heads of the sleepers lie at both sides, so only the grain stands beside it.

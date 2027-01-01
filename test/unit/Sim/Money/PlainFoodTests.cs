@@ -14,7 +14,7 @@ namespace Terra.Sim.Tests.Money;
 
 public sealed class PlainFoodTests
 {
-    private static readonly Good[] Dear = [.. GoodKinds.Foods.Where(food => food != Good.Grain)];
+    private static readonly Good[] Dear = [.. GoodKinds.Foods.Where(food => food is not (Good.Grain or Good.Stew))];
 
     // The first family has these coins, and all others are rich. The goods never end, and no home has a shelf from before.
     private static CoinTown Town(params (Good Good, int Units)[] goods)
@@ -84,7 +84,7 @@ public sealed class PlainFoodTests
 
     private static Entity Home(CoinTown town, int couple) => new(town.World.Get<Resident>(town.Couples[couple].Man).Home);
 
-    // The food that the two people of a couple ate or brought home. A new family can live in the same home.
+    // The food that the two people of a couple ate or brought home. What they cook from it is no other food. A new family can live in the same home.
     private readonly Dictionary<int, HashSet<Good>> _taken = [];
 
     private Good[] Taken(int couple) => [.. _taken.GetValueOrDefault(couple, []).Order()];
@@ -98,7 +98,7 @@ public sealed class PlainFoodTests
                 if (town.World.TryGet<Errand>(person, out var errand) && errand.Kind is ErrandKind.Eat or ErrandKind.Fetch)
                 {
                     var goods = _taken.TryGetValue(couple, out var known) ? known : _taken[couple] = [];
-                    goods.UnionWith(GoodKinds.Foods.Where(food => errand.Good == food || errand.List?[food] > 0));
+                    goods.UnionWith(GoodKinds.Foods.Where(food => food != Good.Stew && (errand.Good == food || errand.List?[food] > 0)));
                 }
             }
         }
@@ -119,7 +119,7 @@ public sealed class PlainFoodTests
 
     [Fact]
     public void The_plainest_food_gives_the_least_joy_and_meat_comes_last() =>
-        Assert.Equal([Good.Grain, Good.Greens, Good.Bread, Good.Berries, Good.Meat], GoodKinds.PlainFoods);
+        Assert.Equal([Good.Grain, Good.Stew, Good.Greens, Good.Bread, Good.Berries, Good.Meat], GoodKinds.PlainFoods);
 
     [Fact]
     public void Without_grain_and_greens_an_empty_purse_gets_bread_and_no_meat()
@@ -251,6 +251,12 @@ public sealed class PlainFoodTests
             Run(town, 100, 0, goods);
         }
         town.World.Set(Home(town, 0), Stock.Empty);
+
+        // What the family hunts itself is no gift of the city.
+        foreach (var herd in town.World.All<Terra.Sim.Herding.WildHerd>().Select(item => item.Entity).ToArray())
+        {
+            town.World.Destroy(herd);
+        }
         var (food, warmth) = (Needs.Full, Needs.Full);
         while (town.World.Now < (3 * Calendar.TicksPerSeason) + Calendar.TicksPerDay)
         {

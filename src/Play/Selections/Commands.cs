@@ -101,12 +101,15 @@ public static class Commands
         _ => [Command.Center],
     };
 
+    /// <summary>A bowl of the supper is no load. It is empty in a moment, and nobody puts it on the ground.</summary>
+    public static bool IsLoad(Good good) => good is not (Good.None or Good.Stew);
+
     // A button that can do nothing only disturbs.
     private static bool IsUseful(World world, Command command, IReadOnlyList<int> selected) => command switch
     {
         Command.TakeControl or Command.First => selected.Count == 1,
         Command.Fix => selected.Any(id => world.Has<Job>(new(id)) || world.Has<Duty>(new(id))),
-        Command.PutDown => selected.Any(id => world.TryGet<Hands>(new(id), out var hands) && hands.Load != Good.None),
+        Command.PutDown => selected.Any(id => world.TryGet<Hands>(new(id), out var hands) && IsLoad(hands.Load)),
         Command.ShowWorkers or Command.FixWorkers => selected.Any(id => HireSystem.Workers(world, new(id)).Count > 0),
         Command.BuildAnother => selected.Select(id => Kind.Of(world, id)).Select(kind => (kind.Type, kind.Builders)).Distinct().Count() == 1,
         // The field of an old farm belongs to the new one already.

@@ -56,6 +56,7 @@ internal sealed class BodyWork(World world, Texts texts, Entity me)
             _ = (well != default && Offer(new(Deed.Drink, well.Id), texts["hand.Drink"], at, needs.Water))
                 || Offer(new(Deed.Drink), texts["hand.Drink"], at, needs.Water);
         }
+        FillJar(near, at);
         if (GoodKinds.Of(load).IsWorn)
         {
             Offer(new(Deed.Dress), texts["hand.Dress"], at, needs.Warmth);
@@ -79,6 +80,17 @@ internal sealed class BodyWork(World world, Texts texts, Entity me)
     public static float? Rest(World world, Entity me, Act act) =>
         act.Deed == Deed.Sleep && world.TryGet<Needs>(me, out var needs) ? needs.Sleep / (float)Needs.Full : null;
 
+    // A jar for the supper, when the own home has none.
+    private void FillJar(IEnumerable<Entity> near, Position at)
+    {
+        if (!world.TryGet<Resident>(me, out var resident) || Storage.Room(world, new(resident.Home), Good.Water) <= 0 || Suppers.IsDone(world, new(resident.Home)))
+        {
+            return;
+        }
+        var well = near.FirstOrDefault(thing => world.TryGet<Building>(thing, out var building) && building.Role == Role.Water);
+        _ = (well != default && Offer(new(Deed.Fill, well.Id), texts["hand.Fill"], at, Needs.Full)) || Offer(new(Deed.Fill), texts["hand.Fill"], at, Needs.Full);
+    }
+
     private void AtHome(Entity home, Position at, Needs needs)
     {
         if (Clock.IsWinter(world.Now) && !Hearth.IsLit(world, home))
@@ -95,6 +107,11 @@ internal sealed class BodyWork(World world, Texts texts, Entity me)
         if (needs.Sleep < Satisfied)
         {
             Inside(home, Deed.Sleep, at, needs.Sleep);
+        }
+
+        if (Suppers.CanCook(world, me, home))
+        {
+            Inside(home, Deed.Cook, at, Satisfied);
         }
 
         // One meal of the food that the family keeps here, and the best one first.

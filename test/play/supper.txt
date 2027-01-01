@@ -1,0 +1,19 @@
+# The camera follows one keeper: the jar of water, the pot over the fire, and the warm meal with the family.
+# options: --scene=village --citizens=26 --play-for=480 --size=1280x720 --quality=low
+wait 1
+speed 4
+catch jar-home 240
+view selected 11 40 25
+shot supper-jar.png
+pause off
+until does:Cook 120
+pause on
+view selected 8 35 40
+shot supper-pot.png
+pause off
+until does:Eat 120
+wait 3
+pause on
+view selected 7 200 65
+shot supper-family.png
+expect does:Eat

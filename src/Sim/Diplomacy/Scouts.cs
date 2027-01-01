@@ -153,7 +153,7 @@ internal static class Scouts
     private static bool Send(World world, int city, Lookout lookout) =>
         Envoys.Send(world, city, new(city, Purpose.Look, 0, Stage.Go, world.Now, Load.None, Load.None), lookout);
 
-    private static int Distance(Cell a, Cell b) => Math.Max(Math.Abs(a.C - b.C), Math.Abs(a.R - b.R));
+    internal static int Distance(Cell a, Cell b) => Math.Max(Math.Abs(a.C - b.C), Math.Abs(a.R - b.R));
 
     /// <summary>The next step of a person who looks, or null when the person saw enough.</summary>
     public static Act? Next(World world, Ways ways, Entity person)
@@ -248,6 +248,6 @@ internal static class Scouts
     private static bool CanCarryOn(World world, Entity? person, Cell? from, Cell next, Cell home) =>
         person is not { } searcher || from is not { } here || HasFood(world, searcher, Distance(here, next) + Distance(next, home));
 
-    private static bool HasFood(World world, Entity person, int cells) => !world.TryGet<Needs>(person, out var needs)
+    internal static bool HasFood(World world, Entity person, int cells) => !world.TryGet<Needs>(person, out var needs)
         || needs.Food >= FoodAtHome + (cells * TicksForEachCell * Needs.FoodPerDay / Day);
 }

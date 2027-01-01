@@ -83,9 +83,9 @@ public static class Pantry
     internal static bool IsInNeed(World world, Entity home) =>
         Hurry(world, home, Good.Bread) >= Hungry || (Clock.IsWinter(world.Now) && Hurry(world, home, Good.Wood) >= ColdHome);
 
-    /// <summary>The own home, if it has room for these goods.</summary>
+    /// <summary>The own home, if it has room for these goods. Only who cooks brings water there: the jar of a baker is for the oven.</summary>
     internal static Entity? OwnHome(World world, Entity person, Good good) =>
-        world.TryGet<Resident>(person, out var resident) && world.Has<Household>(new(resident.Home))
+        good != Good.Water && world.TryGet<Resident>(person, out var resident) && world.Has<Household>(new(resident.Home))
             && Storage.Room(world, new(resident.Home), good) > 0
                 ? new Entity(resident.Home)
                 : null;

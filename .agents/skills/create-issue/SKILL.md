@@ -46,9 +46,12 @@ When more than 60 issues are open, join or close one before you create one.
 
 - **Origin:** `waiting-for-human-check` only when an agent creates the issue by its own idea. When the person asked for it, leave the label out, also when an agent wrote the text. `make-change` can then take only the issues of the person.
 - **One priority,** by what the game loses without it:
-  - `priority: high`: the game is not the one that `docs/product.md` promises, or much other work waits for it.
-  - `priority: medium`: the game becomes clearly better.
-  - `priority: low`: nice, but a player would not miss it.
+  - `priority: high`: only what can change how the game plays at its core, such as pay, work, needs and the growth of the city.
+    Deals and diplomacy with the neighbors are high too, but later: give them the milestone "Neighbors, after the core".
+    Each other high issue gets the milestone "One deep city" or "Version 1".
+    `next-issue` takes the milestones in the order of their numbers, and an issue with no milestone comes after all of them.
+  - `priority: medium`: it adds something for the player, but the core stays the same.
+  - `priority: low`: looks, small visual faults, new civilizations, and what a player would hardly miss.
   - About a quarter is high. When all are high, none is. The words of the person win over this.
 - `requires-human-intervention` when only the person can do the next step. `later` when it must wait for a later time of the project.
 - **A real block** goes into GitHub, not only into the text: `gh api -X POST repos/guplem/Terra-Imperii/issues/<n>/dependencies/blocked_by -F issue_id=$(gh api repos/guplem/Terra-Imperii/issues/<blocker> --jq .id)`. Two issues that touch the same file do not block each other.

@@ -114,8 +114,11 @@ public sealed class StackTests
         foreach (var good in GoodKinds.All)
         {
             var look = GoodLooks.Of(good, Civilization.Rome);
-            Assert.True(AllMarks.Value.Any(mark => StockPlaces.Read(mark, Civilization.Rome).Good == good), $"No model has a marker for {good}.");
-            Assert.Equal(GoodKinds.IsTool(good) || GoodKinds.IsArm(good), look.Load == Load.None);
+            // A supper stands at the fire, which each home has.
+            Assert.True(good == Good.Stew || AllMarks.Value.Any(mark => StockPlaces.Read(mark, Civilization.Rome).Good == good), $"No model has a marker for {good}.");
+
+            // A person eats the supper from a bowl, and nobody carries the pot.
+            Assert.Equal(GoodKinds.IsTool(good) || GoodKinds.IsArm(good) || good == Good.Stew, look.Load == Load.None);
             Assert.True(look.Units <= GoodKinds.Of(good).MostInLoad, $"One piece of {good} is more than a load.");
             foreach (var people in Enum.GetValues<Civilization>())
             {
@@ -123,7 +126,10 @@ public sealed class StackTests
                 var sculpt = new Sculpt();
                 GoodLooks.Of(good, people).Draw(sculpt);
                 var size = GoodLooks.Of(good, people).Size;
-                Assert.All(sculpt.Points, point => Assert.InRange(point.Y, -0.03f, 0.7f));
+
+                // The handle of the pot over the fire goes up to the hook.
+                var top = good == Good.Stew ? 0.85f : 0.7f;
+                Assert.All(sculpt.Points, point => Assert.InRange(point.Y, -0.03f, top));
                 Assert.InRange(sculpt.Points.Max(point => point.X) - sculpt.Points.Min(point => point.X), 0.1f, size.X * 1.15f);
             }
         }

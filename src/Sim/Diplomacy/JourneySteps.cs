@@ -225,9 +225,9 @@ internal static class JourneySteps
 
     private static Act? Go(World world, Ways ways, Springs springs, Entity person, Journey journey)
     {
-        if (Drink(world, ways, springs, person, journey, 2 * Detour, true) is { } drink)
+        if ((Drink(world, ways, springs, person, journey, 2 * Detour, true) ?? FirstMeal.Next(world, ways, person, journey)) is { } first)
         {
-            return drink; // At the own well, before the way.
+            return first; // At the own well and at home, before the way.
         }
         if (DayTrip.IsTooLong(world, ways, person, journey))
         {

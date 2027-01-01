@@ -10,7 +10,7 @@ import numpy as np
 from kit.mesh import FIXED, rgb
 from kit.shade import bake
 
-from . import hunting
+from . import hunting, meals
 from .thing import Thing
 
 WOOD, DARK, PALE = rgb("A67548"), rgb("6B472D"), rgb("CFA268")
@@ -380,7 +380,7 @@ def amphora():
     return t.skin
 
 
-TOOLS = {"Axe": axe, "Pick": pick, "Hammer": hammer, "Hoe": hoe, "Sickle": sickle, "Bucket": bucket, "Bread": bread, "Rope": rope, "Stone": stone, "Spade": spade, "WoodHoe": wood_hoe, "WoodSickle": wood_sickle, "IronAxe": lambda: axe(IRON, IRON_EDGE), "IronPick": lambda: pick(IRON, IRON_EDGE), "IronSpade": lambda: spade(IRON_EDGE), "IronHoe": lambda: _hoe(IRON, IRON_EDGE), "IronSickle": lambda: _sickle(IRON, IRON_EDGE), "WoodSpear": hunting.wood_spear, "StoneSpear": hunting.stone_spear}
+TOOLS = {"Axe": axe, "Pick": pick, "Hammer": hammer, "Hoe": hoe, "Sickle": sickle, "Bucket": bucket, "Bread": bread, "Bowl": meals.bowl, "Rope": rope, "Stone": stone, "Spade": spade, "WoodHoe": wood_hoe, "WoodSickle": wood_sickle, "IronAxe": lambda: axe(IRON, IRON_EDGE), "IronPick": lambda: pick(IRON, IRON_EDGE), "IronSpade": lambda: spade(IRON_EDGE), "IronHoe": lambda: _hoe(IRON, IRON_EDGE), "IronSickle": lambda: _sickle(IRON, IRON_EDGE), "WoodSpear": hunting.wood_spear, "StoneSpear": hunting.stone_spear}
 LOADS = {"Log": log, "Sack": sack, "Amphora": amphora, "Block": block, "Basket": basket, "BreadBasket": bread_basket, "BerryBasket": berry_basket, "GreensBasket": greens_basket, "StoneBasket": stone_basket, "ClayBasket": clay_basket, "Bricks": bricks, "Straw": straw, "EmptyBasket": empty_basket, "HomeFood": home_food, "HomeGrain": home_grain, "HomeWood": home_wood, "MeatBasket": hunting.meat_basket, "Deer": hunting.deer, "Rabbits": hunting.rabbits, "WildPig": hunting.wild_pig}
 SHOULDER = ("Log", "Sack", "Amphora", "Deer", "WildPig")
 

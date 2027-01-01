@@ -101,7 +101,7 @@ public static class Keepers
         return Refusal.None;
     }
 
-    private static bool CanKeep(World world, Entity person) =>
+    internal static bool CanKeep(World world, Entity person) =>
         world.TryGet<Needs>(person, out var needs) && Body.IsAdult(world.Get<Citizen>(person), world.Now)
         && !world.Has<Controlled>(person) && !world.Has<Duty>(person) && !world.Has<Journey>(person) && !world.Has<Leaving>(person)
         && !Wounds.NeedsBed(world, person, needs);

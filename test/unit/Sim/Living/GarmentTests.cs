@@ -5,6 +5,7 @@ using Terra.Sim.Goods;
 using Terra.Sim.History;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
+using Terra.Sim.Terrain;
 using Terra.Sim.Work;
 using Xunit;
 using static Terra.Sim.Tests.Living.Settlers;
@@ -87,9 +88,16 @@ public sealed class GarmentTests
             // The long autumn brought more wood than they need, and then nobody works.
             town.World.Set(store, new Stock(town.World.Get<Stock>(store).Held.With(Good.Wood, -town.Stored(store, Good.Wood))));
             var camp = town.Building(BuildingType.WoodCamp, 44 + (village % 4), 40, 0, (Good.StoneAxe, 3));
-            for (var i = 0; i < 200; i++)
+            void Plant()
             {
-                town.Tree(44 + (i % 18), 46 + (village / 4) + (i / 18));
+                foreach (var (tree, _) in town.World.All<Tree>())
+                {
+                    town.World.Destroy(tree);
+                }
+                for (var i = 0; i < 200; i++)
+                {
+                    town.Tree(44 + (i % 18), 46 + (village / 4) + (i / 18));
+                }
             }
             var workers = town.World.All<Needs>().Take(3).Select(item => item.Entity).ToArray();
             foreach (var worker in workers)
@@ -103,6 +111,15 @@ public sealed class GarmentTests
             var work = 0;
             for (var i = 0; i < Day; i++)
             {
+                if (i % 300 == 0)
+                {
+                    // There is always work. Else all trees are down at noon, and the longer day of the clothes counts nothing.
+                    foreach (var place in (Entity[])[store, camp])
+                    {
+                        town.World.Set(place, new Stock(town.World.Get<Stock>(place).Held.With(Good.Wood, -town.Stored(place, Good.Wood))));
+                    }
+                    Plant();
+                }
                 town.Run(1);
                 work += workers.Count(worker => town.World.TryGet<Errand>(worker, out var errand) && errand.Kind < ErrandKind.Eat);
             }
@@ -110,7 +127,7 @@ public sealed class GarmentTests
         }
         var (warm, bare) = (Enumerable.Range(0, villages).AsParallel().Sum(i => Hours(true, i)), Enumerable.Range(0, villages).AsParallel().Sum(i => Hours(false, i)));
 
-        // The mean of 48 villages is 18 percent, with and without carts.
+        // The mean of 96 villages is 12 percent, and it was 9 before the families cooked.
         Assert.True(warm > bare * 108 / 100, $"{warm} ticks with clothes, {bare} without");
     }
 

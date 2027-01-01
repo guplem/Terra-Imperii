@@ -7,6 +7,7 @@ using Terra.Sim.Families;
 using Terra.Sim.Farming;
 using Terra.Sim.Forests;
 using Terra.Sim.Goods;
+using Terra.Sim.Homes;
 using Terra.Sim.History;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Orders;
@@ -72,7 +73,16 @@ public sealed class StatisticTests
             var sites = world.All<Site>().Select(item => item.Entity).ToArray();
             var hands = world.All<Doing>().Where(item => item.Component.Act.Deed is Deed.Eat or Deed.Gather)
                 .Select(item => (item.Entity, item.Component.Act, world.Get<Hands>(item.Entity))).ToArray();
+            var now = world.Now;
             world.Tick();
+            foreach (var (_, supper) in world.All<Supper>().Where(item => item.Component.Cooked >= now))
+            {
+                // What goes into a pot is a meal too.
+                foreach (var food in eaten.Keys.ToArray())
+                {
+                    eaten[food] += supper.From[food];
+                }
+            }
             trees += falling.Count(tree => !world.Has<Falling>(tree));
             sacks += plots.Count(plot => world.TryGet<Plot>(plot, out var after) && after.IsBare);
             foreach (var done in sites.Where(done => world.Has<Building>(done) && !world.Has<Site>(done)))

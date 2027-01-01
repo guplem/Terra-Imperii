@@ -12,10 +12,12 @@ using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Families;
 using Terra.Sim.Goods;
+using Terra.Sim.Homes;
 using Terra.Sim.Hunting;
+using Terra.Sim.Living;
 using Terra.Sim.Pastimes;
-using Terra.Sim.Transport;
 using Terra.Sim.Swimming;
+using Terra.Sim.Transport;
 using Terra.Sim.Work;
 
 namespace Terra.Play.Words;
@@ -187,9 +189,13 @@ public static class PersonWords
         {
             return texts[CartWords.Key(world, texts, "goes.Park", new(errand.By))];
         }
+        if (errand.Kind == ErrandKind.Cook)
+        {
+            return SupperWords.Cooks(world, texts, entity, errand, act);
+        }
         if (errand.Kind >= ErrandKind.Eat)
         {
-            return texts[isOnTheWay || act.Deed == Deed.Take ? $"goes.{errand.Kind}" : $"does.{errand.Kind}"];
+            return SupperWords.Eats(world, texts, entity, errand, isOnTheWay || act.Deed == Deed.Take) ?? texts[isOnTheWay || act.Deed == Deed.Take ? $"goes.{errand.Kind}" : $"does.{errand.Kind}"];
         }
         if (errand.Kind == ErrandKind.MakeTool)
         {
@@ -243,6 +249,10 @@ public static class PersonWords
         if (act.Deed != Deed.Celebrate && StageFeast.BringsWood(world, person))
         {
             return "goes.Celebrate.wood";
+        }
+        if (visit.Deed == Deed.Rest && world.TryGet<Needs>(person, out var needs) && Suppers.Waits(world, person, needs))
+        {
+            return isOnTheWay ? "goes.Rest.supper" : "does.Rest.supper";
         }
         var isHost = visit.At != 0 && visit.Number < Visits.GuestsOf(world, new(visit.At))?.Hosts;
         return isOnTheWay ? $"goes.{visit.Deed}" : isHost ? $"does.{visit.Deed}.host" : $"does.{visit.Deed}";

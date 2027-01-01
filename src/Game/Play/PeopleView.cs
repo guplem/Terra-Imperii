@@ -185,7 +185,7 @@ internal sealed partial class PeopleView(GameClock clock, LandView land, CityVie
             return Fight(person, citizen, body, fight, place, led?.Speed ?? (now - before), step * Math.Max(1, speed), led);
         }
         var deed = doing is { } work ? DigWork.Seen(world, work.Act) : Deed.Wait;
-        var home = pace > 0.05f || does is not null ? null : _homes.Place(person, doing?.Act, now, led is not null);
+        var home = pace > 0.05f || does is not null ? null : _homes.Place(person, doing?.Act, now);
         var motion = pace > 0.05f ? Move.Walk : does ?? home?.Motion ?? (doing is { } seen ? DigWork.MotionOf(world, person, seen.Act) : Move.Idle);
 
         if ((clock.IsHeld || _settles > 0) && motion is Move.Take or Move.Put or Move.Sow or Move.Harvest or Move.Gather)
@@ -360,7 +360,7 @@ internal sealed partial class PeopleView(GameClock clock, LandView land, CityVie
             : Swing.Cycle(motion) is var beat and > 0 ? body.Progress / beat : null;
         return new(
             person.Id, new(place.X, body.High.Value, place.Y), body.Direction, clothes,
-            motion == Move.Ready ? Held.MotionOf(pose!.Value.Move) : motion, motion == Move.Ready ? pose!.Value.Progress : progress, deed == Deed.Eat && motion != Move.Walk ? Tool.Bread : Motions.ToolOf(world, person, motion == Move.Hoe && deed is Deed.Build or Deed.Demolish ? Move.Hammer : motion), motion == Move.Sow ? Load.Basket : load, Held.LeftOf(world, person, hands), WetTo: body.Wet.To, Wetness: body.Wet.Share, IsToolInBelt: load is Load.Log or Load.Block && hands.HasToolInBelt);
+            motion == Move.Ready ? Held.MotionOf(pose!.Value.Move) : motion, motion == Move.Ready ? pose!.Value.Progress : progress, hands.Load == Good.Stew ? Tool.Bowl : deed == Deed.Eat && motion != Move.Walk ? Tool.Bread : Motions.ToolOf(world, person, motion == Move.Hoe && deed is Deed.Build or Deed.Demolish ? Move.Hammer : motion), motion == Move.Sow ? Load.Basket : load, Held.LeftOf(world, person, hands), WetTo: body.Wet.To, Wetness: body.Wet.Share, IsToolInBelt: load is Load.Log or Load.Block && hands.HasToolInBelt);
     }
 
     private void Advance(Entity person, ShownBody body, Move motion, float pace, float step, float? turned, Vector3 place, bool isAtEyes)

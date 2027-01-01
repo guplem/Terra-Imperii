@@ -16,7 +16,7 @@ const outside = [
   "Interface/gray",
 ];
 // Small things that show only from very near, where the mist is too thin to see.
-const near = ["Life/snowflake", "Life/splash"];
+const near = ["Life/snowflake", "Life/splash", "Goods/steam"];
 
 test("every thing of the world stands in the mist", async () => {
   const clear: string[] = [];

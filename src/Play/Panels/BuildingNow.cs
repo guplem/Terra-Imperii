@@ -50,6 +50,7 @@ public sealed record BuildingNow(string Words, Level Level, int Helper = 0)
             return HomeWords.FoodDays(world, id) == 0 ? new(texts["brief.no-food"], Level.Bad)
                 : HomeWords.Firewood(world, texts, id).Level == Level.Bad ? new(texts["brief.no-wood"], Level.Bad)
                 : HomeChange.WaitOf(world, entity) is not ChangeWait.None and var wait ? OfChange(world, texts, entity, wait)
+                : SupperWords.Of(world, texts, entity) is { } supper ? new(supper, Level.Good)
                 : AllGoesWell;
         }
         var state = BuildingWords.StateOf(world, texts, id);
@@ -71,6 +72,10 @@ public sealed record BuildingNow(string Words, Level Level, int Helper = 0)
         {
             // The bar and the line say all of it.
             return "";
+        }
+        if (HomeWords.IsHome(world, id) && Of(world, texts, id).Words == SupperWords.Of(world, texts, new(id)) && SupperWords.Help(world, texts, new(id)) is { } help)
+        {
+            return help;
         }
         var (words, whole) = (Of(world, texts, id).Words, BuildingWords.StateBesideGoods(world, texts, id));
 

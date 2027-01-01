@@ -141,6 +141,10 @@ public sealed class MoodSystem : ISystem
         {
             add(MoodCause.WarmHome, 10);
         }
+        if (WarmMeal.IsFelt(world, person) && needs.Food >= Hungry)
+        {
+            add(MoodCause.WarmMeal, Supper.Mood);
+        }
         if (Table.Mood(world, home) is var foods and > 0 && needs.Food >= Hungry)
         {
             add(MoodCause.DifferentFoods, foods);
@@ -178,7 +182,8 @@ public sealed class MoodSystem : ISystem
     private static bool LivesWithFamily(World world, Entity person, Resident home)
     {
         var family = Family.Of(world, person);
-        return IsHere(family.Partner) || IsHere(family.Mother) || IsHere(family.Father);
+        return IsHere(family.Partner) || IsHere(family.Mother) || IsHere(family.Father)
+            || (world.TryGet<LivesWith>(person, out var with) && IsHere(with.Child));
 
         bool IsHere(int other) => other != 0 && world.TryGet<Resident>(new(other), out var its) && its == home;
     }
