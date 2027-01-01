@@ -33,6 +33,19 @@ public sealed record Supper(long Cooked, Amounts From, int Share)
     internal Good Main => GoodKinds.Foods.MaxBy(food => From[food] * Needs.FoodIn(food));
 }
 
+/// <summary>Why a home cannot cook.</summary>
+public enum SupperLack : byte
+{
+    None,
+
+    /// <summary>The next water is too far away for a jar.</summary>
+    Water,
+
+    /// <summary>It is winter, and no log lies there.</summary>
+    Fire,
+    Food,
+}
+
 /// <summary>The person ate a warm meal at home.</summary>
 public sealed record WarmMeal(long At)
 {
@@ -52,7 +65,7 @@ public static class Suppers
     internal const int CookTicks = 200;
 
     /// <summary>A jar from farther away, in metres, is no work for an evening.</summary>
-    internal const int FarWater = 100;
+    public const int FarWater = 100;
 
     /// <summary>In the time of work, nobody carries a jar farther than this, in metres.</summary>
     private const int NearHome = 60;
@@ -98,6 +111,21 @@ public static class Suppers
     public static bool CanCook(World world, Entity person, Entity home) =>
         world.TryGet<Resident>(person, out var resident) && resident.Home == home.Id && world.Has<Household>(home) && world.Get<Hands>(person).Load == Good.None
         && !IsDone(world, home) && world.Get<Stock>(home).Held[Good.Water] > 0 && Ingredients(world, home).Total > 0;
+
+    /// <summary>What a home lacks for the next supper.</summary>
+    public static SupperLack Lack(World world, Entity home)
+    {
+        if (!world.TryGet<Household>(home, out var household) || household.People == 0 || IsDone(world, home))
+        {
+            return SupperLack.None;
+        }
+
+        // The keeper can still bring the food before the evening.
+        var isLate = Clock.TimeOfDay(world.Now) is > Clock.NightStart - SoonSupper / 2 and < Latest;
+        return household.WaterMetres > FarWater && world.Get<Stock>(home).Held[Good.Water] == 0 ? SupperLack.Water
+            : !HasFire(world, home) ? SupperLack.Fire
+            : isLate && Ingredients(world, home).Total == 0 ? SupperLack.Food : SupperLack.None;
+    }
 
     /// <summary>
     /// The hour when all of the home sit down. People go to bed one after another, so the first ones stay at the fire until the last one

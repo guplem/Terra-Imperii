@@ -70,7 +70,7 @@ public sealed class SupperWordTests
         Assert.Superset(new HashSet<string> { "Goes for a jar of water for the supper", "Fills a jar with water", "Brings water for the supper", "Cooks a warm meal", "Eats a warm meal together with the others" }, cook);
         Assert.Contains("Waits at the fire for the supper", others);
         Assert.Contains("Eats a warm meal together with the others", others);
-        Assert.Superset(new HashSet<string> { "", "The supper cooks", "A warm supper is ready" }, brief);
+        Assert.Superset(new HashSet<string> { "", "Supper is on the fire", "A warm supper is ready" }, brief);
         Assert.Equal("Ate a warm meal at home", English["mood.WarmMeal"]);
     }
 
@@ -83,6 +83,20 @@ public sealed class SupperWordTests
         Assert.Equal(English["home.stew.cold"], GoodCounts.Home(World, English, _home)[0].More);
         World.Set(_home, new Supper(World.Now, Amounts.Of((Good.Bread, 4)), 3));
         Assert.Equal(English["home.stew.hot"], GoodCounts.Home(World, English, _home)[0].More);
+    }
+
+    [Fact]
+    public void A_home_that_cannot_cook_says_why_and_what_helps()
+    {
+        World.Set(_home, World.Get<Household>(_home) with { WaterMetres = 180 });
+        Assert.Equal("No supper: no water near", BuildingNow.Of(World, English, _home.Id).Words);
+        Assert.Contains("Build a well", BuildingNow.Rest(World, English, _home.Id), StringComparison.Ordinal);
+        World.Set(_home, World.Get<Household>(_home) with { WaterMetres = 30 });
+        Assert.Equal("", BuildingNow.Of(World, English, _home.Id).Words);
+        _town.WaitUntil(Clock.NightStart - 600);
+        World.Set(_home, new Stock(Amounts.Of((Good.Bread, 1))));
+        Assert.Equal("No supper: too little food", BuildingNow.Of(World, English, _home.Id).Words);
+        Assert.Contains("each person", BuildingNow.Rest(World, English, _home.Id), StringComparison.Ordinal);
     }
 
     [Fact]

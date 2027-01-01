@@ -11,8 +11,10 @@ public sealed record ChosenHome(int Home);
 /// <summary>A family goes to live in the home that the player gives to it.</summary>
 public static class Moves
 {
-    /// <summary>All who go with this person: the couple and its children.</summary>
-    public static IReadOnlyList<Entity> Family(World world, Entity person) =>
+    /// <summary>All who go with this person: the couple and its children. An old person who lives with a child goes alone.</summary>
+    public static IReadOnlyList<Entity> Family(World world, Entity person) => world.Has<LivesWith>(person) ? [person] : Together(world, person);
+
+    private static IReadOnlyList<Entity> Together(World world, Entity person) =>
         FamilyUnits.All(world, Ownership.Of(world, person)).FirstOrDefault(unit => unit.Contains(person)) ?? [];
 
     /// <summary>Says why the family cannot live there. The screen asks before the click.</summary>
@@ -37,7 +39,7 @@ public static class Moves
 
     /// <summary>The home that the player gave to the family of this person, or 0.</summary>
     public static int ChosenFor(World world, Entity person) => world.TryGet<Resident>(person, out var home)
-        && Family(world, person).Any(one => world.TryGet<ChosenHome>(one, out var chosen) && chosen.Home == home.Home) ? home.Home : 0;
+        && Together(world, person).Any(one => world.TryGet<ChosenHome>(one, out var chosen) && chosen.Home == home.Home) ? home.Home : 0;
 
     /// <summary>The home of the choice is not ready now, because a better house takes its place.</summary>
     internal static bool ComesBack(World world, int home) => world.TryGet<Building>(new(home), out var place)
@@ -62,7 +64,7 @@ public static class Moves
     {
         if (home.Id == 0)
         {
-            foreach (var one in Family(world, person))
+            foreach (var one in Together(world, person))
             {
                 world.Remove<ChosenHome>(one);
             }
@@ -72,6 +74,10 @@ public static class Moves
         if (refusal == Refusal.None)
         {
             var family = Family(world, person);
+            if (world.Has<LivesWith>(person) && world.TryGet<Resident>(person, out var now) && now.Home != home.Id)
+            {
+                Elders.Leave(world, person);
+            }
             foreach (var one in family)
             {
                 world.Set(one, new Resident(home.Id));

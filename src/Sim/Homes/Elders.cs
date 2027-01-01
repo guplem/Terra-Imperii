@@ -38,6 +38,27 @@ internal static class Elders
         }
     }
 
+    /// <summary>
+    /// The old people of this family live alone again, with their part of the coins. The answer is who is left. No child sleeps
+    /// elsewhere because of them.
+    /// </summary>
+    internal static Entity[] Part(World world, Entity[] unit)
+    {
+        Entity[] old = [.. unit.Where(world.Has<LivesWith>)];
+        if (old.Length == 0 || old.Length == unit.Length)
+        {
+            return unit;
+        }
+        foreach (var person in old)
+        {
+            Leave(world, person);
+        }
+        return [.. unit.Except(old)];
+    }
+
+    /// <summary>This person is a family of one again.</summary>
+    internal static void Leave(World world, Entity old) => Purses.Divide(world, old, () => world.Remove<LivesWith>(old));
+
     private static bool IsAlone(World world, Entity person) =>
         Family.Of(world, person).Partner is not 0 and var partner && !world.Has<Citizen>(new(partner))
         && Body.Age(world.Get<Citizen>(person), world.Now) >= Keepers.OldAge;

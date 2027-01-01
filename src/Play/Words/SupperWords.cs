@@ -45,5 +45,10 @@ public static class SupperWords
     internal static string? Of(World world, Texts texts, Entity home) =>
         world.All<Doing>().Any(item => item.Component.Act is { Deed: Deed.Cook } act && act.Target == home.Id) ? texts["brief.cooks"]
         : Supper.IsHot(world, home) ? texts["brief.supper"]
+        : Suppers.Lack(world, home) is not SupperLack.None and var lack ? texts[$"brief.supper.{lack}"]
         : null;
+
+    /// <summary>What the player can do about it, or null.</summary>
+    internal static string? Help(World world, Texts texts, Entity home) =>
+        Suppers.Lack(world, home) is not SupperLack.None and var lack ? texts[$"home.supper.{lack}", Suppers.FarWater] : null;
 }

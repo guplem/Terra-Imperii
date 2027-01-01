@@ -73,6 +73,10 @@ public sealed record BuildingNow(string Words, Level Level, int Helper = 0)
             // The bar and the line say all of it.
             return "";
         }
+        if (HomeWords.IsHome(world, id) && Of(world, texts, id).Words == SupperWords.Of(world, texts, new(id)) && SupperWords.Help(world, texts, new(id)) is { } help)
+        {
+            return help;
+        }
         var (words, whole) = (Of(world, texts, id).Words, BuildingWords.StateBesideGoods(world, texts, id));
 
         // The line names only one good, so "flour and water" says more.

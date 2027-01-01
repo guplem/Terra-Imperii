@@ -78,6 +78,14 @@ public static class Purses
         Return(world, his);
     }
 
+    /// <summary>Somebody goes out of the family and takes a part of the coins along.</summary>
+    internal static void Divide(World world, Entity person, Action part)
+    {
+        var left = Leftover(world, person);
+        part();
+        Return(world, left);
+    }
+
     /// <summary>
     /// The family keeps the coins. After the last one of it, the married children divide them, and without children they go to
     /// the city. Call it before the death.

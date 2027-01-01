@@ -89,6 +89,15 @@ public sealed class HomeSystem(Ways ways) : ISystem
             homes.Move(unit, room);
             return false;
         }
+        if (Elders.Part(world, unit) is { } rest && rest.Length < unit.Length)
+        {
+            Settle(world, homes, rest, hasMoved);
+            foreach (var old in unit.Except(rest))
+            {
+                Settle(world, homes, [old], hasMoved);
+            }
+            return false;
+        }
         // No home is large enough: better a bed for some than for nobody.
         foreach (var person in unit)
         {
