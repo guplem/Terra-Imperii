@@ -34,7 +34,7 @@ internal sealed partial class NumberSlider : HBoxContainer
     /// <param name="number">The number of now.</param>
     /// <param name="most">The highest one.</param>
     /// <param name="chosen">The player chose another number.</param>
-    /// <param name="usual">The usual number has a small mark below the line.</param>
+    /// <param name="usual">The usual number has a mark below the line, and the knob stops there.</param>
     public NumberSlider(string name, Control title, int number, int most, Action<int> chosen, int? usual = null)
     {
         (_number, _most, _chosen) = (number, most, chosen);
@@ -63,8 +63,9 @@ internal sealed partial class NumberSlider : HBoxContainer
             _slider.ReleaseFocus();
             Send();
         };
-        _slider.ValueChanged += value =>
+        _slider.ValueChanged += _ =>
         {
+            var value = _isHeld ? _slider.Snap() : _slider.Value;
             _field.Text = $"{(int)value}";
             Moved?.Invoke((int)value);
             if (!_isHeld)

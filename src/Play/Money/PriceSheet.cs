@@ -49,8 +49,15 @@ public static class PriceSheet
         return [.. Goods(world, budget).Select(good => Row(texts, payers, good, 0, budget.Coins(good), false))];
     }
 
-    /// <summary>The prices in one store. It is empty for a place that does not sell.</summary>
-    public static IReadOnlyList<PriceRow> Of(World world, Texts texts, IReadOnlyList<Order> waiting, Entity place)
+    /// <summary>
+    /// The prices in one store: of the goods that lie there, and of those with a price of its own. It is empty for a place that does not sell.
+    /// </summary>
+    /// <param name="world">The world.</param>
+    /// <param name="texts">The words.</param>
+    /// <param name="waiting">The orders that the rules did not do yet.</param>
+    /// <param name="place">The store.</param>
+    /// <param name="open">The good whose number the player reads now. It stays, also when the last unit is sold.</param>
+    public static IReadOnlyList<PriceRow> Of(World world, Texts texts, IReadOnlyList<Order> waiting, Entity place, Good open = Good.None)
     {
         if (!CoinWords.HasCoins(world) || Ownership.Of(world, place) != Ownership.FirstCity || !world.Has<Building>(place) || !Shops.Sells(world, place))
         {
@@ -58,10 +65,10 @@ public static class PriceSheet
         }
         var (budget, payers) = (CoinSheet.BudgetOf(world, waiting), new Payers(world));
         List<PriceRow> rows = [];
-        foreach (var good in PriceRules.Sold.Where(good => PriceRules.CanChoose(world, place, good)))
+        foreach (var good in PriceRules.Sold.Where(good => PriceRules.CanChoose(world, place, good)).OrderBy(PriceRules.GroupOf))
         {
             var own = Own(world, waiting, place, good);
-            if (own is not null || Goods(world, budget).Contains(good))
+            if (own is not null || good == open || Storage.Held(world, place, good) > 0)
             {
                 rows.Add(Row(texts, payers, good, place.Id, own ?? budget.Coins(good), own is not null));
             }
@@ -86,25 +93,37 @@ public static class PriceSheet
         }
         var budget = CoinSheet.BudgetOf(world, waiting);
         var year = CoinYear.Of(world);
-        if (year.With(budget) is not { } now || year.With(budget.With(row.Good, coins)) is not { } then)
+        if (year.With(budget.With(row.Good, row.Usual)) is not { } usual || year.With(budget.With(row.Good, coins)) is not { } then)
         {
             // The page says already when the forecast begins.
             return lines;
         }
-        return [.. lines, string.Join(" ", Result(world, texts, now, then).Select(line => line.EndsWith('.') ? line : $"{line}."))];
+
+        // The effect of a price lasts, so the words compare it with the usual price. Compared with the price of now, they would say "no effect"
+        // as soon as the player lets go.
+        var more = More(world, usual, then);
+        lines.Add($"{texts[more > 0 ? "price.chest.more" : more < 0 ? "price.chest.less" : "price.chest", CoinWords.Name(world, texts, then.Chest), Math.Abs(more)]}."
+            + (then.Percent < 100 || then.ShortIn > 0 ? $" {texts["budget.short"]}" : "")
+            + (coins == row.Usual ? "" : $" {texts[Mood(usual, then) is var mood and not 0 ? $"budget.mood.{mood}" : "price.mood.same"]}"));
+        return lines;
     }
+
+    // The coins that the chest has more then, or 0 when the forecast is not so exact.
+    private static int More(World world, CoinOutlook now, CoinOutlook then) =>
+        Math.Abs(then.Chest - now.Chest) * 100 > CoinRules.All(world) * Known ? CoinWords.Whole(then.Chest) - CoinWords.Whole(now.Chest) : 0;
+
+    private static int Mood(CoinOutlook now, CoinOutlook then) =>
+        then.Mood - now.Mood is var mood && Math.Abs(mood) >= MuchMood ? 2 * Math.Sign(mood) : Math.Abs(mood) >= SomeMood ? Math.Sign(mood) : 0;
 
     /// <summary>How the chest and the mood would change with another choice.</summary>
     internal static IReadOnlyList<string> Result(World world, Texts texts, CoinOutlook now, CoinOutlook then)
     {
-        var more = Math.Abs(then.Chest - now.Chest) * 100 > CoinRules.All(world) * Known ? CoinWords.Whole(then.Chest) - CoinWords.Whole(now.Chest) : 0;
-        List<string> lines = [texts["budget.chest", CoinWords.Name(world, texts, then.Chest)] + CoinSheet.Change(more)];
+        List<string> lines = [texts["budget.chest", CoinWords.Name(world, texts, then.Chest)] + CoinSheet.Change(More(world, now, then))];
         if (then.Percent < 100 || then.ShortIn > 0)
         {
             lines.Add(texts["budget.short"]);
         }
-        var mood = then.Mood - now.Mood;
-        lines.Add(texts[$"budget.mood.{Math.Sign(mood) * (Math.Abs(mood) >= MuchMood ? 2 : Math.Abs(mood) >= SomeMood ? 1 : 0)}"]);
+        lines.Add(texts[$"budget.mood.{Mood(now, then)}"]);
         return lines;
     }
 
@@ -119,11 +138,11 @@ public static class PriceSheet
         }
         if (row.Coins != row.Usual)
         {
-            lines.Add(texts[row.Coins > row.Usual ? "price.high" : "price.low"]);
+            lines.Add(texts[$"price.{(row.Coins > row.Usual ? "high" : "low")}{(CoinMood.IsFelt(row.Good, row.Coins) ? "" : ".little")}"]);
         }
         if (row.Place == 0)
         {
-            var own = world.Ours<Prices>().Count(item => PriceRules.IsOwn(world, item.Entity, row.Good));
+            var own = Own(world, row.Good);
             if (own > 0)
             {
                 lines.Add(texts["price.own", own]);
@@ -136,10 +155,13 @@ public static class PriceSheet
         return string.Join('\n', lines);
     }
 
+    // The places with a price of their own for this good.
+    private static int Own(World world, Good good) => world.Ours<Prices>().Count(item => PriceRules.IsOwn(world, item.Entity, good));
+
     private static string Payer(World world, Texts texts, PriceRow row, int coins)
     {
         var (can, all) = new Payers(world).Of(row.Place, row.Good, coins);
-        return coins == 0 ? texts["price.free"] : all == 0 ? texts["price.nobody"]
+        return coins == 0 && (row.Place != 0 || Own(world, row.Good) == 0) ? texts["price.free"] : all == 0 ? texts["price.nobody"]
             : texts[$"price.can.{row.Group}", can, all] is var words && row.Place == 0 ? words : texts["price.near", words];
     }
 

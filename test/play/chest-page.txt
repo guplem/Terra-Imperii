@@ -37,6 +37,11 @@ key Enter
 until price:Bread:7 5
 click part:PriceBreadCoinsSlider
 until price:Bread:10 5
+
+# One click gives the usual price back.
+click part:PriceUsual
+until price:Bread:4 5
+until part:PriceUsual:0 3
 click part:PriceBread
 until part:PriceBreadCoins:0 3
 click part:PageMore

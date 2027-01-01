@@ -3,6 +3,7 @@ using Terra.Play.Money;
 using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.Goods;
 using Terra.Sim.Money;
 using Terra.Sim.Orders;
 
@@ -50,13 +51,17 @@ internal sealed partial class PlayState
     }
 
     /// <summary>What families pay in this store, or nothing when it does not sell.</summary>
-    public IReadOnlyList<PriceRow> PricesOf(Entity store)
+    /// <param name="store">The place.</param>
+    /// <param name="open">The good whose number is open, or null for the one of the last call.</param>
+    public IReadOnlyList<PriceRow> PricesOf(Entity store, Good? open = null)
     {
+        var good = open ?? (_priced.Store == store ? _priced.Open : Good.None);
+
         // The panel asks in each picture, and the answer looks at all families.
         var (now, orders) = (Godot.Time.GetTicksMsec(), WaitingMoney.Count);
-        if (_priced.Store != store || _priced.Orders != orders || now - _priced.At > MillisecondsToKeep)
+        if (_priced.Store != store || _priced.Open != good || _priced.Orders != orders || now - _priced.At > MillisecondsToKeep)
         {
-            _priced = (store, orders, now, PriceSheet.Of(world, texts, WaitingMoney, store));
+            _priced = (store, good, orders, now, PriceSheet.Of(world, texts, WaitingMoney, store, good));
         }
         return _priced.Rows;
     }
@@ -118,7 +123,7 @@ internal sealed partial class PlayState
     private const int LowStays = 5 * Terra.Sim.Core.World.TicksPerSecond;
     private const ulong MillisecondsToArrive = 1_000;
     private const ulong MillisecondsToKeep = 500;
-    private (Entity Store, int Orders, ulong At, IReadOnlyList<PriceRow> Rows) _priced;
+    private (Entity Store, Good Open, int Orders, ulong At, IReadOnlyList<PriceRow> Rows) _priced;
     private readonly List<(Order Order, ulong At)> _givenMoney = [];
     private long _lowAt = -1;
     private IReadOnlyList<(Entity Person, LowPayCause Cause)> _low = [];

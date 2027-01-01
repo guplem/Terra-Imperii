@@ -1,5 +1,6 @@
 using Terra.Play.Money;
 using Terra.Play.Words;
+using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
@@ -7,6 +8,7 @@ using Terra.Sim.Goods;
 using Terra.Sim.Money;
 using Terra.Sim.Orders;
 using Terra.Sim.Tests.Money;
+using Terra.Sim.Work;
 using Xunit;
 
 namespace Terra.Play.Tests.Money;
@@ -50,7 +52,7 @@ public sealed class PriceSheetTests
         Give(PriceSheet.OrderOf(Store(Good.Bread), 3));
         Give(PriceSheet.OrderOf(City(Good.Bread), 7));
         Assert.Equal((7, 3, true), (City(Good.Bread).Coins, Store(Good.Bread).Coins, Store(Good.Bread).IsOwn));
-        Assert.Contains("1 store has its own price", PriceSheet.More(World, English, City(Good.Bread)), StringComparison.Ordinal);
+        Assert.Contains("1 place has its own price", PriceSheet.More(World, English, City(Good.Bread)), StringComparison.Ordinal);
         Give(PriceSheet.Turn(Store(Good.Bread)));
         Assert.Equal((7, false), (Store(Good.Bread).Coins, Store(Good.Bread).IsOwn));
 
@@ -109,14 +111,77 @@ public sealed class PriceSheetTests
         Assert.False(City(Good.Bread).IsTooDear);
     }
 
+    // One of six families is less than a quarter, and two are more. With 40 coins, a family pays the bread of a day up to a price of 5.
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(2, true)]
+    public void A_price_is_too_high_when_a_quarter_of_the_families_drops_out(int poor, bool isTooDear)
+    {
+        FillPurses(80);
+        foreach (var (head, purse) in World.All<Purse>().Take(poor).ToArray())
+        {
+            World.Set(head, purse with { Coins = 40 * CoinRules.Hundred });
+        }
+        Assert.Equal(6, World.All<Purse>().Count);
+        Assert.Equal(isTooDear, City(Good.Bread, new ChoosePrice(Good.Bread, 8)).IsTooDear);
+    }
+
+    [Fact]
+    public void A_store_shows_what_lies_there_and_what_has_its_own_price_in_the_order_of_the_chest_page()
+    {
+        World.Set(_town.Store, new Stock(Amounts.Of((Good.Wood, 5), (Good.Pot, 1), (Good.Bread, 5))));
+        Assert.Equal([Good.Bread, Good.Wood, Good.Pot], Goods());
+        World.Set(_town.Store, new Stock(Amounts.Of((Good.Wood, 5))));
+        Assert.Equal([Good.Wood], Goods());
+        Assert.Equal([Good.Bread, Good.Wood], Goods(Good.Bread));
+        PriceRules.ChooseOwn(World, _town.Store, Good.Pot, 9);
+        Assert.Equal([Good.Wood, Good.Pot], Goods());
+
+        IEnumerable<Good> Goods(Good open = Good.None) => PriceSheet.Of(World, English, [], _town.Store, open).Select(row => row.Good);
+    }
+
+    [Fact]
+    public void The_words_about_a_price_are_true()
+    {
+        Assert.Contains("costs joy", PriceSheet.More(World, English, City(Good.Bread, new ChoosePrice(Good.Bread, 5))), StringComparison.Ordinal);
+        Assert.Contains("costs no joy", PriceSheet.More(World, English, City(Good.Wood, new ChoosePrice(Good.Wood, 9))), StringComparison.Ordinal);
+
+        // Each home has three nearer places.
+        foreach (var home in _town.Homes)
+        {
+            World.Set(home, new NearShops(_town.Market.Id, 0, 0, World.Now + 1_000_000));
+        }
+        Assert.Equal("For no family, this is one of the three nearest places to buy", PriceSheet.Meaning(World, English, [], Store(Good.Bread), 5)[0]);
+
+        // A store with a price of its own takes coins, also when the city gives the good for nothing.
+        PriceRules.ChooseOwn(World, _town.Store, Good.Bread, 9);
+        Assert.Contains("families can pay", PriceSheet.Meaning(World, English, [], City(Good.Bread), 0)[0], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Who_walks_farther_for_a_lower_price_says_so()
+    {
+        var home = _town.Homes[0];
+        World.Set(home, new NearShops(_town.Market.Id, _town.Store.Id, 0, World.Now + 1_000_000));
+        PriceRules.ChooseOwn(World, _town.Store, Good.Bread, 3);
+        World.Set(_town.Couples[0].Wife, new Errand(ErrandKind.Fetch, home.Id, _town.Store.Id, Good.Bread, 2) { List = Amounts.Of((Good.Bread, 2)) });
+        Assert.Equal("It costs less there: bread", PersonWhy.Of(World, English, _town.Couples[0].Wife.Id));
+        PriceRules.ChooseOwn(World, _town.Store, Good.Bread, 5);
+        Assert.NotEqual("It costs less there: bread", PersonWhy.Of(World, English, _town.Couples[0].Wife.Id));
+    }
+
     [Fact]
     public void A_price_says_what_it_does_with_the_chest_and_the_mood()
     {
         _town.Days(2);
         var lines = PriceSheet.Meaning(World, English, [], City(Good.Bread), 8);
-        Assert.StartsWith("The chest then has", lines[1], StringComparison.Ordinal);
-        Assert.Contains("(+", lines[1], StringComparison.Ordinal);
+        Assert.StartsWith("In four days, the chest has about", lines[1], StringComparison.Ordinal);
+        Assert.Contains("more than at the usual price.", lines[1], StringComparison.Ordinal);
         Assert.EndsWith(English["budget.mood.-2"], lines[1], StringComparison.Ordinal);
+
+        // After the click, the words stay true: they never say that the new price does nothing.
+        Assert.Equal(lines, PriceSheet.Meaning(World, English, [new ChoosePrice(Good.Bread, 8)], City(Good.Bread, new ChoosePrice(Good.Bread, 8)), 8));
+        Assert.DoesNotContain("usual", PriceSheet.Meaning(World, English, [], City(Good.Bread), 4)[1], StringComparison.Ordinal);
         Assert.Single(PriceSheet.Meaning(World, English, [], Store(Good.Bread), 8));
     }
 }

@@ -124,7 +124,7 @@ internal sealed partial class ChestPanel : PageFrame
         AddChild(parts);
     }
 
-    // What families paid yesterday, for all goods. It is away when nobody paid.
+    // What families paid yesterday, for all goods. It is away when nobody paid, and an open price takes its room.
     private Label Sale()
     {
         var more = "";
@@ -132,7 +132,7 @@ internal sealed partial class ChestPanel : PageFrame
         line.Name = "Sale";
         _live.Add(next =>
         {
-            (line.Text, more, line.Visible) = (next.Sale.Words, next.Sale.More, next.Sale.Words.Length > 0);
+            (line.Text, more, line.Visible) = (next.Sale.Words, next.Sale.More, next.Sale.Words.Length > 0 && _prices is not { IsOpen: true });
             _prices?.Show(next.Prices);
         });
         return TipLayer.For(line, () => new(line.Text, more));

@@ -8,6 +8,9 @@ internal sealed partial class StoneSlider : HSlider
     private const float High = 30;
     private const float Knob = 10;
 
+    // The mouse hits the mark when it is so near, in pixels. With few numbers, each one has more room than this.
+    private const float Near = 4;
+
     public StoneSlider()
         : this("", 0)
     {
@@ -48,8 +51,19 @@ internal sealed partial class StoneSlider : HSlider
 
     public string Key { get; }
 
-    /// <summary>A number with a small mark below the line, such as the usual price.</summary>
+    /// <summary>A number with a mark below the line, such as the usual price.</summary>
     public int? Mark { get; init; }
+
+    /// <summary>A knob beside the mark goes to it. The answer is the number of now.</summary>
+    public double Snap()
+    {
+        if (Mark is { } mark && Mathf.Abs(Value - mark) * (Size.X - (Knob * 2)) / MaxValue <= Near)
+        {
+            SetValueNoSignal(mark);
+            QueueRedraw();
+        }
+        return Value;
+    }
 
     public override void _Draw()
     {
@@ -60,7 +74,7 @@ internal sealed partial class StoneSlider : HSlider
         if (Mark is { } mark)
         {
             var there = Knob + ((Size.X - (Knob * 2)) * (float)(mark / MaxValue));
-            DrawStyleBox(Style.Box(Style.SoftInk, Style.SoftInk, 1, 0), new Rect2(there - 1, middle + Knob + 1, 2, 4));
+            DrawColoredPolygon([new(there, middle + 4), new(there + 4, middle + Knob + 4), new(there - 4, middle + Knob + 4)], Style.SoftInk);
         }
         DrawCircle(new(at, middle + 1.5f), Knob, new Color(Style.Shadow, 0.25f), true, -1, true);
         DrawCircle(new(at, middle), Knob, HasFocus(true) ? Style.BronzeDark : Style.Terracotta, true, -1, true);

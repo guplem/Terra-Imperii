@@ -9,7 +9,7 @@ using Terra.Sim.Money;
 namespace Terra.Game.Money;
 
 /// <summary>
-/// The prices as a row of counts. A click on one opens its exact number, and a line says who can pay it while the knob moves. The page of
+/// The prices as a row of small buttons. A click on one opens its exact number, and a line says who can pay it while the knob moves. The page of
 /// the chest has the prices of the city in three groups, and a store has its own ones with the pin.
 /// </summary>
 internal sealed partial class PricePart : VBoxContainer
@@ -41,14 +41,15 @@ internal sealed partial class PricePart : VBoxContainer
     /// <param name="play">It gives the orders.</param>
     /// <param name="studio">It has the pictures.</param>
     /// <param name="wide">The room of the panel.</param>
-    public PricePart(PlayState play, IconStudio studio, float wide)
+    /// <param name="opensAbove">For a panel that stands on its lower edge: the number opens above the prices, so no price moves below the mouse.</param>
+    public PricePart(PlayState play, IconStudio studio, float wide, bool opensAbove = false)
     {
         (_play, _studio, _wide) = (play, studio, wide);
         Name = "Prices";
         Style.Quiet(this);
         AddThemeConstantOverride("separation", 2);
-        AddChild(_counts);
-        AddChild(_inside);
+        AddChild(opensAbove ? _inside : _counts);
+        AddChild(opensAbove ? _counts : _inside);
     }
 
     /// <summary>A price is open. It needs room, so the panel leaves out what is not about it.</summary>
@@ -56,6 +57,9 @@ internal sealed partial class PricePart : VBoxContainer
 
     /// <summary>The player moves the knob or writes now, so nothing may make this part again.</summary>
     public bool IsBusy => _number is { } number && IsInstanceValid(number) && number.IsBusy;
+
+    /// <summary>The good whose number is open.</summary>
+    public Good OpenGood => _open;
 
     private Texts Texts => _play.Texts;
 
@@ -67,7 +71,7 @@ internal sealed partial class PricePart : VBoxContainer
         }
         _rows = rows;
         Visible = rows.Count > 0;
-        var shape = $"{_open}{Row(_open)?.IsOwn}|{string.Join(',', rows.Select(row => row.Good))}";
+        var shape = $"{_open}{Row(_open) is { } shown && (shown.IsOwn || (shown.Place == 0 && shown.Coins != shown.Usual))}|{string.Join(',', rows.Select(row => row.Good))}";
         if (shape != _shape)
         {
             _shape = shape;
@@ -96,22 +100,22 @@ internal sealed partial class PricePart : VBoxContainer
         _parts.Clear();
         (_number, _meaning, _said) = (null, null, (-1, 0));
         var isCity = _rows.Count > 0 && _rows[0].Place == 0;
+        if (isCity)
+        {
+            _counts.AddChild(Style.Row(6, Coin(), Style.Text(Texts["price.title"], Style.Small, Style.SoftInk)));
+        }
         foreach (var group in _rows.GroupBy(row => isCity ? row.Group : default).OrderBy(group => group.Key))
         {
             var flow = Style.Quiet(new HFlowContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill });
-            flow.AddThemeConstantOverride("h_separation", 8);
-            flow.AddThemeConstantOverride("v_separation", 0);
+            flow.AddThemeConstantOverride("h_separation", 4);
+            flow.AddThemeConstantOverride("v_separation", 2);
             foreach (var row in group)
             {
                 flow.AddChild(Count(row));
             }
-            var coin = new Glyph(Sign.Coin, CoinSide, Style.SoftInk) { SizeFlagsVertical = SizeFlags.ShrinkCenter };
-            var line = Style.Row(6, coin, flow);
             var name = Style.Text(Texts[isCity ? $"budget.{group.Key}" : "price.title"], isCity ? Style.Body : Style.Small, isCity ? Style.Ink : Style.SoftInk);
             name.CustomMinimumSize = new(isCity ? NameWide : 0, 0);
-            line.AddChild(name);
-            line.MoveChild(name, isCity ? 0 : 1);
-            _counts.AddChild(line);
+            _counts.AddChild(isCity ? Style.Row(6, name, flow) : Style.Row(6, Coin(), name, flow));
         }
         if (Row(_open) is { } open)
         {
@@ -119,39 +123,38 @@ internal sealed partial class PricePart : VBoxContainer
         }
     }
 
-    private CountPart Count(PriceRow row)
+    private static Glyph Coin() => new(Sign.Coin, CoinSide, Style.SoftInk) { SizeFlagsVertical = SizeFlags.ShrinkCenter };
+
+    // The line around it says that a click opens it, and the open one is gold.
+    private WordButton Count(PriceRow row)
     {
         var good = row.Good;
-        var part = new CountPart(TopBar.Picture(_studio.Of(good), PictureSide), "") { Name = $"Price{good}", MouseDefaultCursorShape = CursorShape.PointingHand };
-        _parts[good] = part;
+        _parts[good] = new CountPart(TopBar.Picture(_studio.Of(good), PictureSide), "");
+        var part = new WordButton(_parts[good], () => Turn(good)) { Name = $"Price{good}", IsLink = true, IsMain = good == _open };
         TipLayer.For(part, () => Row(good) is { } now ? new($"{now.Name}: {now.Coins}", PriceSheet.More(_play.World, Texts, now)) : new(""));
         part.GuiInput += input =>
         {
-            if (input is not InputEventMouseButton { Pressed: true } click || Row(good) is not { } now)
-            {
-                return;
-            }
-            if (click.ButtonIndex == MouseButton.Right && now.Place != 0)
+            if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right } && Row(good) is { Place: not 0 } now)
             {
                 part.AcceptEvent();
                 _play.GiveMoney(PriceSheet.Turn(now));
             }
-            if (click.ButtonIndex == MouseButton.Left)
-            {
-                part.AcceptEvent();
-                _open = _open == good ? Good.None : good;
-
-                // The parts are made again, so the click ends first.
-                Callable.From(() =>
-                {
-                    if (IsInstanceValid(this) && IsInsideTree())
-                    {
-                        Show(_rows);
-                    }
-                }).CallDeferred();
-            }
         };
         return part;
+    }
+
+    private void Turn(Good good)
+    {
+        _open = _open == good ? Good.None : good;
+
+        // The parts are made again, so the click ends first.
+        Callable.From(() =>
+        {
+            if (IsInstanceValid(this) && IsInsideTree())
+            {
+                Show(_rows);
+            }
+        }).CallDeferred();
     }
 
     private void Open(PriceRow row)
@@ -168,10 +171,19 @@ internal sealed partial class PricePart : VBoxContainer
         _inside.AddChild(foot);
         if (row.IsOwn)
         {
+            Back("PriceFree", "price.general", new Terra.Sim.Orders.FreePrice(row.Place, row.Good));
+        }
+        else if (row.Place == 0 && row.Coins != row.Usual)
+        {
+            Back("PriceUsual", "price.usual", PriceSheet.OrderOf(row, row.Usual));
+        }
+
+        void Back(string name, string key, Terra.Sim.Orders.Order order)
+        {
             _meaning.CustomMinimumSize = Vector2.Zero;
             foot.AddChild(TipLayer.For(
-                new WordButton(Style.Text(Texts["price.general"], Style.Small), () => _play.GiveMoney(new Terra.Sim.Orders.FreePrice(row.Place, row.Good))) { Name = "PriceFree", IsLink = true, SizeFlagsVertical = SizeFlags.ShrinkCenter },
-                () => new(Texts["price.general"], Texts["price.general.help"])));
+                new WordButton(Style.Text(Texts[key], Style.Small), () => _play.GiveMoney(order)) { Name = name, IsLink = true, SizeFlagsVertical = SizeFlags.ShrinkBegin },
+                () => new(Texts[key], Texts[$"{key}.help"])));
         }
     }
 

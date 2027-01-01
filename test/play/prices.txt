@@ -9,7 +9,7 @@ until bought:1 280
 speed 1
 look Market
 click Market
-expect part:PriceBread
+until part:PriceBread 60
 move part:PriceBread
 wait 1
 shot price-tip.png

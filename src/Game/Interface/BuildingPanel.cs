@@ -149,10 +149,10 @@ internal sealed partial class SelectionPanel
     // What families pay here. A place that does not sell shows nothing.
     private PricePart Prices(Entity place, ShelfList? shelves)
     {
-        var prices = new PricePart(_play, _studio, Wide);
+        var prices = new PricePart(_play, _studio, Wide, opensAbove: true);
         _live.Add(() =>
         {
-            prices.Show(_play.PricesOf(place));
+            prices.Show(_play.PricesOf(place, prices.OpenGood));
 
             // On a small screen, both would fill the whole height.
             if (shelves is not null && shelves.Visible == prices.IsOpen)
