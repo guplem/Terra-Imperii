@@ -18,7 +18,7 @@ using Terra.Sim.Work;
 namespace Terra.Sim.Living;
 
 /// <summary>Decides when a person stops the work to eat, drink, sleep, get warm or dress.</summary>
-internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs springs, Foraging foraging, Terms terms)
+internal sealed partial class NeedPlan(World world, Ways ways, Ledger ledger, Springs springs, Foraging foraging, Terms terms)
 {
     // In the evening, a person eats and drinks a little earlier, and then sleeps through the night.
     private const int EveningFood = 700;
@@ -38,7 +38,6 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
     /// <summary>Between two people who go to bed.</summary>
     private const int BedStep = Calendar.TicksPerDay / 150;
 
-    private List<int>? _clothed;
     private readonly Dictionary<int, List<(Entity From, Good Good, Cell At)>> _sources = [];
 
     /// <summary>The errand for the most urgent need, or null when the person can go on.</summary>
@@ -286,67 +285,6 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
             && Find(person, Good.Wood, Cell.Of(world.Get<Position>(person)), home) is { } source
                 ? Promise(person, new(ErrandKind.Haul, home.Id, source.Id, Good.Wood, terms.IsGiven(home, Good.Wood) ? Math.Min(LogsInHurry, Pantry.WinterNeed(world.Now)) : LogsInHurry))
                 : null;
-    }
-
-    // Between two pieces of work, a person without warm clothes takes some, in any season.
-    private Errand? Dress(Entity person, Hands hands)
-    {
-        if (Garment.IsWarm(world, person) || !Garment.Wears(world, person))
-        {
-            return null;
-        }
-        var isSold = terms.HasSale(person, GoodKinds.Worn[0]);
-        if (GoodKinds.Of(hands.Load).IsWorn && (!isSold || Sales.HasBought(world, person)))
-        {
-            return new(ErrandKind.Dress, 0, 0, hands.Load, 1);
-        }
-        // Most cities have none for a long time, so the look at all of them comes once in a tick.
-        _clothed ??= WithClothes();
-        if (!_clothed.Contains(Ownership.Of(world, person)))
-        {
-            return null;
-        }
-        foreach (var good in GoodKinds.Worn)
-        {
-            if (isSold)
-            {
-                // It is a comfort, so a person with no savings goes without it and lives well.
-                if (terms.WornFor(person, good) is { } shop && ledger.Available(shop, good) > 0)
-                {
-                    return Promise(person, new(ErrandKind.Dress, 0, shop.Id, good, 1));
-                }
-                continue;
-            }
-            if (Find(person, good, Cell.Of(world.Get<Position>(person))) is { } source)
-            {
-                return Promise(person, new(ErrandKind.Dress, 0, source.Id, good, 1));
-            }
-        }
-        return null;
-    }
-
-    // The cities where clothes lie. It runs in each tick, so it makes no object for a stock.
-    private List<int> WithClothes()
-    {
-        List<int> cities = [];
-        foreach (var (entity, stock) in world.All<Stock>())
-        {
-            foreach (var good in GoodKinds.Worn)
-            {
-                if (stock.Held[good] > 0)
-                {
-                    cities.Add(Ownership.Of(world, entity));
-                }
-            }
-        }
-        foreach (var (entity, pile) in world.All<Pile>())
-        {
-            if (GoodKinds.Of(pile.Good).IsWorn)
-            {
-                cities.Add(Ownership.Of(world, entity));
-            }
-        }
-        return cities;
     }
 
     internal Errand Promise(Entity person, Errand errand)

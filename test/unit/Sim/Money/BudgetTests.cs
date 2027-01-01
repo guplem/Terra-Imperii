@@ -107,14 +107,14 @@ public sealed class BudgetTests
         foreach (var budget in All())
         {
             foreach (var goods in (int?[])[null, -28, -7, 0, 14])
-            foreach (var isShort in (bool[])[false, true])
-            {
-                foreach (var pay in (int[])[0, 90, 100, 500])
+                foreach (var isShort in (bool[])[false, true])
                 {
-                    var sum = CoinMood.Of(budget, isShort, new(goods, true, true, true, pay)).Sum(reason => reason.Value);
-                    Assert.InRange(sum, Mood.VeryLow + 1, CoinMood.Most);
+                    foreach (var pay in (int[])[0, 90, 100, 500])
+                    {
+                        var sum = CoinMood.Of(budget, isShort, new(goods, true, true, true, pay)).Sum(reason => reason.Value);
+                        Assert.InRange(sum, Mood.VeryLow + 1, CoinMood.Most);
+                    }
                 }
-            }
         }
     }
 

@@ -23,11 +23,27 @@ public sealed class OldQuarryTests
         // People held the knowledge until format 52.
         saved.AddField(typeof(Learning).FullName!, "Holders", _ => null);
         saved.AddField(typeof(Learning).FullName!, "LostAt", _ => -1L);
+        // Until format 57, three steps stood for all prices.
+        Swap("Terra.Sim.Money.Budget", ["Prices"], ["Food", "Fuel", "Comfort"], 1L);
+        Swap("Terra.Sim.Money.PurseDay", ["AtBase", "AtOwn"], ["Food", "Fuel", "Comfort"], 0L);
+        Swap("Terra.Sim.Money.NearShops", ["FirstWay", "SecondWay", "ThirdWay"], [], 0L);
         foreach (var step in SaveSteps.All.Skip(48 - 1))
         {
             step(saved);
         }
         return saved.Build(GameRules.Systems());
+
+        void Swap(string kind, string[] now, string[] before, long value)
+        {
+            foreach (var field in now)
+            {
+                saved.DropField(kind, field);
+            }
+            foreach (var field in before)
+            {
+                saved.AddField(kind, field, _ => value);
+            }
+        }
     }
 
     // The door of the old quarry, 6 cells wide and 5 deep.
