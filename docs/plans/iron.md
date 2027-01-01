@@ -51,3 +51,7 @@ Each one needs its form in the world, its picture for the buttons and, for a too
 - **The robot game:** `test/play/iron.txt`. A woodcutter gets the first iron axe, and the panel says "40% faster". The command of `test/play/bricks.txt` that teaches a piece can teach `Smelting`.
 - **The pictures:** the red hills, the smoke of the mound, the fire of the smelter by night, the smith at work.
 - **The preview:** add the four to `STREET` in `art/buildings/preview.py`, and to `Demo.cs`.
+
+## The numbers that must stay
+
+A town with iron is as large as a town without it after 6 years: 3055 people against 3026 on 36 lands. So keep the costs, the work and the sizes of the four buildings. After a change of one of them, run `bun run measure-rules --seeds=36 --years=6 --good=1`.
