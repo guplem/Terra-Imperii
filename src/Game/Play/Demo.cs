@@ -171,7 +171,8 @@ internal static partial class Demo
         if (scene == "town")
         {
             // A town of this size learned its large buildings long ago.
-            TeachFor(rules, [BuildingType.BrickHouse, BuildingType.Temple, BuildingType.Market, BuildingType.BlockQuarry]);
+            BuildingType[] also = [.. (Arguments.Value("also")?.Split(',') ?? []).Select(Enum.Parse<BuildingType>)];
+            TeachFor(rules, [BuildingType.BrickHouse, BuildingType.Temple, BuildingType.Market, BuildingType.BlockQuarry, .. also]);
             Order(rules, [(BuildingType.BrickHouse, -26, -6, 0), (BuildingType.Temple, 24, 0, 0), (BuildingType.Market, 14, 22, 0), (BuildingType.Sheepfold, 20, -18, 0), (BuildingType.Weaver, 14, 8, 0)]);
             for (var i = 0; i < 26; i++)
             {
@@ -181,12 +182,7 @@ internal static partial class Demo
             }
             // The last one, so all others keep their place in the pictures.
             Order(rules, [(BuildingType.School, 34, 14, 0), (BuildingType.BlockQuarry, 0, 0, 0)]);
-            if (Arguments.Value("also") is { } more)
-            {
-                var types = more.Split(',').Select(Enum.Parse<BuildingType>).ToArray();
-                TeachFor(rules, types);
-                Order(rules, types.Select((type, i) => (type, -12 - (16 * i), 8 + (i == 0 ? 0 : 34), 0)));
-            }
+            Order(rules, also.Select((type, i) => (type, -12 - (16 * i), i == 0 ? 8 : 42, 0)));
             Finish(rules);
         }
         if (scene == "crossing")
