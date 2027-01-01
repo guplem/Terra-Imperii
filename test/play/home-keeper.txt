@@ -9,7 +9,7 @@ shot keeper-out.png
 key Escape
 pause off
 view Store 45 30 45
-catch keeper 200
+catch keeper 600
 view selected 11 40 25
 shot keeper-back.png
 view own-home 22 30 45
