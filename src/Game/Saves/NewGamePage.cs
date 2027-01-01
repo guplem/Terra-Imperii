@@ -1,4 +1,3 @@
-using System.Globalization;
 using Godot;
 using Terra.Game.Interface;
 using Terra.Play.Cities;
@@ -56,12 +55,15 @@ internal abstract partial class MenuLayer
             Session.Remember(setup);
             Begin(Choices(), CleanName.Of(imperium.Text, SaveHeader.LongestName) is { Length: > 0 } name ? name : proposed);
         }
-        number.TextSubmitted += _ => Start();
-        imperium.TextSubmitted += _ => Start();
+
+        // Nobody begins by mistake, so Enter only goes to the button. A second Enter begins.
+        StoneButton begin = null!;
+        void GoToStart() => begin.CallDeferred(Control.MethodName.GrabFocus);
+        imperium.TextSubmitted += _ => GoToStart();
 
         var map = new LandMap(side, Texts, Choices) { Later = NewLand };
         map.Marks.SayOfPlace = place => setup.SayOfPlace(place, Texts);
-        List<LandCard> cards = [.. setup.Choices.Single(choice => choice.Part == SetupPart.Map).Options.Select(place => new LandCard(place, Texts, Start))];
+        List<LandCard> cards = [.. setup.Choices.Single(choice => choice.Part == SetupPart.Map).Options.Select(place => new LandCard(place, Texts, GoToStart))];
 
         // The map and the facts show the land, and one line says why it is famous. The sentence about it is in the tip of its name.
         var about = new Tip("");
@@ -70,8 +72,9 @@ internal abstract partial class MenuLayer
         var famous = Style.Text("", Style.Lead, Style.SoftInk);
         var size = Style.Text("", Style.Lead);
         var facts = new LandFacts(Texts, words);
-        var other = Choice("menu.other-map", () => number.Text = $"{Other(MapOf(number.Text))}", Style.Name);
-        var ofNumber = Style.Row(12, TipLayer.For(Middle(Style.Text(Texts["menu.map"], Style.Lead, Style.SoftInk)), () => new(Texts["menu.map"], Texts["menu.new.help"])), number, other);
+        var other = Choice("menu.other-map", () => number.Text = $"{MapCode.Other(MapOf(number.Text), Random.Shared)}", Style.Name);
+        other.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
+        var ofCode = Style.Row(12, TipLayer.For(Middle(Style.Text(Texts["menu.map"], Style.Lead, Style.SoftInk)), () => new(Texts["menu.map"], Texts["menu.new.help"])), number);
         var cities = new CityCards(setup, Texts, words, TipLayer.For(imperium, () => new(Texts["setup.imperium"], Texts["setup.imperium.help"]), isNear: true));
         SetupRow[] ofWorld = [.. setup.Choices.Where(choice => choice.Part == SetupPart.World).Select(choice => new SetupRow(setup, choice, Texts, words))];
         var ofSize = new SetupRow(setup, setup.Choices.Single(choice => choice.Key == GameSetup.Size), Texts, words, () => LandSize.Of(NewLand()).Say(Texts));
@@ -79,7 +82,7 @@ internal abstract partial class MenuLayer
         // What counts for the whole world is not a part of a city.
         var behind = Style.Quiet(new MarginContainer { Visible = false });
         behind.AddThemeConstantOverride("margin_top", Style.Near);
-        behind.AddChild(Style.Column(Style.Near, ofWorld));
+        behind.AddChild(Style.Column(Style.Near, [ofCode, .. ofWorld]));
         StoneButton more = null!;
         ScrollPart choices = null!;
         more = new("setup.more", Texts["setup.more"], () =>
@@ -95,7 +98,7 @@ internal abstract partial class MenuLayer
         more.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
         cities.Beyond = more;
 
-        var begin = new StoneButton("menu.begin", Texts[NewWords.Begin], Start, Style.Head, true);
+        begin = new StoneButton("menu.begin", Texts[NewWords.Begin], Start, Style.Head, true);
 
         MapStyle? hand = null;
 
@@ -116,7 +119,7 @@ internal abstract partial class MenuLayer
             about = new(name.Text, isNew ? Texts["place.new.help"] : $"{Texts[$"place.{setup[GameSetup.Place]}.help"]}\n{Texts["place.sources"]}");
             (famous.Text, famous.Visible) = (isNew ? "" : Texts[$"place.{setup[GameSetup.Place]}.famous"], !isNew);
             (size.Text, size.Visible, ofSize.Visible) = (isNew ? "" : LandSize.Of(Choices()).Say(Texts), !isNew, isNew);
-            ofNumber.Visible = isNew;
+            other.Visible = ofCode.Visible = isNew;
 
             var people = KindOf(setup[GameSetup.People]);
             (map.Marks.Mine, map.Hand) = (new(people.Palette!.Band), people.Map!.Value);
@@ -189,7 +192,7 @@ internal abstract partial class MenuLayer
             Style.Wide,
             Style.Column(Style.Near, lands, BackLink()),
             map,
-            Style.Column(Style.Near, name, famous, size, facts, ofSize, ofNumber, new PartLine(), choices, begin));
+            Style.Column(Style.Near, name, famous, size, facts, ofSize, other, new PartLine(), choices, begin));
         parts.CustomMinimumSize = new(0, high);
         map.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin;
         Page(Texts[NewWords.Title], parts);
@@ -204,12 +207,12 @@ internal abstract partial class MenuLayer
 
     private static LineEdit NumberField()
     {
-        var number = Style.Field($"{(Session.Folder.Newest is null ? Session.FirstMap : Other())}", 9, 110);
+        var number = Style.Field($"{(Session.Folder.Newest is null ? Session.FirstMap : MapCode.Other(0, Random.Shared))}", 9, 110);
         number.Alignment = HorizontalAlignment.Center;
         number.SetMeta(RobotKey, "setup.number");
         number.TextChanged += text =>
         {
-            var digits = string.Concat(text.Where(char.IsAsciiDigit));
+            var digits = MapCode.Digits(text);
             if (digits != text)
             {
                 number.Text = digits;
@@ -219,7 +222,7 @@ internal abstract partial class MenuLayer
         return number;
     }
 
-    private static ulong MapOf(string text) => ulong.TryParse(text, CultureInfo.InvariantCulture, out var map) ? map : Session.FirstMap;
+    private static ulong MapOf(string text) => MapCode.Of(text, Session.FirstMap);
 
     private static Label Middle(Label label)
     {

@@ -1,5 +1,5 @@
 # options: --menu=1 --size=1280x720 --quality=low
-# "Another land" gives another number. The player types a number, and gets exactly that land.
+# "Another map" shows another map and keeps the choices. The code is behind "More": the player types one and gets exactly that map.
 click menu.new
 wait 1
 expect number:12
@@ -9,10 +9,13 @@ click menu.setup.neighbor-home.next
 expect on-map:1
 click menu.other-map
 expect other-number:12
+expect on-map:secret
 
 # Nobody knows the new land yet, so the row has no place 2. After place 1, it begins again.
 click menu.setup.neighbor-home.next
 expect option:neighbor-home=unknown
+click menu.setup.more
+wait 0.5
 click setup.number
 key Ctrl+A
 key 4
@@ -22,6 +25,9 @@ key 1
 expect number:4711
 expect chosen:new
 key Enter
+wait 2
+expect menu:1
+click menu.begin
 reload
 expect menu:0
 expect place:none

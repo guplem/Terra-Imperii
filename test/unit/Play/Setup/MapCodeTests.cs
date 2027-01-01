@@ -1,4 +1,5 @@
 using Terra.Play.Setup;
+using Xunit;
 
 namespace Terra.Play.Tests.Setup;
 

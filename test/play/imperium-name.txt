@@ -10,6 +10,9 @@ key O
 key M
 key A
 key Enter
+expect menu:1
+expect keyboard:menu.begin
+key Enter
 reload
 expect menu:0
 expect imperium:ROMA

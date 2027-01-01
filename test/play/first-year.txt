@@ -3,10 +3,12 @@
 # Three more huts take the logs that the homes need, so the notices have something to say. Nobody may die.
 click menu.new
 wait 1
+click menu.setup.more
+wait 0.5
 click setup.number
 key Ctrl+A
 key 1
-key Enter
+click menu.begin
 reload
 expect menu:0
 expect land:1
