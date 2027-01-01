@@ -55,7 +55,7 @@ internal static class DigKinds
 
     /// <summary>Two people with picks. Ore is as hard as stone.</summary>
     public static readonly BuildingKind Mine =
-        new(6, 5, Amounts.Of((Good.Wood, 12), (Good.Stone, 4)), 80_000, 6_000)
+        new(6, 5, Amounts.Of((Good.Wood, 12), (Good.Stone, 4)), 60_000, 6_000)
         {
             Role = Role.Ore,
             Stage = 4,

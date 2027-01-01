@@ -20,7 +20,7 @@ internal static class SmithKinds
         };
 
     public static readonly BuildingKind Smelter =
-        new(5, 5, Amounts.Of((Good.Wood, 6), (Good.Stone, 8), (Good.Clay, 12)), 90_000, 2_500)
+        new(5, 5, Amounts.Of((Good.Wood, 6), (Good.Stone, 8), (Good.Clay, 12)), 60_000, 2_500)
         {
             Role = Role.Smelter,
             Stage = 4,
@@ -32,7 +32,7 @@ internal static class SmithKinds
         };
 
     public static readonly BuildingKind Smithy =
-        new(6, 4, Amounts.Of((Good.Wood, 10), (Good.Stone, 10), (Good.Clay, 6)), 110_000, 2_500)
+        new(6, 4, Amounts.Of((Good.Wood, 10), (Good.Stone, 10), (Good.Clay, 6)), 80_000, 2_500)
         {
             Role = Role.Tools,
             Stage = 4,
