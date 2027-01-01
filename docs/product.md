@@ -108,7 +108,7 @@ A job has a target. The target is a place or another entity. [P]
 - Before each click, the player can know what will happen. With people selected, the words at the pointer say what a right click does. [P] They name the deed and its consequence, and say if an order counts once or from now on. [A] (#306)
 - When a place offers several actions, a quick right click does the most likely one, and a hold shows all. [P] The actions stand in a list and not in a circle, because each row says its consequence. [A] (#319)
 - A tree that a person cuts by order serves for something. [P] The same person carries the first load home or to a store. [A] (#306)
-- With Shift, a person gets several orders, one after another, and the player sees them. [P] (#341)
+- With Shift, a person gets several orders, one after another, and the player sees them. [P] (#341) At most eight. Needs of the body come in between, and a step that is not possible any more is left out with its reason. An order with no Shift ends the chain. A job or a duty is always the last step. [A]
 - The key F follows a person or a thing until the player moves the camera or presses F again. [P] The zoom and the turn do not end it. [A] (#309)
 - A building can stand at any angle. A tap on the key R turns it in fixed steps, and a hold turns it freely. [P] The step is 45 degrees. [A] (#324, #332)
 - The first village and the computer cities turn their houses a little off the grid, at most 9 degrees, and only where it closes no more ground. [A] (#324)

@@ -36,7 +36,7 @@ public sealed partial class SmartClick
     // After a tree, a click on a place with room for wood means the logs of this tree. They do not lie there yet, so the order names the tree.
     private Response? Logs(List<int> people, Entity into)
     {
-        if (!IsAdding || !world.Has<Stock>(into) || Storage.Limit(world, into, Good.Wood) <= 0)
+        if (!IsAdding || !world.Has<Stock>(into) || Storage.Room(world, into, Good.Wood) <= 0)
         {
             return null;
         }
