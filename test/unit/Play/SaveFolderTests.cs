@@ -41,11 +41,15 @@ public sealed class SaveFolderTests : IDisposable
 
     [Theory]
     [InlineData("latium", "Rome", "Latium · Rome")]
-    [InlineData("4711", "Rome", "New land 4711 · Rome")]
+    [InlineData("4711", "Rome", "Random map · Rome")]
     [InlineData("", "", "")]
     [InlineData("atlantis", "Atlantis", "")]
     public void The_list_names_the_land_and_the_people_of_a_save(string land, string people, string words) =>
         Assert.Equal(words, SaveWords.Game(Texts.Load("en"), new SaveHeader { Land = land, Civilization = people }));
+
+    [Fact]
+    public void A_save_of_a_random_map_shows_no_number_in_Spanish() =>
+        Assert.Equal("Mapa aleatorio", SaveWords.Game(Texts.Load("es"), new SaveHeader { Land = "4711" }));
 
     [Fact]
     public void An_empty_computer_has_no_saves() => Assert.Empty(_folder.List());

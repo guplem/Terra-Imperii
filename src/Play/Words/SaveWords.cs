@@ -31,7 +31,7 @@ public static class SaveWords
     /// </summary>
     public static string Game(Texts texts, SaveHeader header) => string.Join(" · ", ((string[])
     [
-        header.Land.Length > 0 && header.Land.All(char.IsAsciiDigit) ? texts["saves.land", header.Land] : Known(texts, $"place.{header.Land}"),
+        header.Land.Length > 0 && header.Land.All(char.IsAsciiDigit) ? texts["place.new"] : Known(texts, $"place.{header.Land}"),
         Known(texts, $"civilization.{header.Civilization}"),
     ]).Where(text => text.Length > 0));
 
