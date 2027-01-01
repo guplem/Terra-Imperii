@@ -5,6 +5,7 @@ using Terra.Game.Interface;
 using Terra.Game.Net;
 using Terra.Game.Play;
 using Terra.Game.Shell;
+using Terra.Game.Updates;
 using Terra.Play.Loading;
 using Terra.Play.Saves;
 using Terra.Play.Words;
@@ -44,10 +45,12 @@ internal sealed partial class StartMenu(StrategyCamera camera, GameView game) : 
         _saved = view;
         _view = view with { Zoom = Mathf.Clamp(view.Zoom, 45, 110), Tilt = Mathf.Clamp(view.Tilt, 0.28f, 0.6f) };
         camera.Lead(_view);
-        var version = new WordStrip(Style.Small) { Text = Hud.NameWithVersion };
-        Root.AddChild(version);
-        version.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopRight, Control.LayoutPresetMode.Minsize, 14);
+        var version = new VersionMark(() => Go(ShowVersion));
+        Root.AddChild(version.InCorner());
         Root.MoveChild(version, 0);
+        var studio = new StudioMark("menu.studio", Credits.Studio.Names[0], true);
+        Root.AddChild(studio.InCorner());
+        Root.MoveChild(studio, 0);
         Go(ShowFirst);
         Say(Together.TakeLastWords() is { Length: > 0 } last ? last : Keyboard.TakeLost());
     }

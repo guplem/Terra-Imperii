@@ -40,6 +40,9 @@ public static class Credits
     /// <summary>The person who has the idea, directs the game and designs it.</summary>
     public static readonly Credit Author = new("author", [new("Guillem Poy", "https://triunitystudios.com/")]);
 
+    /// <summary>The studio that makes the game. Its logo opens its web page, also from the start menu.</summary>
+    public static readonly Credit Studio = new("studio", [new("Triunity Studios", "https://triunitystudios.com/")]);
+
     public static readonly IReadOnlyList<CreditGroup> Groups =
     [
         new(
@@ -93,5 +96,5 @@ public static class Credits
             ]),
     ];
 
-    public static IEnumerable<Credit> All => Groups.SelectMany(group => group.Credits).Prepend(Author);
+    public static IEnumerable<Credit> All => Groups.SelectMany(group => group.Credits).Prepend(Studio).Prepend(Author);
 }

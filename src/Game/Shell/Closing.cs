@@ -34,7 +34,10 @@ internal static class Closing
     /// The thread of the sound returns a stopped sound in its next step, and only a frame of the game can free it. A game
     /// that quits before that frame leaves the sounds in the memory.
     /// </summary>
-    public static async void Quit(SceneTree? tree, int code = 0)
+    /// <param name="tree">The tree of the game.</param>
+    /// <param name="code">Not 0 after an error.</param>
+    /// <param name="last">The last act of this program, such as the start of the new version.</param>
+    public static async void Quit(SceneTree? tree, int code = 0, Action? last = null)
     {
         // Some callers ask in each frame. A second call must not end the wait of the first one.
         // A node of an old city has no tree, and it must not close the new one.
@@ -68,6 +71,7 @@ internal static class Closing
         {
             await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
         }
+        last?.Invoke();
         tree.Quit(code);
     }
 }

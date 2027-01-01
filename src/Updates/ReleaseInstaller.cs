@@ -55,7 +55,16 @@ public sealed class ReleaseInstaller(string root, string publicKey)
         {
             File.Move(target, old, overwrite: true);
         }
-        File.Move(fresh, target);
+        try
+        {
+            File.Move(fresh, target);
+        }
+        catch (Exception error) when (File.Exists(old) && (error is IOException or UnauthorizedAccessException))
+        {
+            // Without a launcher, the shortcut of the player opens nothing.
+            File.Move(old, target, overwrite: true);
+            throw;
+        }
         Files.TryDelete(old);
     }
 

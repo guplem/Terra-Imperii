@@ -7,7 +7,6 @@ namespace Terra.Game.Interface;
 /// <summary>A name with a line below. A click opens its web page, or its file, with the program that the player uses for it.</summary>
 internal sealed partial class WebLink : LinkButton
 {
-    private static Theme? _tip;
     private readonly string _address;
 
     public WebLink()
@@ -22,7 +21,7 @@ internal sealed partial class WebLink : LinkButton
     public WebLink(string key, CreditLink link, int size = Style.Lead, bool isTitle = false)
     {
         (Key, Text, _address, TooltipText) = (key, link.Name, link.Address, link.Tip);
-        Theme = _tip ??= Tip();
+        Theme = TipLook;
         FocusMode = FocusModeEnum.All;
         SizeFlagsVertical = SizeFlags.ShrinkCenter;
         AddThemeFontSizeOverride("font_size", size);
@@ -39,13 +38,16 @@ internal sealed partial class WebLink : LinkButton
         var focus = Style.Box(new Color(Style.Marble, 0), Style.BronzeLight, 4, 2);
         focus.SetExpandMarginAll(3);
         AddThemeStyleboxOverride("focus", focus);
-        Pressed += Open;
+        Pressed += () => Open(Key, _address);
     }
 
     /// <summary>The key of the last link that somebody opened, for a robot.</summary>
     public static string Last { get; private set; } = "";
 
     public string Key { get; }
+
+    /// <summary>The tip of a link that shows its address.</summary>
+    public static Theme TipLook => field ??= Tip();
 
     // The gray plate of Godot lets the words below shine through.
     private static Theme Tip()
@@ -59,18 +61,21 @@ internal sealed partial class WebLink : LinkButton
         return theme;
     }
 
-    private void Open()
+    /// <summary>Opens a web page or a file.</summary>
+    /// <param name="key">The name for a robot.</param>
+    /// <param name="address">The page, or the path.</param>
+    public static void Open(string key, string address)
     {
-        Last = Key;
+        Last = key;
 
         // A test must not open a browser or an editor in front of the person.
         if (Arguments.Value("robot") is not null)
         {
             return;
         }
-        if (OS.ShellOpen(_address) is not Error.Ok and var error)
+        if (OS.ShellOpen(address) is not Error.Ok and var error)
         {
-            GD.PushWarning($"{_address} did not open: {error}");
+            GD.PushWarning($"{address} did not open: {error}");
         }
     }
 }

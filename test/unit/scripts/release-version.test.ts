@@ -20,7 +20,7 @@ test("each title picks its bump", () => {
 test("the next version follows the biggest bump since the last tag", () => {
   expect(nextVersion("0.1.0", [commit("fix: a"), commit("feat: b")])).toBe("0.2.0");
   expect(nextVersion("0.2.3", [commit("fix: a")])).toBe("0.2.4");
-  expect(nextVersion("0.2.3", [commit("feat!: a")])).toBe("1.0.0");
+  expect(nextVersion("1.2.3", [commit("feat!: a")])).toBe("2.0.0");
 });
 
 test("commits that release nothing give no version", () => {
@@ -56,4 +56,9 @@ test("the notes list features and fixes, and leave out the rest", () => {
   expect(notes).toContain("## Features\n\n- add &lt;b>grid&lt;/b> (a1)");
   expect(notes).toContain("## Fixes\n\n- x (b2)");
   expect(notes).not.toContain("y (c3)");
+});
+
+test("before 1.0.0, a breaking change raises the minor, because only the owner decides when the game is ready", () => {
+  expect(nextVersion("0.2.3", [commit("feat!: a")])).toBe("0.3.0");
+  expect(nextVersion("0.2.3", [commit("fix!: a")], "1.0.0")).toBe("1.0.0");
 });

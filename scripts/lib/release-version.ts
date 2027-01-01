@@ -1,7 +1,8 @@
 // The next release version, from the conventional commit titles since the last `v*` tag:
 // `feat` raises the minor, `!` or a `BREAKING CHANGE:` footer the major, `fix`, `perf`,
 // `refactor` and `build` the patch. A revert (`Revert "<title>"` or `revert: <title>`) raises the
-// patch when the title it reverts releases something. Any other type releases nothing.
+// patch when the title it reverts releases something. Any other type releases nothing. Before 1.0.0 a
+// breaking change raises only the minor: the owner decides when the game is ready, in `package.json`.
 import { isNewerVersion } from "./version-order.ts";
 import { firstLine, parseTitle, type CommitText } from "./conventional.ts";
 
@@ -66,8 +67,8 @@ function pickedByTitles(last: string | null, commits: readonly CommitText[]): st
   if (bumps.size === 0) return null;
   if (last === null) return firstVersion;
   const [major, minor, patch] = parts(last);
-  if (bumps.has("major")) return `${String(major + 1)}.0.0`;
-  if (bumps.has("minor")) return `${String(major)}.${String(minor + 1)}.0`;
+  if (bumps.has("major") && major > 0) return `${String(major + 1)}.0.0`;
+  if (bumps.has("major") || bumps.has("minor")) return `${String(major)}.${String(minor + 1)}.0`;
   return `${String(major)}.${String(minor)}.${String(patch + 1)}`;
 }
 

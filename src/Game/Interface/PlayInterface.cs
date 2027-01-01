@@ -8,6 +8,7 @@ using Terra.Game.Money;
 using Terra.Game.People;
 using Terra.Game.Play;
 using Terra.Game.Shell;
+using Terra.Game.Updates;
 using Terra.Play.Diplomacy;
 using Terra.Play.Loading;
 using Terra.Play.Panels;
@@ -24,6 +25,7 @@ internal sealed partial class PlayInterface : CanvasLayer
     // A page that ends higher than this over the bottom leaves the message its place in the middle.
     private const float MessageRoom = 70;
 
+    private const float Near = 4;
     private const float ComeWay = 260;
     private const double ComeSeconds = 0.7;
 
@@ -37,6 +39,8 @@ internal sealed partial class PlayInterface : CanvasLayer
     private readonly SelectionPanel _selection;
     private readonly CheatPanel _line;
     private readonly Func<Vector2, float> _height;
+    private readonly VersionMark _version;
+    private readonly Fade _versionFade;
     private readonly CommandCard _commands;
     private readonly SideNotes _notes;
     private readonly PointerWords _words;
@@ -82,6 +86,8 @@ internal sealed partial class PlayInterface : CanvasLayer
         _achievements = new AchievementPanel(play, _studio);
         _line = new CheatPanel(play, _top, _selection, _commands);
         _height = height;
+        _version = new VersionMark(() => _play.AskVersion()).InCorner();
+        _versionFade = new(_version);
         if (_selection is { } card)
         {
             // The line of the cheats comes below the top bar when it has no room beside the card.
@@ -118,6 +124,9 @@ internal sealed partial class PlayInterface : CanvasLayer
             _commands.Prepare();
             yield return part;
         }
+
+        AddChild(_version);
+        _versionFade.IsOpen = true;
 
         // Above the card of an achievement, which comes at any moment, also while the player reads a tip.
         var tips = new CanvasLayer { Layer = 3 };
@@ -224,6 +233,10 @@ internal sealed partial class PlayInterface : CanvasLayer
 
         var pageFoot = page is null ? 0 : page.Position.Y + (page.Size.Y * page.Scale.Y);
         Hud.PageEnd = pageFoot > height - MessageRoom ? pageEnd : 0;
+        // The panels of a selection and of a led body need the same corner. They matter more.
+        var corner = _version.GetRect().Grow(Near);
+        _versionFade.IsOpen = pageFoot < corner.Position.Y && !_selection.Plates.Concat(_hand.Plates).Any(plate => plate.Visible && plate.GetRect().Intersects(corner));
+
         // A panel that fades still counts. The message comes down when the panel is gone.
         Hud.Panels = [.. _hand.Plates.Concat(_selection.Plates).Append(_commands).Where(plate => plate.Visible)
             .Select(plate => plate is MarblePlate marble ? marble.Whole : plate.GetRect()).Select(box => new PanelBox(box.Position.X, box.End.X, box.Position.Y))];

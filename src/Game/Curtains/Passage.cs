@@ -19,7 +19,7 @@ namespace Terra.Game.Curtains;
 /// </summary>
 internal sealed partial class Passage : Node
 {
-    // The work of one picture, in seconds. One step more can come over it. While the cloth moves, each picture counts more.
+    // The work of one picture, in seconds. One step more can come over it. While the cloth or the logo moves, each picture counts more.
     private const double Turn = 0.022;
     private const double TurnInWay = 0.008;
 
@@ -65,6 +65,7 @@ internal sealed partial class Passage : Node
             // The cloth comes before the first city, so it has the colors of Rome.
             Style.Take(CityLook.Kind.Palette!);
             AudioBuses.Prepare();
+            SoundSwitch.Restore();
             AddChild(_curtain = new());
             _curtain.CloseAtOnce();
             IsBusy = true;
@@ -85,6 +86,10 @@ internal sealed partial class Passage : Node
             {
                 Shell.Picture.SwitchScreen();
             }
+            else if (@event is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape or Key.Space or Key.Enter or Key.KpEnter } or InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left or MouseButton.Right })
+            {
+                _curtain.SkipStudio();
+            }
             GetViewport().SetInputAsHandled();
         }
     }
@@ -94,6 +99,7 @@ internal sealed partial class Passage : Node
         if (what == NotificationWMCloseRequest && IsBusy)
         {
             _wantsToQuit = true;
+            _curtain?.SkipStudio();
         }
     }
 
@@ -226,6 +232,7 @@ internal sealed partial class Passage : Node
                 _bar = new(Settings.Text(Section, "times"));
                 Enter(LoadingBar.Rules);
                 _curtain.Begin();
+                _curtain.ShowStudio();
             }
             await Do(main.Build(_curtain.Tell));
             if (await HasQuit())
@@ -261,6 +268,7 @@ internal sealed partial class Passage : Node
         if (main is not null)
         {
             await _curtain.Fill();
+            await _curtain.Studio;
         }
         IsBusy = false;
         Curtains++;
@@ -295,10 +303,11 @@ internal sealed partial class Passage : Node
             Enter(step.Part);
             Film.Step(step, seconds);
         };
-        for (var from = Now; !run.Go(_curtain.IsMoving ? TurnInWay : Turn); from = Now)
+        double Most() => _curtain.IsMoving || !_curtain.Studio.IsCompleted ? TurnInWay : Turn;
+        for (var from = Now; !run.Go(Most()); from = Now)
         {
             // Another thread can need the engine, which answers only in this thread.
-            while (run.IsWaiting && Now - from < Turn)
+            while (run.IsWaiting && Now - from < Most())
             {
                 RenderingServer.ForceSync();
                 Thread.Sleep(1);
