@@ -37,7 +37,7 @@ public sealed class HomePlaceTests
         var eaters = Enumerable.Range(0, people).Select(number => (HomePlaces.Seat(places, number) ?? HomePlaces.Standing(places, number - seats)).Origin).ToArray();
         for (var i = 0; i < eaters.Length; i++)
         {
-            Assert.All(eaters.Skip(i + 1), other => Assert.True(eaters[i].DistanceTo(other) > 0.45f, $"Person {i} stands in another one: {string.Join(' ', eaters)}."));
+            Assert.All(eaters.Skip(i + 1), other => Assert.True(eaters[i].DistanceTo(other) > 0.59f, $"Person {i} stands in another one: {string.Join(' ', eaters)}."));
         }
     }
 

@@ -28,8 +28,8 @@ internal sealed partial class StockPlaces
     // A marker at the height of the land stands on the land, and each floor is a little higher.
     private const float LowestFloor = 0.001f;
 
-    /// <summary>One pot has all the bowls of a family.</summary>
-    private const int Pot = 100;
+    /// <summary>One pot has all the bowls of a family, and it is never smaller.</summary>
+    public const int Pot = 100;
 
     private static readonly Form SiteStone = new(4, 2, 4);
 
@@ -66,7 +66,7 @@ internal sealed partial class StockPlaces
         }
     }
 
-    // The pot of a family stands over its fire, and not with the sacks. The marker is in the middle of the flames.
+    // The pot of a family is over its fire, and not with the sacks. The marker is in the middle of the flames, and the pot has its feet below them.
     private static Vector3? AtFire(ModelPlaces places) =>
         places.TryGet("Fire1", out var fire) || places.TryGet("YardFire1", out fire) ? fire.Value.Origin + (Vector3.Down * 0.24f) : null;
 

@@ -54,7 +54,8 @@ public sealed class CartTests
     {
         Bed[] beds = type switch { CarrierType.HandCart => [CartLoad.Hand], CarrierType.OxCart => [OxCartMesh.Bed], _ => PackMesh.Beds };
         var isCart = beds.Length == 1;
-        foreach (var (good, people) in GoodKinds.All.SelectMany(good => Enum.GetValues<Civilization>().Select(people => (good, people))))
+        // A supper never leaves the home.
+        foreach (var (good, people) in GoodKinds.All.Where(good => good != Good.Stew).SelectMany(good => Enum.GetValues<Civilization>().Select(people => (good, people))))
         {
             var look = GoodLooks.Of(good, people);
             var most = CarrierKinds.Of(type).Capacity(good);

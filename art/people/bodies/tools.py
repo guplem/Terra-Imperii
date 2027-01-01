@@ -141,6 +141,17 @@ def bread():
     return t.skin
 
 
+def bowl():
+    """It stays level in the hand, so the game turns it only with the body. The hand holds its side."""
+    t = Thing("Tool")
+    at = (0, -0.055, -0.01)
+    t.lathe([(0.030, -0.030), (0.034, -0.024), (0.062, 0.002), (0.076, 0.030), (0.070, 0.030), (0.064, 0.020)], lambda r, i: tuple(c * (0.9 + 0.05 * r) for c in CLAY), 12, at=at, start=True, crease=(3, 4))
+    t.lathe([(0.066, 0.020), (0.030, 0.022)], rgb("A8743A"), 12, at=at, end=True)
+    for x, y, color in ((-0.025, 0.012, "D9843B"), (0.022, 0.02, "7F9A4A"), (0.012, -0.028, "D9843B")):
+        t.skin.ball((at[0] + x, at[1] + y, at[2] + 0.022), np.array((0.013, 0.013, 0.008)), t.bone, FIXED, rgb(color), sides=6, rows=3)
+    return t.skin
+
+
 def rope():
     """The rope of a well: it hangs down through the hands."""
     t = Thing("Tool")
@@ -380,7 +391,7 @@ def amphora():
     return t.skin
 
 
-TOOLS = {"Axe": axe, "Pick": pick, "Hammer": hammer, "Hoe": hoe, "Sickle": sickle, "Bucket": bucket, "Bread": bread, "Rope": rope, "Stone": stone, "Spade": spade, "WoodHoe": wood_hoe, "WoodSickle": wood_sickle, "IronAxe": lambda: axe(IRON, IRON_EDGE), "IronPick": lambda: pick(IRON, IRON_EDGE), "IronSpade": lambda: spade(IRON_EDGE), "IronHoe": lambda: _hoe(IRON, IRON_EDGE), "IronSickle": lambda: _sickle(IRON, IRON_EDGE), "WoodSpear": hunting.wood_spear, "StoneSpear": hunting.stone_spear}
+TOOLS = {"Axe": axe, "Pick": pick, "Hammer": hammer, "Hoe": hoe, "Sickle": sickle, "Bucket": bucket, "Bread": bread, "Bowl": bowl, "Rope": rope, "Stone": stone, "Spade": spade, "WoodHoe": wood_hoe, "WoodSickle": wood_sickle, "IronAxe": lambda: axe(IRON, IRON_EDGE), "IronPick": lambda: pick(IRON, IRON_EDGE), "IronSpade": lambda: spade(IRON_EDGE), "IronHoe": lambda: _hoe(IRON, IRON_EDGE), "IronSickle": lambda: _sickle(IRON, IRON_EDGE), "WoodSpear": hunting.wood_spear, "StoneSpear": hunting.stone_spear}
 LOADS = {"Log": log, "Sack": sack, "Amphora": amphora, "Block": block, "Basket": basket, "BreadBasket": bread_basket, "BerryBasket": berry_basket, "GreensBasket": greens_basket, "StoneBasket": stone_basket, "ClayBasket": clay_basket, "Bricks": bricks, "Straw": straw, "EmptyBasket": empty_basket, "HomeFood": home_food, "HomeGrain": home_grain, "HomeWood": home_wood, "MeatBasket": hunting.meat_basket, "Deer": hunting.deer, "Rabbits": hunting.rabbits, "WildPig": hunting.wild_pig}
 SHOULDER = ("Log", "Sack", "Amphora", "Deer", "WildPig")
 

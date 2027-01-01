@@ -48,7 +48,8 @@ When more than 60 issues are open, join or close one before you create one.
 - **One priority,** by what the game loses without it:
   - `priority: high`: only what can change how the game plays at its core, such as pay, work, needs and the growth of the city.
     Deals and diplomacy with the neighbors are high too, but later: give them the milestone "Neighbors, after the core".
-    `next-issue` takes the milestones in the order of their numbers.
+    Each other high issue gets the milestone "One deep city" or "Version 1".
+    `next-issue` takes the milestones in the order of their numbers, and an issue with no milestone comes after all of them.
   - `priority: medium`: it adds something for the player, but the core stays the same.
   - `priority: low`: looks, small visual faults, new civilizations, and what a player would hardly miss.
   - About a quarter is high. When all are high, none is. The words of the person win over this.

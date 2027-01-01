@@ -6,6 +6,7 @@ using Terra.Game.World;
 using Terra.Play.Cities;
 using Terra.Play.Details;
 using Terra.Play.Goods;
+using Terra.Play.Time;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
@@ -38,11 +39,13 @@ internal sealed partial class GoodsView : Node3D
     private readonly Paints _paints;
     private readonly bool _isVeiled;
     private readonly StackFlags _flags;
+    private readonly PotSteam _steam;
     private readonly Appearance _near = new(Range);
     private float _shown = 1;
     private (long, long, long, int) _seen = (-1, -1, -1, -1);
     private (long Work, long Stock) _counted = (-1, -1);
     private int _onSites;
+    private HashSet<int> _pots = [];
 
     public GoodsView(SimWorld world, LandView land, CityView city, Paints paints)
     {
@@ -62,6 +65,7 @@ internal sealed partial class GoodsView : Node3D
         AddChild(new MultiMeshInstance3D { Multimesh = _manyPosts, MaterialOverride = paints.Solid, Layers = 1 | RoomLights.Layer });
         var one = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = GoodLooks.Wood.Mesh, InstanceCount = 1 };
         AddChild(_flags = new StackFlags(world, city, paints));
+        AddChild(_steam = new PotSteam(world, city));
         AddChild(new WarmUp(
             new MeshInstance3D { Mesh = one.Mesh, MaterialOverride = paints.Fading },
             new MeshInstance3D { Mesh = one.Mesh, MaterialOverride = paints.Fire },
@@ -72,10 +76,13 @@ internal sealed partial class GoodsView : Node3D
     {
         _flags.Follow();
         var now = (_world.Revision<Pile>(), _world.Revision<Stock>(), _world.Revision<Building>(), OnSites() + (_land.Raised.Changes * 100000) + (int)((_world.Revision<Prey>() + _world.Revision<FlyingSpear>()) * 7919));
-        if (now == _seen)
+        var pots = HomeFires.Pots(_world);
+        _steam.Follow(pots);
+        if (now == _seen && pots.SetEquals(_pots))
         {
             return;
         }
+        _pots = pots;
         _seen = now;
         foreach (var values in _values.Values)
         {
@@ -110,7 +117,7 @@ internal sealed partial class GoodsView : Node3D
                 var builders = _world.Get<Building>(entity).Builders;
                 foreach (var good in GoodKinds.All)
                 {
-                    var held = isSite ? Construction.Left(_world, entity, good) : stock.Held[good];
+                    var held = isSite ? Construction.Left(_world, entity, good) : good == Good.Stew && (pots.Contains(entity.Id) || stock.Held[good] > 0) ? StockPlaces.Pot : stock.Held[good];
                     if (held <= 0)
                     {
                         continue;
@@ -176,7 +183,7 @@ internal sealed partial class GoodsView : Node3D
         _shown = shown;
         Visible = shown > 0;
         _flags.Show(shown);
-        foreach (var part in GetChildren().OfType<MultiMeshInstance3D>().Where(part => part is not UsedGoods))
+        foreach (var part in GetChildren().OfType<MultiMeshInstance3D>().Where(part => part is not (UsedGoods or PotSteam)))
         {
             part.MaterialOverride = part.MaterialOverride == _paints.Theirs ? _paints.Theirs : shown < 1 ? _paints.Fading : _paints.Solid;
             part.SetInstanceShaderParameter("shown", shown);

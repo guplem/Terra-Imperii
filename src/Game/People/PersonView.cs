@@ -165,6 +165,9 @@ public enum Tool : byte
     IronSpade,
     IronHoe,
     IronSickle,
+
+    /// <summary>The supper of a family. It stays level, and it is no load.</summary>
+    Bowl,
 }
 
 /// <summary>What the left hand holds. It stays in the hand in each movement.</summary>

@@ -342,7 +342,7 @@ function expectMarkers({ markers, pieces }: Model, name: string): void {
   const works = found.filter((marker) => marker.startsWith("Work"));
   const beds = found.filter((marker) => marker.startsWith("Bed"));
   const goods = found.filter((marker) => stock.test(marker));
-  const numbered = ["Mat", "Seat", "Corner", "Fire", "YardFire", "Lamp", "RoomLamp", "Banner"].flatMap(
+  const numbered = ["Mat", "Seat", "Stand", "Corner", "Fire", "YardFire", "Lamp", "RoomLamp", "Banner"].flatMap(
     (kind) => {
       const some = found.filter((marker) => marker.startsWith(kind));
       expect(some).toEqual(some.map((_, i) => `${kind}${i + 1}`));

@@ -13,12 +13,8 @@ internal static class HomePlaces
 
     public const int InOneBed = 2;
     private const float BedHalf = 0.25f;
-    private const float InTheMiddle = 0.5f;
-    private const float Elbows = 0.6f;
+    private const float Elbows = 0.7f;
     private const float SameFloor = 0.06f;
-
-    // In degrees from the place of who cooks.
-    private static readonly float[] AroundFire = [0, 145, 215];
 
     // From the top of the straw to the end of the roof: the smoke of a hut goes through the straw.
     private const float InRoof = 0.15f;
@@ -36,18 +32,16 @@ internal static class HomePlaces
     public static Transform3D? Seat(ModelPlaces places, int number) => places.TryGet($"Seat{number + 1}", out var seat) ? seat : null;
 
     /// <summary>
-    /// The place of a person who eats when all seats are taken. Around a fire in the middle of a hut, there is room on the
-    /// side of the door and behind it, between the beds. In a larger home, it is a place where somebody works.
+    /// The place of a person who eats or waits when all seats are taken. The first one is for who cooks. A hut has a marker for each
+    /// one between the door and its fire. In a larger home, it is a place where somebody works.
     /// </summary>
     public static Transform3D Standing(ModelPlaces places, int number)
     {
-        var first = places["Work1"];
-        if (places.TryGet("Fire1", out var fire) && new Vector2(fire.Value.Origin.X, fire.Value.Origin.Z).Length() < InTheMiddle)
+        if (places.Count("Stand") is > 0 and var stands)
         {
-            var around = new Transform3D(Basis.Identity, fire.Value.Origin with { Y = 0 });
-            var turn = Mathf.DegToRad(AroundFire[number % AroundFire.Length]);
-            return around * new Transform3D(new Basis(Vector3.Up, turn), Vector3.Zero) * around.Inverse() * first;
+            return places[$"Stand{(number % stands) + 1}"];
         }
+        var first = places["Work1"];
 
         // A place with another height is in the yard.
         Transform3D[] inside = [.. Enumerable.Range(1, places.Count("Work")).Select(work => places[$"Work{work}"]).Where(work => Mathf.Abs(work.Origin.Y - first.Origin.Y) < SameFloor)];
