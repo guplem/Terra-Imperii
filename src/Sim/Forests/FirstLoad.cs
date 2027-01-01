@@ -59,6 +59,7 @@ public sealed class FirstLoad(World world, Ways ways, IReadOnlyCollection<int>? 
     internal static void Give(World world, Ways ways, Entity tree, Entity pile)
     {
         FirstLoad? rule = null;
+        Chains.Fell(world, tree, pile);
 
         // The order of the player comes first. The family takes what is left.
         foreach (var (person, errand) in world.All<Errand>().OrderBy(item => item.Component.ForHome != 0).ToArray())
@@ -72,19 +73,27 @@ public sealed class FirstLoad(World world, Ways ways, IReadOnlyCollection<int>? 
                 GiveOwn(world, ways, person, errand, pile);
                 continue;
             }
-            rule ??= new(world, ways);
             var isOrder = Sent.Is(world, person);
+            if (isOrder && Chains.TakeLogs(world, ways, person, pile))
+            {
+                continue;
+            }
+            rule ??= new(world, ways);
             if (rule.Of(person, pile, Cell.Of(world.Get<Position>(pile)), rule._ledger.Available(pile, Good.Wood), !isOrder) is { } load)
             {
                 // It is still the order of the player, and the panel of the person says so.
                 world.Set(person, load);
                 if (isOrder)
                 {
-                    world.Set(person, new Sent(load.Kind, load.To));
+                    Sent.Follow(world, person, load);
                 }
             }
             else
             {
+                if (isOrder)
+                {
+                    Chains.Done(world, person);
+                }
                 world.Remove<Errand>(person);
             }
         }

@@ -70,6 +70,11 @@ internal sealed class PastimePlan(World world, Ways ways, TreeMap trees)
             return true;
         }
         world.Remove<Visit>(person);
+        if (visit.ByOrder && Visits.Open(world, person, new(visit.At)) is not null)
+        {
+            // It is too late or too cold for it now. A building that is gone gets its reason from the chain.
+            Orders.Chains.Done(world, person);
+        }
         return false;
     }
 
