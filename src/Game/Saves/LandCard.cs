@@ -29,8 +29,8 @@ internal sealed partial class LandCard : PanelContainer
 
     /// <param name="place">The name of the map, or "new".</param>
     /// <param name="texts">The words of the player.</param>
-    /// <param name="begin">Starts the game here.</param>
-    public LandCard(string place, Texts texts, Action begin)
+    /// <param name="goOn">Gives the keyboard to the button that starts the game.</param>
+    public LandCard(string place, Texts texts, Action goOn)
     {
         Place = place;
         CustomMinimumSize = new(Width, Height);
@@ -40,7 +40,9 @@ internal sealed partial class LandCard : PanelContainer
         _button.GuiInput += input =>
         {
             var isTwice = input is InputEventMouseButton { DoubleClick: true, ButtonIndex: MouseButton.Left };
-            if (isTwice && !_wasPressed)
+            var isEnter = input.IsActionPressed("ui_accept");
+            var press = LandPresses.Of(isEnter, isTwice, _wasPressed);
+            if (press == LandPress.Stray)
             {
                 // The first click of a double click on "New game" opened this page. The second one chooses nothing.
                 _button.AcceptEvent();
@@ -52,10 +54,10 @@ internal sealed partial class LandCard : PanelContainer
                 _wasPressed = true;
                 Pressed?.Invoke();
             }
-            if (input.IsActionPressed("ui_accept") || isTwice)
+            if (press == LandPress.GoToStart)
             {
                 _button.AcceptEvent();
-                begin();
+                goOn();
             }
             else if ((input.IsActionPressed("ui_up", true) ? -1 : input.IsActionPressed("ui_down", true) ? 1 : 0) is var step and not 0 && Moved?.Invoke(step) == true)
             {

@@ -1,0 +1,25 @@
+# options: --menu=1 --size=1280x720 --quality=low
+# Nobody begins a game by mistake: a double click or Enter on a land, and Enter on the code of a map, start nothing.
+wait 1
+click menu.new
+wait 1
+double menu.place.latium
+wait 3
+expect menu:1
+expect chosen:latium
+double menu.place.new
+wait 3
+expect menu:1
+expect chosen:new
+click setup.more
+wait 0.5
+click setup.number
+key Enter
+wait 3
+expect menu:1
+click menu.place.latium
+key Enter
+wait 3
+expect menu:1
+expect chosen:latium
+expect keyboard:menu.begin

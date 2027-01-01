@@ -165,7 +165,7 @@ internal sealed partial class Curtain : CanvasLayer
         var place = LandSheet.PlaceOf(world);
         _wanted = new(kind.Palette!.Band);
         _name.Text = start.IsMenu ? "Terra Imperii" : SaveWords.Name(start.Header);
-        _place.Text = start.IsMenu ? "" : place.Length > 0 ? Language.Texts[$"place.{place}"] : GameChoices.Of(world) is { } choices ? Language.Texts["saves.land", choices.Number] : "";
+        _place.Text = start.IsMenu ? "" : place.Length > 0 ? Language.Texts[$"place.{place}"] : GameChoices.Of(world) is { } ? Language.Texts["place.new"] : "";
 
         // On a map to explore, the people know only the land around their first huts. The curtain tells no secret.
         LandMap.CoverUnknown(_unknown, KnownPaper.Of(Vision.Of(world), LandPreview.StartOf(world.All<SimLand>()[0].Component)), kind.Map!.Value);

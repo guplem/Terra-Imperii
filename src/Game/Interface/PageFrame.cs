@@ -93,7 +93,7 @@ internal abstract partial class PageFrame() : MarblePlate(Around)
     protected void Put()
     {
         var screen = GetViewportRect().Size;
-        var top = Mathf.Max(LeastTop, TopBar.End + 6);
+        var top = Mathf.Max(LeastTop, TopBar.EndOver(Side + GetCombinedMinimumSize().X) + 6);
         if (IsInstanceValid(_rest) && IsInstanceValid(_inside) && _rest!.IsInsideTree())
         {
             var others = GetCombinedMinimumSize().Y - _rest.CustomMinimumSize.Y;

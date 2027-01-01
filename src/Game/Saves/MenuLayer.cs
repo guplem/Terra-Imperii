@@ -290,13 +290,6 @@ internal abstract partial class MenuLayer : CanvasLayer
         label.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
         return label;
     }
-
-    // Never the same land again.
-    private static ulong Other(ulong now = 0)
-    {
-        var other = (ulong)Random.Shared.Next(1, 10_000);
-        return other == now ? other + 1 : other;
-    }
 }
 
 /// <summary>Another city cannot come. The message is for the player.</summary>

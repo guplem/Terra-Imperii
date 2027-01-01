@@ -4,7 +4,7 @@ namespace Terra.Game.Interface;
 
 /// <summary>
 /// The sign of an action or of an information, from <see cref="SignArt"/>. It has two tones of one color, so nobody takes
-/// it for a painted good. The engine draws the curves for the pixels of the screen, so it is sharp at each size.
+/// it for a painted good. The coin is a thing that is owned, so it keeps its own colors. The engine draws the curves for the pixels of the screen, so it is sharp at each size.
 /// </summary>
 internal sealed partial class Glyph : Control
 {
