@@ -29,6 +29,7 @@ internal sealed partial class StudioOpening : TextureRect
     private int _calm;
     private double _waited;
     private bool _hasBegun;
+    private bool _isSkipped;
 
     public StudioOpening()
     {
@@ -49,6 +50,7 @@ internal sealed partial class StudioOpening : TextureRect
         Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.PremultAlpha };
         AddChild(_view);
         AddChild(_melody);
+        Sounds.AddVoice(_melody);
         _view.AddChild(_picture);
         Texture = _view.GetTexture();
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
@@ -63,24 +65,23 @@ internal sealed partial class StudioOpening : TextureRect
     /// <summary>The player wants to go on.</summary>
     public void Skip()
     {
-        if (!_hasBegun || _run.IsOver)
+        if (_run.IsOver || _isSkipped)
         {
             return;
         }
+        _isSkipped = true;
         _run.Skip();
-        var fade = CreateTween();
-        fade.TweenProperty(_melody, "volume_db", -40f, _run.Left);
-        fade.TweenCallback(Callable.From(() =>
-        {
-            _melody.Stop();
-            MusicPlayer.Hold(false);
-        }));
     }
 
     public override void _Process(double delta)
     {
         if (!_hasBegun)
         {
+            if (_isSkipped)
+            {
+                End();
+                return;
+            }
             _waited += delta;
             _calm = delta < Calm ? _calm + 1 : 0;
             if (_calm < CalmPictures && _waited < MostWait)
@@ -90,7 +91,10 @@ internal sealed partial class StudioOpening : TextureRect
             _hasBegun = true;
             _melody.Play();
         }
-        if (_run.IsOver)
+        // The game is silent while the player works in another window. The switch of the sound comes only with the city.
+        var loud = (DisplayServer.WindowIsFocused() ? 1 : 0) * (_isSkipped ? _run.Strength : 1);
+        _melody.VolumeDb = Mathf.LinearToDb(Mathf.Max((float)loud, 0.0001f));
+        if (!Visible)
         {
             return;
         }
@@ -100,10 +104,21 @@ internal sealed partial class StudioOpening : TextureRect
         Modulate = new(clear, clear, clear, clear);
         if (_run.IsOver)
         {
-            _view.RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled;
-            Visible = false;
-            Ended?.Invoke();
+            End();
         }
+    }
+
+    // The last sound of the melody can go on a moment longer than the picture, but not when the player ended it.
+    private void End()
+    {
+        (_hasBegun, Visible) = (true, false);
+        _view.RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled;
+        if (_isSkipped)
+        {
+            _melody.Stop();
+            MusicPlayer.Hold(false);
+        }
+        Ended?.Invoke();
     }
 
     private void Fit()

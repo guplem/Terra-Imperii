@@ -86,7 +86,7 @@ internal sealed partial class Passage : Node
             {
                 Shell.Picture.SwitchScreen();
             }
-            else if (@event is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape or Key.Space or Key.Enter or Key.KpEnter } or InputEventMouseButton { Pressed: true })
+            else if (@event is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape or Key.Space or Key.Enter or Key.KpEnter } or InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left or MouseButton.Right })
             {
                 _curtain.SkipStudio();
             }
@@ -99,6 +99,7 @@ internal sealed partial class Passage : Node
         if (what == NotificationWMCloseRequest && IsBusy)
         {
             _wantsToQuit = true;
+            _curtain?.SkipStudio();
         }
     }
 
@@ -302,10 +303,11 @@ internal sealed partial class Passage : Node
             Enter(step.Part);
             Film.Step(step, seconds);
         };
-        for (var from = Now; !run.Go(_curtain.IsMoving || !_curtain.Studio.IsCompleted ? TurnInWay : Turn); from = Now)
+        double Most() => _curtain.IsMoving || !_curtain.Studio.IsCompleted ? TurnInWay : Turn;
+        for (var from = Now; !run.Go(Most()); from = Now)
         {
             // Another thread can need the engine, which answers only in this thread.
-            while (run.IsWaiting && Now - from < Turn)
+            while (run.IsWaiting && Now - from < Most())
             {
                 RenderingServer.ForceSync();
                 Thread.Sleep(1);

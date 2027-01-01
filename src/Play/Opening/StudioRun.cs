@@ -22,9 +22,6 @@ public sealed class StudioRun(double seconds)
 
     public bool IsOver => Time >= _end;
 
-    /// <summary>The seconds until its end.</summary>
-    public double Left => Math.Max(0, _end - Time);
-
     /// <summary>How clear the logo is, from 0 to 1.</summary>
     public double Strength => 1 - StudioMotion.Soft(StudioMotion.Part(Time, _end - _fade, _fade));
 
