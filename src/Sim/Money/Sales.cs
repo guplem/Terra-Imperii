@@ -30,7 +30,7 @@ internal static class Sales
         var dresses = errand.Kind == ErrandKind.Dress && (hasNear || Shops.Sells(world, from));
         if (eats || dresses || (errand.Kind is ErrandKind.Fetch or ErrandKind.Haul && hasNear && errand.To == home && !Belongings.AreIn(world, person, from.Id)))
         {
-            var paid = Charge(world, eats || dresses ? [person] : People(world, home), from, good, units);
+            var paid = Charge(world, eats || dresses ? [person] : People(world, home), from, PriceRules.At(world, from, good, Ownership.Of(world, person)), good, units);
             world.Set(person, new Pay(world.Now, -paid));
         }
     }
@@ -53,7 +53,10 @@ internal static class Sales
         {
             return;
         }
-        Charge(world, People(world, home.Id), new(world.TryGet<Errand>(person, out var errand) ? errand.From : 0), good, units);
+        // At the door, nobody pays more than in the store where the family would go.
+        var (from, city) = (new Entity(world.TryGet<Errand>(person, out var errand) ? errand.From : 0), Ownership.Of(world, home));
+        var (here, near) = (PriceRules.At(world, from, good, city), new Terms(world).PriceFor(home, good));
+        Charge(world, People(world, home.Id), from, near.Coins < here.Coins ? near : here, good, units);
     }
 
     private static List<Entity> People(World world, int home)
@@ -71,23 +74,23 @@ internal static class Sales
 
     // Two families can share one home and its shelf. Then each family pays for its people. A family that cannot pay its whole
     // part keeps its coins, and the city gives it the part.
-    private static long Charge(World world, List<Entity> people, Entity place, Good good, int units)
+    private static long Charge(World world, List<Entity> people, Entity place, Price each, Good good, int units)
     {
         var city = people.Count == 0 ? Ownership.FirstCity : Ownership.Of(world, people[0]);
-        var price = (long)CoinRules.Price(good, CoinRules.BudgetOf(world, city)) * units;
-        if (price <= 0 || people.Count == 0)
+        var price = (long)each.Coins * units;
+        if (people.Count == 0)
         {
             return 0;
         }
-        var lever = Levers.Of(good);
-        var (paid, left, usual) = (0L, price, (long)CoinRules.Price(good, Budget.Normal) * units);
+        var group = PriceRules.GroupOf(good);
+        var (paid, left, usual) = (0L, price, (long)PriceRules.Usual(good) * CoinRules.Hundred * units);
         var others = people.Count;
         var terms = new Terms(world);
         foreach (var family in people.GroupBy(person => Families.FamilyUnits.HeadOf(world, person)))
         {
             var count = family.Count();
             var (part, normal) = (left * count / others, usual * count / others);
-            paid += Purses.Spend(world, family.Key, part, normal, lever, isGiven: GoodKinds.Of(good).Meal is not null && terms.IsPoor(family.Key));
+            paid += Purses.Spend(world, family.Key, part, normal, good, each.IsOwn, isGiven: GoodKinds.Of(good).Meal is not null && terms.IsPoor(family.Key));
             (left, usual, others) = (left - part, usual - normal, others - count);
         }
         if (paid > 0 && CoinRules.Of(world, city) is { Today.Sold: 0 } chest && chest.Past.Items.All(day => day.Sold == 0))
@@ -99,9 +102,9 @@ internal static class Sales
             Coins = chest.Coins + paid,
             Today = chest.Today with
             {
-                Food = chest.Today.Food + (lever == CoinLever.Food ? paid : 0),
-                Fuel = chest.Today.Fuel + (lever == CoinLever.Fuel ? paid : 0),
-                Comfort = chest.Today.Comfort + (lever == CoinLever.Comfort ? paid : 0),
+                Food = chest.Today.Food + (group == PriceGroup.Food ? paid : 0),
+                Fuel = chest.Today.Fuel + (group == PriceGroup.Fuel ? paid : 0),
+                Comfort = chest.Today.Comfort + (group == PriceGroup.Comfort ? paid : 0),
                 Given = chest.Today.Given + price - paid,
             },
         });

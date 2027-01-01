@@ -99,10 +99,23 @@ public sealed record FreeShelf(int Place, Good Good, bool IsForAll = false) : Or
 /// <summary>Opens a store for families, or closes it. They pay there, in a city with coins.</summary>
 public sealed record SellHere(int Store, bool IsOn) : Order;
 
-/// <summary>Moves one lever of the budget, in a city that pays.</summary>
-/// <param name="Lever">What the player changes.</param>
-/// <param name="Step">The number of the step. <see cref="Money.Levers"/> has them.</param>
-public sealed record ChooseCoins(Money.CoinLever Lever, int Step) : Order;
+/// <summary>Sets the tax, in a city that pays.</summary>
+/// <param name="Step">The number of the step. <see cref="Money.Budget.Taxes"/> has them.</param>
+public sealed record ChooseTax(int Step) : Order;
+
+/// <summary>Sets what families pay for one unit of a good, in all stores that have no price of their own.</summary>
+/// <param name="Good">What families buy.</param>
+/// <param name="Coins">Whole coins. 0 gives the good away.</param>
+public sealed record ChoosePrice(Good Good, int Coins) : Order;
+
+/// <summary>Sets the price of a good in one store.</summary>
+/// <param name="Store">A store or a market that sells.</param>
+/// <param name="Good">What families buy.</param>
+/// <param name="Coins">Whole coins. 0 gives the good away.</param>
+public sealed record FixPrice(int Store, Good Good, int Coins) : Order;
+
+/// <summary>Gives the price of the city back to a good in one store.</summary>
+public sealed record FreePrice(int Store, Good Good) : Order;
 
 /// <summary>Sets what the city pays for one kind of work, at all its places that have no number of their own.</summary>
 /// <param name="Work">The kind of work.</param>

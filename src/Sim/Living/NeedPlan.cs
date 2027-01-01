@@ -188,6 +188,13 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
             isTooDear |= paid == 0;
             if (paid > 0 && Find(person, good, here) is { } source)
             {
+                // This place can have a price of its own.
+                paid = terms.AffordsMeal(person, good, source);
+                if (paid == 0)
+                {
+                    isTooDear = true;
+                    continue;
+                }
                 var most = isAtHome && GoodKinds.Of(good).Home == HomeUse.EachDay ? Basket / Needs.FoodIn(good) : needs.Appetite(good);
                 return new(ErrandKind.Eat, 0, source.Id, good, Math.Min(Math.Min(most, paid), ledger.Available(source, good)));
             }

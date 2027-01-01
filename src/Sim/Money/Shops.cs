@@ -124,9 +124,9 @@ public static class Shops
             }
         }
         near.Sort();
-        return new(At(0), At(1), At(2), world.Now);
+        return new(At(0).Shop, At(1).Shop, At(2).Shop, world.Now) { FirstWay = At(0).Way, SecondWay = At(1).Way, ThirdWay = At(2).Way };
 
-        int At(int number) => number < near.Count ? near[number].Shop : 0;
+        (int Way, int Shop) At(int number) => number < near.Count ? near[number] : default;
     }
 
     /// <summary>No walk costs less than this: a straight road.</summary>
@@ -144,7 +144,7 @@ public static class Shops
         bool Is(int shop) => shop != 0 && IsOpen(world, new(shop));
     }
 
-    /// <summary>The nearest open place of this home that has the good now, or null.</summary>
+    /// <summary>The nearest open place of this home that has the good now, or null. <see cref="Terms.ShopFor"/> looks at the price too.</summary>
     public static Entity? For(World world, Entity home, Good good)
     {
         if (!world.TryGet<NearShops>(home, out var near))

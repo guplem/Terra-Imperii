@@ -82,7 +82,7 @@ internal sealed partial class Planner
     public Planner(World world, Ways ways, TreeMap trees, Springs springs, KnownBorders borders, Pastures pastures, Foraging foraging, HuntPlan hunting)
     {
         (_world, _ways, _ledger, _springs, _pastures, _foraging) = (world, ways, new(world), springs, pastures, foraging);
-        _terms = new(world);
+        _terms = new(world, _ledger.Available);
         _needs = new(world, ways, _ledger, springs, foraging, _terms);
         _walks = new(world, ways, springs, _needs);
         _homes = new(world, ways, _ledger, _needs, _terms, new(world, ways, _ledger, trees, borders, foraging, hunting, _terms));

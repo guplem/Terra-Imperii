@@ -77,6 +77,7 @@ public sealed class CoinYear
             return null;
         }
         var purses = _families.Select(family => family.Coins).ToArray();
+        var costs = _families.Select(family => Enumerable.Range(0, _known).Select(day => At(family.Days, day).Cost(budget)).ToArray()).ToArray();
         var fed = new bool[purses.Length];
         var taxed = new bool[purses.Length];
         var (chest, paid, sold, taxes, percent, shortIn, looks) = (_chest.Coins, 0L, 0L, 0L, _chest.Percent, 0, 0);
@@ -97,15 +98,14 @@ public sealed class CoinYear
             {
                 var known = At(_families[i].Days, day);
                 var wage = Math.Min(chest, known.Work * pay / 100 * percent / 100 / Steps);
-                var price = ((known.Food * budget.Percent(CoinLever.Food)) + (known.Fuel * budget.Percent(CoinLever.Fuel))
-                    + (known.Comfort * budget.Percent(CoinLever.Comfort))) / 100 / Steps;
+                var price = costs[i][day] / Steps;
                 var spent = Math.Min(price, purses[i] + wage);
                 purses[i] += wage - spent;
                 (chest, paid, sold) = (chest - wage + spent, paid + wage, sold + spent);
                 fed[i] = step >= all - Steps && (fed[i] || spent < price);
                 if ((first + step) % Steps == Steps - 1)
                 {
-                    var tax = purses[i] * budget.Percent(CoinLever.Tax) / 100;
+                    var tax = purses[i] * budget.TaxPercent / 100;
                     purses[i] -= tax;
                     (chest, taxes, taxed[i]) = (chest + tax, taxes + tax, tax >= CoinMood.Seen);
                 }
@@ -115,7 +115,7 @@ public sealed class CoinYear
         for (var i = 0; i < purses.Length; i++)
         {
             var family = _families[i];
-            var money = new FamilyMoney(family.Days.Any(day => day.Due > 0), family.Days.Any(day => day.Usual > 0), taxed[i], fed[i],
+            var money = new FamilyMoney(CoinMood.GoodsOf(budget, family.Days), family.Days.Any(day => day.Usual > 0), taxed[i], fed[i],
                 CoinMood.PercentOf(family.Days.Sum(day => day.Work) * pay / 100, family.Days.Sum(day => day.Usual), percent));
             mood += CoinMood.Of(budget, percent < 100, money).Sum(reason => reason.Value) * family.People * 100;
             people += family.People;

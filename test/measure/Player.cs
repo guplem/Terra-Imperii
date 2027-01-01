@@ -98,9 +98,14 @@ internal sealed class Player(bool isGood)
                 ChoosePay(world);
                 _hasPay = true;
             }
-            foreach (var lever in Enum.GetValues<CoinLever>().Where(lever => CoinRules.BudgetOf(world)[lever] != Budget[lever]))
+            var now = CoinRules.BudgetOf(world);
+            if (now.Tax != Budget.Tax)
             {
-                OrderSystem.Give(world, new ChooseCoins(lever, Budget[lever]));
+                OrderSystem.Give(world, new ChooseTax(Budget.Tax));
+            }
+            foreach (var good in PriceRules.Sold.Where(good => now.Coins(good) != Budget.Coins(good)))
+            {
+                OrderSystem.Give(world, new ChoosePrice(good, Budget.Coins(good)));
             }
         }
         var people = Ownership.All<Needs>(world, Ownership.FirstCity).Count;

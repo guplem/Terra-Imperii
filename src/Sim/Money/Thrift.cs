@@ -14,13 +14,16 @@ public static class Thrift
     private const int Days = 3;
 
     /// <summary>The ticks of work that these coins, in hundredths, are worth to the family of this person.</summary>
-    public static long Ticks(World world, Entity person, long coins)
+    public static long Ticks(World world, Entity person, long coins) => Worth(world, person).Of(coins);
+
+    /// <summary>What a coin is worth to the family of this person. Ask one time for many prices, because it looks at all people.</summary>
+    internal static CoinWorth Worth(World world, Entity person)
     {
         var first = (long)CoinRules.FirstPurse * CoinRules.Hundred;
         var purse = Purses.Of(world, person)?.Coins ?? 0;
 
         // With an empty purse, a coin is worth the work that earns it.
-        return coins * CoinRules.FullDay * first / (DayOf(world, person) * (first + (Savings * purse)));
+        return new(CoinRules.FullDay * first, DayOf(world, person) * (first + (Savings * purse)));
     }
 
     /// <summary>
@@ -38,4 +41,10 @@ public static class Thrift
         var adults = world.All<Citizen>().Count(item => Body.IsAdult(item.Component, world.Now) && FamilyUnits.HeadOf(world, item.Entity) == head);
         return Math.Clamp(past.TakeLast(Days).Sum(day => day.Earned) / Days / Math.Max(1, adults), usual / 2, usual * 2);
     }
+}
+
+/// <summary>The ticks of work for a hundredth of a coin, as a part of two whole numbers.</summary>
+internal readonly struct CoinWorth(long ticks, long coins)
+{
+    public long Of(long price) => price * ticks / coins;
 }
