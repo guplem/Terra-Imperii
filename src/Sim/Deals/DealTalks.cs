@@ -203,9 +203,9 @@ public static class DealTalks
         foreach (var (entity, offer) in world.All<OwnOffer>())
         {
             var isOver = world.Now - offer.At > OfferLasts || !Ownership.HasPeople(world, offer.From) || !Ownership.HasPeople(world, offer.To);
-            if (!isOver && IsVisiting(world, offer))
+            if (!isOver && (IsVisiting(world, offer) || DayTrip.When(world, offer.From, offer.To, Purpose.Propose, true) != Departure.Now))
             {
-                // One messenger of a city talks at a time. The offer comes after the visit, also when that is long.
+                // One messenger of a city talks at a time. The offer comes after the visit, and on the next morning when the light is too short.
                 world.Set(entity, offer with { At = offer.At + DealSystem.Interval });
                 continue;
             }
@@ -270,6 +270,11 @@ public static class DealTalks
         var entity = new Entity(journey.Subject);
         if (!world.TryGet<Deal>(entity, out var deal) || deal.State != DealState.Offered)
         {
+            return;
+        }
+        if (journey is { Answer: Choice.None, Until: 0 })
+        {
+            Refuse(world, entity, deal, Objection.NoWay); // The player read it when the messenger turned round.
             return;
         }
         if (FindReply(world, deal.To, deal.From) is { } known)

@@ -20,9 +20,9 @@ internal sealed class DealTown
     public const int Day = Calendar.TicksPerDay;
     public static readonly (Good, int)[] Rich = [(Good.Wood, 70), (Good.Bread, 90), (Good.Stone, 40)];
 
-    public DealTown((Good, int)[]? ours = null, (Good, int)[]? theirs = null, bool squares = true)
+    public DealTown((Good, int)[]? ours = null, (Good, int)[]? theirs = null, bool squares = true, Func<int, int, int>? height = null)
     {
-        (Town, City, Ours, Theirs) = Neighbors.Two(ours ?? Rich, theirs ?? Rich, squares: squares);
+        (Town, City, Ours, Theirs) = Neighbors.Two(ours ?? Rich, theirs ?? Rich, height: height, squares: squares);
         Square = Squares.Of(World, 0).FirstOrDefault();
         Town.Meet(City);
         // The neighbor has things to teach.

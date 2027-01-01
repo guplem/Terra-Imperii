@@ -95,13 +95,13 @@ internal static class SquareWork
     // All walks that somebody can begin now, the most important one first. In the evening and in winter there is none.
     private static IEnumerable<Trip> Trips(World world, int city, IReadOnlyList<Bundle> bundles)
     {
-        if (!Promises.IsTimeToGo(world))
+        if (Clock.IsWinter(world.Now))
         {
             return [];
         }
         var goods = world.All<Promise>().Where(item => item.Component.Part.Kind == DealKind.Goods).SelectMany(item => Loads(world, city, item.Entity, item.Component, bundles))
             .OrderBy(trip => Rank(world.Get<Promise>(trip.Promise).Part.Load.Good)).ToArray();
-        var orders = Squares.Next(world, city).Where(item => CanLeave(world, item.Entity, item.Deal, bundles)).Select(item => new Trip(item.Entity, default, false));
+        var orders = Squares.Next(world, city).Where(item => CanLeave(world, item.Entity, item.Deal, bundles) && DayTrip.When(world, city, item.Deal.To, item.Deal.IsPresentOf(city) ? Purpose.BringGift : Purpose.Propose, item.Deal.IsAnswer) == Departure.Now).Select(item => new Trip(item.Entity, default, false));
         return goods.Where(IsUrgent).Concat(orders).Concat(goods.Where(trip => !IsUrgent(trip)));
 
         bool IsUrgent(Trip trip) => world.Get<Promise>(trip.Promise).Due - world.Now < Soon;
@@ -111,7 +111,8 @@ internal static class SquareWork
     private static IEnumerable<Trip> Loads(World world, int city, Entity entity, Promise promise, IReadOnlyList<Bundle> bundles)
     {
         var isPresent = Promises.IsBrought(world, promise);
-        if ((isPresent ? promise.Giver : promise.Taker) != city)
+        if ((isPresent ? promise.Giver : promise.Taker) != city
+            || DayTrip.When(world, city, isPresent ? promise.Taker : promise.Giver, isPresent ? Purpose.BringGift : Purpose.Fetch) != Departure.Now)
         {
             return [];
         }

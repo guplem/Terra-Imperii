@@ -44,7 +44,7 @@ internal static class Movers
     /// <summary>Sends somebody when nobody is on the way.</summary>
     public static void Send(World world, Entity promise, Promise known)
     {
-        if (!Promises.IsTimeToGo(world) || world.All<Journey>().Any(item => item.Component.Subject == promise.Id))
+        if (DayTrip.When(world, known.Giver, known.Taker, known.Part.Kind == DealKind.Knowledge ? Purpose.Teach : Purpose.Settle) != Departure.Now || world.All<Journey>().Any(item => item.Component.Subject == promise.Id))
         {
             return;
         }

@@ -94,7 +94,7 @@ internal sealed partial class SelectionPanel
         var home = Style.Row(6, new FlagSign(NeighborNews.FlagOf(World, Ownership.Of(World, new(id))), 20), Style.Text(NeighborNews.CityOf(World, Texts, id), Style.Lead));
         var name = Style.Column(1, Style.Text(PersonWords.Name(World, Texts, id), Style.Part, Style.TerracottaDark, true), home);
         name.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-        var picture = new Tile(Portrait(id), () => _play.GoTo([id]), PictureSide) { Name = "Picture", Tip = () => new(PersonWords.Name(World, Texts, id), Texts["messenger.patience"]) };
+        var picture = new Tile(Portrait(id), () => _play.GoTo([id]), PictureSide) { Name = "Picture", Tip = () => new(PersonWords.Name(World, Texts, id), MessengerWords.Patience(World, Texts, id)) };
         var list = Style.Column(Style.Near, Style.Row((int)AfterPicture, picture, name), words);
         if (MessengerWords.Goods(World, Texts, id) is { Count: > 0 } trade)
         {
