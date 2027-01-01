@@ -9,12 +9,11 @@ click menu.setup.neighbor-home.next
 expect on-map:1
 click menu.other-map
 expect other-number:12
-expect on-map:secret
 
 # Nobody knows the new land yet, so the row has no place 2. After place 1, it begins again.
 click menu.setup.neighbor-home.next
 expect option:neighbor-home=unknown
-click menu.setup.more
+click setup.more
 wait 0.5
 click setup.number
 key Ctrl+A

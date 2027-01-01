@@ -11,7 +11,7 @@ double menu.place.new
 wait 3
 expect menu:1
 expect chosen:new
-click menu.setup.more
+click setup.more
 wait 0.5
 click setup.number
 key Enter

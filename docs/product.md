@@ -617,6 +617,8 @@ The person wants to explore this part. [P] The coins came with #408, #353, #354 
 - With a map to explore, the page shows only the land around the first huts. The marks and the numbers of the neighbors then stand on empty paper. [A]
 - The page remembers only a choice that is not the usual option. So a player who never chose follows a better usual option. [A]
 - One click starts a good game, and the page remembers the choices of the last one. It does not remember the number of a new land, so each new game is another land. [A]
+- Nobody begins a game by mistake. A double click on a land only chooses it. [P] Enter on a land or in the field of the name goes to "Start", and Enter in the field of the map code starts nothing. [A] (#494)
+- A map that the game makes says so by its name, and a player changes it with no number. [P] The name is "Random map", the button is "Another map", and its number is the "Map code" behind "More", for a player who shares a map or reports a fault. [A] (#495)
 - A curtain leads from the menu into a city. It enters from left to right, shows progress and a tip, and leaves in the same direction. [P] (#328)
 - The same curtain comes for each change of the city: a saved game, the start menu, another language, the speed test and a game with friends. When the program starts, it is already closed. [A]
 - The time of the city begins when the curtain opens. A shared city does not wait, because the other players would wait too. [A]

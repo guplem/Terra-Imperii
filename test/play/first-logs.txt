@@ -2,7 +2,7 @@
 # Four huts take each log of the start. Then the people of the woodcutters' site cut the first tree for it, and it gets ready.
 click menu.new
 wait 1
-click menu.setup.more
+click setup.more
 wait 0.5
 click setup.number
 key Ctrl+A
