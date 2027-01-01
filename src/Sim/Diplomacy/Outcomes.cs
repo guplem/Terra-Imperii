@@ -15,7 +15,9 @@ internal static class Outcomes
 {
     /// <summary>After a no, the city waits this long before it offers something again.</summary>
     internal const int OfferPause = 3 * Calendar.TicksPerDay;
-    private const int HelpPause = 4 * Calendar.TicksPerDay;
+
+    /// <summary>After a question for help, the city waits this long before the next one.</summary>
+    internal const int HelpPause = 4 * Calendar.TicksPerDay;
     private const int MostMissed = 3;
 
     /// <summary>What a load of a deal adds to the patience of a city. A deal of ten loads is worth as much as a trade of a year was.</summary>
@@ -91,6 +93,21 @@ internal static class Outcomes
         Amends.Give(world, city, from, goods);
     }
 
+    /// <summary>
+    /// The first person of a city is at the door with a present or an offer. That is the greeting, so nobody comes back only to say
+    /// hello, and who begins has a good start.
+    /// </summary>
+    public static void Met(World world, int from, Journey journey)
+    {
+        var city = journey.Host;
+        if (city == Ownership.FirstCity || journey.Purpose is not (Purpose.BringGift or Purpose.Propose) || Relations.Of(world, city, from) is not { LastMessage: < 0, Stance: Stance.Open })
+        {
+            return;
+        }
+        Relations.Change(world, city, from, relation => relation with { LastMessage = world.Now });
+        Relations.Remember(world, city, from, RelationPart.Trust, RelationCause.Welcome, Character.Of(world, city).Good(8));
+    }
+
     /// <summary>The messenger or the carrier is home and tells what happened.</summary>
     public static void Home(World world, int city, Entity person, Journey journey)
     {
@@ -123,7 +140,7 @@ internal static class Outcomes
             Relations.Change(world, city, host, relation => relation with { Talks = relation.Talks + 1, Ignored = 0 });
         }
         // They came only to talk. Next time they wait longer.
-        else if (journey.Purpose is Purpose.Visit or Purpose.Propose)
+        else if (journey.Purpose is Purpose.Greet or Purpose.Visit or Purpose.Propose)
         {
             Relations.Change(world, city, host, relation => relation with { Ignored = relation.Ignored + 1 });
         }
@@ -140,16 +157,8 @@ internal static class Outcomes
             case (Purpose.Greet, Choice.SendAway):
                 Trust(RelationCause.SentAway, -8);
                 break;
-            case (Purpose.Greet, Choice.GiveGift) when world.Get<Hands>(person).Amount > 0:
-                Trust(RelationCause.Welcome, 8);
-                Relations.Thank(world, city, host, journey.Gets);
-                break;
-            case (Purpose.Visit, Choice.Welcome or Choice.GiveGift):
+            case (Purpose.Visit, Choice.Welcome):
                 Relations.Remember(world, city, host, RelationPart.Trust, RelationCause.Visits, character.Good(4), 25);
-                if (world.Get<Hands>(person).Amount > 0)
-                {
-                    Relations.Thank(world, city, host, journey.Gets);
-                }
                 break;
             case (Purpose.Visit, Choice.SendAway):
                 Trust(RelationCause.SentAway, -8);

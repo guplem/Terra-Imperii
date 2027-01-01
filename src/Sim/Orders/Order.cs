@@ -137,6 +137,15 @@ public sealed record GoOut(int Person, int Building) : Order;
 /// <summary>One small action. It is the way to move a body under direct control.</summary>
 public sealed record Perform(int Person, Act Act) : Order;
 
+/// <summary>The person does this after all that the player ordered before. It makes the <see cref="Chain"/> of the person longer.</summary>
+/// <param name="Order">A job, an errand, a visit, a duty, a walk to a place, or a tool to take.</param>
+public sealed record AddStep(Order Order) : Order;
+
+/// <summary>Takes one step out of the chain of a person. The others stay.</summary>
+/// <param name="Person">The person.</param>
+/// <param name="Number">The number of the <see cref="ChainStep"/>, or 0 for an order alone that the person does now.</param>
+public sealed record DropStep(int Person, int Number) : Order;
+
 public sealed record TakeControl(int Person) : Order;
 
 public sealed record ReleaseControl(int Person) : Order;

@@ -20,6 +20,8 @@ Each part has one meaning, one place, one color rule and one sign. Use these par
 10. **Tip and "more".** _The details._ A tip has a fixed order: name and key, one sentence, counts, reasons. A building of the menu has a card, see below. It never covers the panel of the selection. The arrow at the top right of a panel opens the rest.
 11. **Number** (`NumberSlider`). _Exactly so much._ It is for a number that the player chooses freely, such as a pay: the name at the left, then a slider, and at the right a field to write the number. It goes from 0 up to a highest number, which the tip says. The change counts when the player lets go or leaves the field. Never use steps for such a number, and never use this part for a choice between a few things.
 
+**The list of a person** (`SelectionPanelSteps.cs`) stands above the card and takes the place of its now line. The first row is the action of now: gold, and larger. What comes next stands below it, and only when the game knows it. A cross stands at each order of the player, and what the person chose alone has none. An order has a number, and the same number stands on the ground where it happens. Only a job at the end has the pin. The list shows four rows and "3 more". It never covers a lesson, and with no room above the card it stands beside it (#341).
+
 **A notice, a wish and a row of a list are not new parts.** A notice is a tile with a now line. A wish is a notice about the person who asks.
 
 **The next step** stands above the commands when the selected thing has a notice with a way out. It is one button with a picture and two or three words, such as "Build a hut" or "See the deal". So a click on a notice always does the same, and the player finds the way out in the panel. `NextSteps` in `src/Play/Words` chooses it. A step can also select what helps, such as a site or ripe plants, or raise the priority of a work. Its tip and the notice say the same.
@@ -136,6 +138,14 @@ Each deal with a neighbor has the same window (`DealPage.cs`): a new offer of ou
 - **The order never changes,** so no line moves below the mouse. A work that leads to nothing more goes away.
 - **On the page of the knowledge,** "Practice" stays gray at its place when no practice helps the piece. So "Build" never moves.
 - **"Give lessons" takes no click,** because each lesson counts as one. It stands there so that the player sees what the lessons bring.
+
+## A led body
+
+The player who leads a person sees two plates (`HandPrompt`).
+
+- **The body, at the lower left** (`BodyPlate`): name, work, the four needs as meters, and the hands with their weight.
+- **The deeds, in the lower middle, a little to the right** (`DeedRows`): the name of the one thing in front, why this person may not use it, and one row for each deed. The strong row has the key, and the wheel moves it. A thin line parts the deeds of the thing from those of the own body. While the body works, only the bar of the work stays.
+- **One soft mark** in the world shows the thing. It does not move and does not blink.
 
 ## The words
 

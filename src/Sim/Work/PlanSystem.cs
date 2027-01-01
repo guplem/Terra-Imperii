@@ -174,6 +174,22 @@ internal sealed partial class Planner
             {
                 _world.Set(person, errand = full);
             }
+            else if (!isBusy && _world.TryGet<Chain>(person, out var chain))
+            {
+                if (_world.TryGet<Visit>(person, out var outing) && outing.ByOrder && _pastimes.GoOn(person))
+                {
+                    return Turn.Visits;
+                }
+                if (Ordered(person, chain) is not { } ordered)
+                {
+                    if (_world.Has<Doing>(person))
+                    {
+                        return Turn.Busy;
+                    }
+                    continue;
+                }
+                errand = ordered;
+            }
             else if (!isBusy && Graves.Visit(_world, _ways, person) is { } farewell)
             {
                 _world.Set(person, errand = farewell);
@@ -220,17 +236,17 @@ internal sealed partial class Planner
             {
                 _world.Set(person, errand = next);
             }
-            if (Step(person, errand) is { } act
-                && ActionRules.Start(_world, person, act) == Refusal.None)
+            var refusal = Refusal.None;
+            if (Step(person, errand) is { } act && (refusal = ActionRules.Start(_world, person, act)) == Refusal.None)
             {
                 return Turn.Busy;
             }
             if (NextBush(person, errand) is { } more)
             {
                 _world.Set(person, more);
-                if (_world.TryGet<Sent>(person, out var sent))
+                if (_world.Has<Sent>(person))
                 {
-                    _world.Set(person, sent with { To = more.To });
+                    Sent.Follow(_world, person, more);
                 }
                 if (Step(person, more) is { } on && ActionRules.Start(_world, person, on) == Refusal.None)
                 {
@@ -242,6 +258,7 @@ internal sealed partial class Planner
                 _world.Set(person, load);
                 continue;
             }
+            Chains.End(_world, _ways, person, errand, refusal);
             _world.Remove<Errand>(person);
 
             // The next errand can go to the same place, and nobody ordered that one.
@@ -255,6 +272,25 @@ internal sealed partial class Planner
             return Turn.Busy;
         }
         return Turn.Free;
+    }
+
+    // The next step of the player, or first the load of the step before. It is null when the step is no errand, such as a walk.
+    private Errand? Ordered(Entity person, Chain chain)
+    {
+        if (Chains.BringsFirst(_world, person, chain))
+        {
+            var hands = _world.Get<Hands>(person);
+            var load = Bring(person, hands.Load, hands, Terrain.Cell.Of(_world.Get<Position>(person)), _world.TryGet<Job>(person, out var job) ? job : null);
+            _world.Set(person, load);
+            return load;
+        }
+        Chains.Begin(_world, _ways, person);
+        if (!_world.TryGet<Errand>(person, out var errand))
+        {
+            return null;
+        }
+        _ledger.Add(errand, _world.Get<Hands>(person));
+        return errand;
     }
 
     // What somebody gathered for the own home goes there. The rest in the hands is for the store, as each other load.

@@ -263,6 +263,7 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
             return;
         }
         LetPetGo();
+        play.LedTarget = 0;
         (_lead, people.Led, play.City.OnlyOpen) = (null, null, null);
         play.SetMode(Mode.Normal);
         play.Say(lead.End());
@@ -334,6 +335,7 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
         var wanted = Hand.Choices.ToList().FindIndex(choice => choice.Text == _wanted);
         _wanted = wanted < 0 ? "" : _wanted;
         Pick = wanted >= 0 ? wanted : Hand.IsSure ? 0 : -1;
+        play.LedTarget = Progress is null ? Hand.Target : 0;
     }
 
     private void Choose(int step)

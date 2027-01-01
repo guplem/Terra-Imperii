@@ -9,6 +9,8 @@ namespace Terra.Game.Play;
 /// <summary>The mouse and the keyboard of the robot.</summary>
 internal sealed partial class Robot
 {
+    private bool _isShift;
+
     private async Task Move(Vector2 to, bool isDown = false)
     {
         var from = _mouse;
@@ -26,7 +28,7 @@ internal sealed partial class Robot
     {
         await Move(at);
         var button = kind == "right" ? MouseButton.Right : MouseButton.Left;
-        var isShift = kind == "shift-click";
+        var isShift = kind == "shift-click" || _isShift;
         void Button(bool pressed, bool isDouble = false) =>
             Send(new InputEventMouseButton { ButtonIndex = button, Pressed = pressed, DoubleClick = isDouble, ShiftPressed = isShift }, at);
         Button(true);

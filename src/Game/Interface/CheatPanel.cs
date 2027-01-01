@@ -20,7 +20,7 @@ internal sealed partial class CheatPanel : MarblePlate
 
     private readonly PlayState _play;
     private readonly Control _top;
-    private readonly MarblePlate _selection;
+    private readonly SelectionPanel _selection;
     private readonly MarblePlate _commands;
     private readonly VBoxContainer _rows = new();
     private LineEdit _line = null!;
@@ -30,7 +30,7 @@ internal sealed partial class CheatPanel : MarblePlate
     private string? _list;
     private CheatKind? _asked;
 
-    public CheatPanel(PlayState play, Control top, MarblePlate selection, MarblePlate commands)
+    public CheatPanel(PlayState play, Control top, SelectionPanel selection, MarblePlate commands)
     {
         (_play, _top, _selection, _commands) = (play, top, selection, commands);
     }
@@ -207,7 +207,7 @@ internal sealed partial class CheatPanel : MarblePlate
     {
         var screen = GetViewportRect().Size;
         var size = GetCombinedMinimumSize();
-        var left = _selection.IsOpen ? _selection.Whole.End.X + Margin : Margin;
+        var left = _selection.Plates.Where(plate => plate.IsOpen).Select(plate => plate.Whole.End.X).DefaultIfEmpty(0).Max() + Margin;
         var right = _commands.IsOpen ? _commands.Whole.Position.X - Margin : screen.X - Margin;
         var isBeside = right - left >= Mathf.Max(Narrowest, size.X);
         Size = size;

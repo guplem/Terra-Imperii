@@ -69,6 +69,10 @@ public static class PersonWords
     public static string Own(World world, Texts texts, Entity person) =>
         Crews.SiteOf(world, person) is { } site ? AtSite(world, texts, person, site) : world.TryGet<Job>(person, out var job) && world.TryGet<Building>(new(job.Workplace), out var workplace) ? JobAt(texts, workplace) : "";
 
+    /// <summary>The work that this person would have there, such as "Works in the mill" or "Builder at the farm".</summary>
+    internal static string JobOf(World world, Texts texts, Entity person, Entity place) =>
+        Crews.IsSite(world, place) ? AtSite(world, texts, person, place) : world.TryGet<Building>(place, out var building) ? JobAt(texts, building) : texts["refusal.Gone"];
+
     private static string AtSite(World world, Texts texts, Entity person, Entity site) =>
         world.Get<Building>(site) is var place && world.Has<Site>(site)
             ? texts[$"job.builder.{world.Get<Citizen>(person).Sex}", texts.In(place.Builders)[$"at.{place.Type}"]]

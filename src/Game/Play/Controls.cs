@@ -109,6 +109,7 @@ internal sealed partial class Controls(PlayState play, Pointer pointer, Placer p
                 _rightFrom = null;
                 if (from.DistanceTo(click.Position) < LeastDrag * 2)
                 {
+                    play.IsAdding = click.ShiftPressed;
                     Order();
                 }
                 break;
@@ -138,6 +139,7 @@ internal sealed partial class Controls(PlayState play, Pointer pointer, Placer p
             return;
         }
         _isOverWorld = _hasMouse && IsWorldAtMouse();
+        play.IsAdding = Input.IsKeyPressed(Key.Shift);
         Look();
         var isAiming = _isOverWorld && Box is null && play.Mode is Mode.Normal or Mode.GivingWork or Mode.Attacking or Mode.Bringing && !play.Deeds.IsOpen;
         play.Foresee(_isOverWorld && Box is null && !Passage.IsBusy ? Aim : null, delta);
@@ -202,6 +204,7 @@ internal sealed partial class Controls(PlayState play, Pointer pointer, Placer p
                 Build(isShift);
                 break;
             case Mode.GivingWork or Mode.Attacking or Mode.Bringing:
+                play.IsAdding = isShift;
                 play.Order(Aim);
                 break;
             default:

@@ -67,7 +67,9 @@ internal sealed class BodyWork(World world, Texts texts, Entity me)
         }
         else if (needs.Sleep < Needs.Low)
         {
-            Ground = new(new(Deed.Sleep), texts["hand.Sleep.ground"]);
+            // A night outside in winter takes the warmth, so the row says it before the choice.
+            var isCold = Clock.IsWinter(world.Now) && !Garment.IsWarm(world, me);
+            Ground = new(new(Deed.Sleep), texts[isCold ? "hand.Sleep.ground.cold" : "hand.Sleep.ground"]);
         }
     }
 

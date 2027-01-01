@@ -258,6 +258,7 @@ public sealed class DeedMenu(Texts texts, SmartClick click)
         var portion = new Portion(_target, _good, _each);
         return
         [
+            .. _each == 1 && GoodKinds.IsTool(_good) ? [Of(SmartClick.HoldKey, click.Hold(_selected, portion))] : Array.Empty<MenuRow>(),
             click.Home(_selected) is { } home ? Of(Home, click.Bring(_selected, portion, home.Id)) : new(Home, Answer.No, texts["deed.row.home"], texts["deed.no-home"], true),
             new(Place, Answer.Carry, texts["deed.row.place"], texts["deed.row.place.then"]),
         ];

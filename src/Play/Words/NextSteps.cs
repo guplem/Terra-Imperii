@@ -5,6 +5,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Deals;
+using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Living;
@@ -37,6 +38,9 @@ public enum StepKind
 
     /// <summary>A kind of work gets a high importance.</summary>
     Importance,
+
+    /// <summary>The window of a new deal with a neighbor. The good that we lack is in it already.</summary>
+    Ask,
 }
 
 /// <summary>The one button in the panel of a thing with a notice: what the player can do about it now.</summary>
@@ -51,6 +55,9 @@ public sealed record NextStep(StepKind Kind, string Text, string Why, BuildingTy
 {
     /// <summary>A good place for the building, or null. The player can choose another one.</summary>
     public Building? Place { get; init; }
+
+    /// <summary>What we want from the neighbor, for <see cref="StepKind.Ask"/>.</summary>
+    public Good Good { get; init; }
 
     /// <summary>The words over the button. When the click changes something at once, they say that first.</summary>
     public string Tip { get; init; } = Why;
@@ -95,6 +102,7 @@ public static class NextSteps
         {
             Tip = $"{texts["step.importance.help"]}. {notice.Problem}",
         },
+        { Way: { Kind: StepKind.Ask, Good: var good, Thing: var city } } => new(StepKind.Ask, texts["step.ask", NeighborNews.Name(world, texts, city), texts[$"good.{good}"]], notice.Text, City: city) { Good = good },
         { Way: { Kind: { } kind } way } => new(kind, texts[KeyOf(world, way)], notice.Text, way.Type, Thing: way.Thing),
         { Build: { } type } => new(StepKind.Build, texts[$"step.{type}"], notice.Text, type) { Place = notice.Place },
         { Key: "notice.DealRefused", City: { } } when Squares.Has(world, Ownership.FirstCity) => new(StepKind.Square, texts["step.square"], notice.Text),

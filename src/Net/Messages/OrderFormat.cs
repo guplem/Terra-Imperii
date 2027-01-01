@@ -169,6 +169,13 @@ internal static class OrderFormat
             case HoldFeast:
                 Start(to, 39);
                 break;
+            case AddStep add:
+                Start(to, 45);
+                Write(to, add.Order);
+                break;
+            case DropStep drop:
+                Start(to, 46, drop.Person, drop.Number);
+                break;
             default:
                 throw new NotSupportedException($"The order {order.GetType().Name} has no format.");
         }
@@ -176,7 +183,13 @@ internal static class OrderFormat
 
     public static Order Read(ByteReader from)
     {
+        // A chain in a chain could go down for ever.
         var kind = from.Byte();
+        return kind == 45 ? new AddStep(Read(from, from.Byte())) : Read(from, kind);
+    }
+
+    private static Order Read(ByteReader from, int kind)
+    {
         return kind switch
         {
             1 => new PlaceBuilding(Known<BuildingType>(from), from.Int(), from.Int(), from.Int(), People(from)),
@@ -221,6 +234,7 @@ internal static class OrderFormat
             42 => new CloseDeal(from.Int()),
             43 => new MoveHome(from.Int(), from.Int()),
             44 => new Cheat(Known<CheatKind>(from), from.Text(Cheat.LongestName * 4)),
+            46 => new DropStep(from.Int(), from.Int()),
             _ => throw new DamagedException($"The order {kind} is not known."),
         };
     }

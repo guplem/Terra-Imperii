@@ -25,6 +25,9 @@ namespace Terra.Play.Words;
 /// <param name="Thing">What the button selects, or 0.</param>
 public sealed record WayOut(StepKind? Kind, string Help, BuildingType? Type = null, int Thing = 0)
 {
+    /// <summary>What the neighbor <see cref="Thing"/> has and we lack, for <see cref="StepKind.Ask"/>.</summary>
+    public Good Good { get; init; }
+
     /// <summary>Waits until the search in the land has its answer. The screen never does it.</summary>
     public static void Wait(World world) => LandLook.Wait(world);
 

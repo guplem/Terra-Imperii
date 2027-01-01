@@ -83,6 +83,9 @@ internal sealed partial class SideNotes : Control
 
     private bool IsPauseText => _said.Text.Length > 0 && _said.Text == _shownPause;
 
+    /// <summary>The end of the lesson at the top left, or of the top bar when there is none.</summary>
+    public float LessonEnd => _lesson.IsOpen ? _lesson.Position.Y + _lesson.Size.Y + 8 : Top;
+
     /// <param name="pageEnd">The right end of an open page, or 0.</param>
     /// <param name="played">The seconds since the last look while the time went on.</param>
     /// <param name="seconds">The seconds since the last look, also in a pause.</param>

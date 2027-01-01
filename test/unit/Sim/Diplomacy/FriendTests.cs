@@ -1,6 +1,7 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Families;
 using Terra.Sim.Goods;
@@ -16,16 +17,14 @@ public sealed class FriendTests
     private const int Day = Calendar.TicksPerDay;
 
     [Fact]
-    public void A_quiet_neighbor_visits_each_day_with_something_new_and_a_welcome_makes_trust()
+    public void A_quiet_neighbor_visits_with_something_new_and_a_welcome_makes_trust()
     {
         var (town, city, _, _) = Neighbors.Two([(Good.Bread, 60)], [(Good.Bread, 90)]);
         town.Meet(city);
-        town.Run(Day);
-        town.Refresh(city);
+        town.YearLater();
         town.Answer(Purpose.Visit, Choice.Welcome);
         var first = town.Feels(city);
         Assert.InRange(first.Points(RelationCause.Visits), 1, 6);
-        Assert.InRange(first.LastMessage, Day / 2, (Day * 5) / 4);
         var second = Topics.Choose(town.World, city, 0, first);
         Assert.NotEqual(first.Topic, second);
         Assert.NotEqual(second, Topics.Choose(town.World, city, 0, first with { Topic = second }));
@@ -37,14 +36,14 @@ public sealed class FriendTests
         var (town, city, _, _) = Neighbors.Two([(Good.Bread, 60)], [(Good.Bread, 300)]);
         town.Warm(city);
         town.Meet(city);
+        town.YearLater();
         Relations.Change(town.World, city, 0, relation => relation with { NextAsk = 90 * Day });
         town.Until(() => town.Feels(city).Ignored == 1, 3 * Day);
         Assert.Equal(0, town.Feels(city).Trust);
         var (left, topic) = (town.Feels(city).LastMessage, town.Feels(city).Topic);
         Assert.NotEqual(Topic.None, topic);
-        Relations.Change(town.World, city, 0, relation => relation with { Ignored = 3 });
         town.Until(() => town.Feels(city).LastMessage > left, 9 * Day);
-        Assert.True(town.World.Now - left > 4 * Day);
+        Assert.True(town.World.Now - left >= 2 * Rhythm.Pause);
 
         // The player saw the first visitor, also without an answer. So the second one says something else.
         Assert.NotEqual(topic, town.Feels(city).Topic);

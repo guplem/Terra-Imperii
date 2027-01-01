@@ -39,6 +39,13 @@ public sealed partial class Handwork(World world, Texts texts, int person)
     private const float Beside = 0.7f;
     private const float AtDoor = 1.2f;
 
+    // In metres, how much nearer another thing must be to take the place of the thing of the last look.
+    private const float Hold = 0.08f;
+
+    // The cosines of 14 and 23 degrees from the middle of the picture. Two limits, so a small turn changes nothing.
+    private const float Straight = 0.97f;
+    private const float StillStraight = 0.92f;
+
     private const int All = 1_000;
 
     private readonly Entity _me = new(person);
@@ -52,6 +59,7 @@ public sealed partial class Handwork(World world, Texts texts, int person)
     // The work that lacked its tool. In the store, this tool comes first.
     private ToolUse _lacks;
     private Position _at = new(0, 0);
+    private Entity _thing;
 
     private Hands Hands => world.Get<Hands>(_me);
 
@@ -69,18 +77,8 @@ public sealed partial class Handwork(World world, Texts texts, int person)
         _led = Carriers.Led(world, _me);
         var around = Around(front).ToArray();
         _body.Look(at, around);
-        _choices.AddRange(_body.Urgent);
-        foreach (var thing in around)
-        {
-            if (Reach.At(world, at, thing) || IsAtPoles(thing))
-            {
-                See(thing);
-            }
-            else if (_why.Length == 0)
-            {
-                _why = texts["hand.closer"];
-            }
-        }
+        _thing = Choose(at, around);
+        _choices.InsertRange(0, _body.Urgent.Where(IsOfThing));
         if (_why.Length == 0 && _choices.Count == 0)
         {
             _why = world.All<Falling>().Any(tree => Reach.Near(at, world.Get<Position>(tree.Entity), Fall)) ? texts["hand.falls"] : ToDoor();
@@ -89,7 +87,7 @@ public sealed partial class Handwork(World world, Texts texts, int person)
         {
             Hunt(front);
         }
-        _choices.AddRange(_body.Later);
+        _choices.AddRange(_body.Later.Where(IsOfThing));
         if (_choices.Count == 0 && _company.Near(at, front) is { } talk)
         {
             _choices.Add(talk);
@@ -114,7 +112,8 @@ public sealed partial class Handwork(World world, Texts texts, int person)
         {
             _choices.Add(ground);
         }
-        return new([.. _choices], _why, isSure, _tip);
+        var name = _thing == default ? "" : NameOf(_thing);
+        return new([.. _choices], _why, isSure, _tip, name, _thing.Id);
     }
 
     // Deep water is before the feet, and this body cannot swim.
@@ -146,54 +145,6 @@ public sealed partial class Handwork(World world, Texts texts, int person)
             _ when AskRules.Now(world, target) is { } recipe => (float)done / recipe.Work,
             _ => null,
         };
-    }
-
-    // The things near the body, with the one in the middle of the picture first.
-    private IEnumerable<Entity> Around(Vector2 front)
-    {
-        List<(float Score, Entity Thing)> near = [];
-        void Add(Entity thing, float later = 0)
-        {
-            var place = world.Get<Position>(thing);
-            var way = new Vector2(place.X - _at.X, place.Z - _at.Z) / 1000;
-            var apart = way.Length();
-            var ahead = apart < 0.01f ? 1 : Vector2.Dot(way / apart, front);
-            if (apart < Beside || (apart < Seen && ahead > 0.3f))
-            {
-                near.Add(((apart * (2 - ahead)) + later, thing));
-            }
-        }
-        foreach (var (entity, _) in world.All<Tree>())
-        {
-            Add(entity);
-        }
-        foreach (var (entity, _) in world.All<Wild>())
-        {
-            Add(entity);
-        }
-        foreach (var (entity, pile) in world.Ours<Pile>())
-        {
-            // Who lays the axe down wants the log, not the axe again.
-            Add(entity, GoodKinds.IsTool(pile.Good) ? Seen : 0);
-        }
-        foreach (var cart in FreeCarts)
-        {
-            Add(cart);
-        }
-        foreach (var (entity, _) in world.Ours<Plot>())
-        {
-            Add(entity);
-        }
-
-        // At a door or in a house, the house itself is what the player means. A log on the floor is nearer.
-        foreach (var (entity, building) in world.Ours<Building>())
-        {
-            if (Reach.At(world, _at, entity) && (!building.Kind.Open || world.Has<Site>(entity)))
-            {
-                near.Add((AtDoor, entity));
-            }
-        }
-        return near.OrderBy(item => item.Score).ThenBy(item => item.Thing.Id).Select(item => item.Thing);
     }
 
     private void See(Entity thing)

@@ -82,6 +82,7 @@ internal sealed partial class SelectionPanel : MarblePlate
         IsOpen = (items.Count > 0 || _play.IsFollowOn) && _play.Mode != Mode.Leading && !_play.IsPageOpen;
         if (!IsOpen && items.Count == 0)
         {
+            RefreshSteps();
             _shape = default;
             return;
         }
@@ -101,6 +102,7 @@ internal sealed partial class SelectionPanel : MarblePlate
         ShowStep();
         ResetSize();
         Position = new(14, GetViewportRect().Size.Y - Size.Y - 14);
+        RefreshSteps();
     }
 
     private VBoxContainer One(int id) => Kind.Of(World, id) switch

@@ -19,6 +19,9 @@ internal sealed partial class PlayState
     // A hold is hard to discover, so the first times the words explain it.
     private const int Lessons = 3;
 
+    // With Shift, the same place is another question.
+    private const int Later = 100;
+
     private readonly Preview<Foreseen> _preview = new();
     private (int Version, bool Has) _people = (-1, false);
     private double _seconds;
@@ -62,7 +65,7 @@ internal sealed partial class PlayState
         _seconds += delta;
         Deeds.Follow(Selection.Version);
         var isAsked = aim is not null && !Deeds.IsOpen && HasOrders && Mode is Mode.Normal or Mode.Menu or Mode.GivingWork or Mode.Attacking or Mode.Bringing;
-        Question? question = isAsked && aim is { } here ? new(here.Target, Terra.Sim.Terrain.Cell.Of(PlaceOf(here)), Selection.Version, (int)Mode) : null;
+        Question? question = isAsked && aim is { } here ? new(here.Target, Terra.Sim.Terrain.Cell.Of(PlaceOf(here)), Selection.Version, (int)Mode + (IsAdding ? Later : 0)) : null;
         _aim = aim ?? default;
         Foreseen = _preview.Look(question, _seconds, _tell ??= () => Tell(_aim));
         if (Foreseen is { More: > 0 } now && _lessons <= Lessons && !ReferenceEquals(now, _taught) && now.Deed.Says(_taught?.Deed) != true)
@@ -91,7 +94,7 @@ internal sealed partial class PlayState
         var words = SmartClick.Words(texts).Of(response, aim.Target, Selection.Active(world).Count);
         // The world changed since the words came. The click counts, so the answer says what happens now.
         var isNews = before is { Deed.IsQuiet: false } && !words.IsRefused && before.Deed.Title != words.Title;
-        Answer(isNews ? response with { Text = words.Title } : response, new(aim.Ground.X, aim.Ground.Z));
+        Obey(isNews ? response with { Text = words.Title } : response, new(aim.Ground.X, aim.Ground.Z));
     }
 
     /// <summary>A long right click. It is false when there is only one action.</summary>
@@ -124,7 +127,7 @@ internal sealed partial class PlayState
         }
         else if (chosen.Response is { } response)
         {
-            Answer(response, new(_opened.Ground.X, _opened.Ground.Z));
+            Obey(response, new(_opened.Ground.X, _opened.Ground.Z));
         }
     }
 

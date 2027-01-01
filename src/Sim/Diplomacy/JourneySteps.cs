@@ -227,6 +227,10 @@ internal static class JourneySteps
         }
         var hasWords = Journey.ChoicesOf(journey.Purpose).Count > 0;
         var walk = ErrandSteps.GoTo(world, ways, person, place);
+        if (walk is null)
+        {
+            Outcomes.Met(world, Ownership.Of(world, person), journey);
+        }
 
         // The messenger drinks before the talk, because nobody leaves in the middle of it. With a closed way, there is no
         // reason to go to the water of the others.

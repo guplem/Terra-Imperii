@@ -58,6 +58,10 @@ internal static class PastimeRules
         if (visit.Rounds <= 1)
         {
             world.Remove<Visit>(person);
+            if (visit.ByOrder)
+            {
+                Orders.Chains.Done(world, person);
+            }
             return;
         }
         var number = Visits.Another(world, visit);

@@ -79,12 +79,15 @@ public sealed class CharacterTests
     [InlineData(0)]
     [InlineData(50)]
     [InlineData(100)]
-    public void The_first_messenger_arrives_between_minute_five_and_minute_ten(int care)
+    public void The_first_greeting_arrives_between_minute_twelve_and_minute_twenty(int care)
     {
         var (town, city, _, _) = Neighbors.Two([], [(Good.Bread, 90)]);
         town.World.Set(new Entity(city), new Character(50, 50, care));
+        town.Run(Day);
+        Assert.Equal(-1, town.Feels(city).LastMessage);
+        town.Refresh(city);
         town.Until(() => town.Visitor() != null, Day);
-        Assert.InRange(town.World.Now, 5 * 600, 10 * 600);
+        Assert.InRange(town.World.Now, 12 * 600, 20 * 600);
     }
 
     [Theory]

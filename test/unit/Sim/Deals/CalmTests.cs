@@ -5,6 +5,7 @@ using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
 using Terra.Sim.Notices;
 using Terra.Sim.Orders;
+using Terra.Sim.Tests.Cities;
 using Terra.Sim.Tests.Living;
 using Xunit;
 
@@ -23,14 +24,14 @@ public sealed class CalmTests
     [InlineData(0, 0, Choice.Accept)]
     public void One_neighbor_proposes_one_thing_in_four_days_and_never_sends_a_messenger_each_day(int trust, int fear, Choice answer)
     {
-        var (with, proposals) = Messengers(trust, fear, answer, true);
-        var (without, none) = Messengers(trust, fear, answer, false);
+        var (with, free, proposals) = Messengers(trust, fear, answer, true);
+        var (without, calm, none) = Messengers(trust, fear, answer, false);
         Assert.Equal((0, trust == 0 ? 0 : 1), (none, proposals));
-        // All four days are warm now. Before, one of them was the winter, and then nobody travels: so there was one messenger less.
-        Assert.True(Math.Max(with, without) <= 3 && with <= without, $"{with} messengers with proposals, and {without} without them.");
+        // All that has no cause comes at most one time in 40 minutes.
+        Assert.True(Math.Max(with, without) <= 3 && with <= without && Math.Max(free, calm) <= 2, $"{with} messengers with proposals, and {without} without them. Without a cause: {free} and {calm}.");
     }
 
-    private static (int All, int Proposals) Messengers(int trust, int fear, Choice answer, bool hasDeals)
+    private static (int All, int Free, int Proposals) Messengers(int trust, int fear, Choice answer, bool hasDeals)
     {
         var town = new DealTown();
         Relations.Change(town.World, town.City, 0, relation => relation with { NextOffer = 0, NextAsk = 0, NextPresent = 0 });
@@ -41,7 +42,8 @@ public sealed class CalmTests
             // The neighbor believes that it proposed something a moment ago.
             town.World.Set(town.World.Create(), new LastProposal(town.City, 0, FourDays * 9));
         }
-        var (all, proposals) = (0, 0);
+        town.Town.YearLater();
+        var (all, free, proposals) = (0, 0, 0);
         for (var i = 0; i < FourDays / 20; i++)
         {
             town.Run(20);
@@ -50,12 +52,13 @@ public sealed class CalmTests
                 if (journey is { Host: 0, Stage: Stage.Wait, Answer: Choice.None, Choices.Count: > 0 })
                 {
                     all++;
+                    free += NeedOffers.IsNeed(journey) || journey.Purpose is Purpose.AskForFood or Purpose.AskForWood ? 0 : 1;
                     proposals += journey.Purpose == Purpose.Propose && !NeedOffers.IsNeed(journey) ? 1 : 0;
                     town.Town.Order(new AnswerMessenger(person.Id, answer == Choice.Accept ? journey.Choices[0] : journey.Choices[^1]));
                     town.Run(1);
                 }
             }
         }
-        return (all, proposals);
+        return (all, free, proposals);
     }
 }

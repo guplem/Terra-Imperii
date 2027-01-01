@@ -37,6 +37,7 @@ public sealed class SharedViewTests
     public void A_friend_offers_the_view_for_goods_and_it_ends_after_its_time_for_both_cities()
     {
         var (town, city, ours, theirs) = Friends();
+        town.YearLater();
         town.Answer(Purpose.OfferView, Choice.Pay, 3 * Day);
         Assert.True(IsShared(town));
         town.Run(2 * SightSystem.Round);
@@ -113,6 +114,7 @@ public sealed class SharedViewTests
     public void A_loaded_game_keeps_the_shared_view_and_the_news_of_the_travellers()
     {
         var (town, city, _, _) = Friends();
+        town.YearLater();
         SharedViews.Begin(town.World, city, Ours);
         town.Until(() => town.World.All<StoreNews>().Count > 0, 2 * Day);
         var loaded = SaveFile.Read(SaveFile.Write(town.World, new SaveHeader(), []), GameRules.Systems());

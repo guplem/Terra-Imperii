@@ -39,6 +39,8 @@ internal static class OrderCheck
         PlaceBridge bridge => Known(bridge.Type) && IsPeople(bridge.Builders) && IsTurn(bridge.Turn) ? Refusal.None : Refusal.Malformed,
         Send { Errand: { } errand } => IsErrand(errand) ? Refusal.None : Refusal.Malformed,
         Perform { Act: { } act } => IsAct(act) ? Refusal.None : Refusal.Malformed,
+        // A step is never a chain again, so this goes only one level down.
+        AddStep { Order: { } step } => Chains.IsStep(step) ? Form(step) : Refusal.Malformed,
         Replace replace => Known(replace.Type) && IsPeople(replace.Builders) ? Refusal.None : Refusal.Malformed,
         Cheat cheat => Known(cheat.Kind) && cheat.By is { Length: <= Cheat.LongestName } ? Refusal.None : Refusal.Malformed,
         AnswerMessenger answer => Known(answer.Choice) && answer.Choice != Choice.None ? Refusal.None : Refusal.Malformed,
@@ -53,7 +55,7 @@ internal static class OrderCheck
         ChooseOwnPay own => own.Rate is null || (Known(own.Rate.Way) && own.Rate.Coins is >= 0 and <= Money.PayRules.MostForDay && own.Rate.Bring is >= 0 and <= Money.PayRules.MostForDay) ? Refusal.None : Refusal.Malformed,
         StartDuty duty => Duties.IsWell(duty) ? Refusal.None : Refusal.Malformed,
         ProposeDeal { Gives: { } gives, Gets: { } gets } => IsDeal(gives, gets) ? Refusal.None : Refusal.Malformed,
-        MoveHome or EndDeal or CloseDeal or EndDuty or GiveIn or GoOut or CancelSite or GoFirst or SellHere or HoldFeast or EndAgreement or Demolish or AssignJob or FixJob or ChooseKeeper or TakeControl or ReleaseControl or Remember => Refusal.None,
+        DropStep or MoveHome or EndDeal or CloseDeal or EndDuty or GiveIn or GoOut or CancelSite or GoFirst or SellHere or HoldFeast or EndAgreement or Demolish or AssignJob or FixJob or ChooseKeeper or TakeControl or ReleaseControl or Remember => Refusal.None,
         _ => Refusal.Malformed,
     };
 

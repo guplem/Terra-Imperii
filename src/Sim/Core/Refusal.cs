@@ -137,4 +137,10 @@ public enum Refusal : byte
 
     /// <summary>A home near here waits for its new house, which is larger. See <c>Sim.Homes.HomeChange</c>.</summary>
     HouseComesHere,
+
+    /// <summary>A person has no way to the next place of a chain. See <c>Sim.Orders.Chains</c>.</summary>
+    NoWayThere,
+
+    /// <summary>The evening is over, so a visit by order has no time left.</summary>
+    TooLate,
 }
