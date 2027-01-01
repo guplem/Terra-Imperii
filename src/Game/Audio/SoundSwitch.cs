@@ -48,6 +48,13 @@ public sealed partial class SoundSwitch(Action<string> say) : Node
         Apply();
     }
 
+    /// <summary>The opening of the studio sounds before the first city, and it must be as loud as the player wants.</summary>
+    public static void Restore()
+    {
+        AudioBuses.SetLoudness(Loudness);
+        Mute(Settings.Is(Section, "music_off"), Settings.Is(Section, "all_off"));
+    }
+
     /// <summary>A city begins. In the first games, the player reads which key stops the sound. The options have it too.</summary>
     public static void Greet()
     {
@@ -120,9 +127,11 @@ public sealed partial class SoundSwitch(Action<string> say) : Node
         }
     }
 
-    private void Apply()
+    private void Apply() => Mute(_musicOff && !_isMovie, (_allOff || _away) && !_isMovie);
+
+    private static void Mute(bool music, bool all)
     {
-        AudioServer.SetBusMute(AudioServer.GetBusIndex(AudioBuses.Music), _musicOff && !_isMovie);
-        AudioServer.SetBusMute(AudioServer.GetBusIndex("Master"), (_allOff || _away) && !_isMovie);
+        AudioServer.SetBusMute(AudioServer.GetBusIndex(AudioBuses.Music), music);
+        AudioServer.SetBusMute(AudioServer.GetBusIndex("Master"), all);
     }
 }
