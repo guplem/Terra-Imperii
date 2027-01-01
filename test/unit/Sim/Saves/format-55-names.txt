@@ -346,6 +346,7 @@ enum Terra.Sim.Core.Refusal
   NoRoom
   NoWay
   NoWayIn
+  NoWayThere
   None
   NotEnoughCoins
   NotFertile
@@ -367,6 +368,7 @@ enum Terra.Sim.Core.Refusal
   TooFarFromTheFarm
   TooHeavyToSwim
   TooLarge
+  TooLate
   TooSoon
   TooSteep
   TooWide
@@ -1400,6 +1402,7 @@ record Terra.Sim.Orders.Chain
   Next Number
   State Name Terra.Sim.Orders.ChainState
   Steps Thing Terra.Sim.Orders.StepList
+  Tool Thing Terra.Sim.Orders.Perform
 enum Terra.Sim.Orders.ChainState
   Ends
   Goes

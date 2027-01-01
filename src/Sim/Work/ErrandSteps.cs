@@ -208,11 +208,11 @@ internal static class ErrandSteps
         {
             return Act.Drop(hands.Load, hands.Amount);
         }
-        var keepsTool = !isByCart && (isHaul
+        var keepsTool = Orders.Chains.KeepsTool(world, person, errand, hands) || (!isByCart && (isHaul
             ? (GoodKinds.IsTool(errand.Good) && hands.ToolHome == errand.From)
                 || (hands.HasTool && hands.ToolHome == errand.To && errand.To != 0 && !GoodKinds.IsTool(errand.Good))
                 || (hands.ToolHome == 0 && (errand.Good == hands.Tool || (!GoodKinds.IsTool(errand.Good) && !GoodKinds.IsShield(errand.Good) && (GoodKinds.Of(errand.Good).Hands < 2 || hands.Load == errand.Good))))
-            : ActionRules.HasToolFor(world, person, new(DeedOf(world, errand), errand.To)));
+            : ActionRules.HasToolFor(world, person, new(DeedOf(world, errand), errand.To))));
         return keepsTool ? null : ToolHome(world, ways, person, hands);
     }
 

@@ -42,7 +42,7 @@ public sealed partial class SmartClick(World world)
     private readonly HashSet<int> _taken = [];
 
     /// <summary>The words for the answers of this click.</summary>
-    public DeedWords Words(Texts texts) => new(world, texts, _ways, _borders) { IsLater = IsAdding };
+    public DeedWords Words(Texts texts) => new(world, texts, _ways, _borders) { IsLater = IsAdding, HasSteps = person => IsAdding && HasSteps(person) };
 
     /// <summary>What the click would do. It is null when no person is selected.</summary>
     public Response? At(IReadOnlyList<int> selected, int target, Position ground) => At(Who(selected, target, ground));

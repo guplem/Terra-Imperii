@@ -60,7 +60,8 @@ internal sealed class PastimePlan(World world, Ways ways, TreeMap trees)
         }
         // Somebody ate or helped on the way, and now the night is there.
         var isLate = visit.Deed == Deed.Browse && Clock.TimeOfDay(world.Now) > LastArrival + BedStep;
-        if (isLate || WinterWalk.IsOver(world, ways, person, visit))
+        var isCold = !isLate && WinterWalk.IsOver(world, ways, person, visit);
+        if (isLate || isCold)
         {
             // The walk to the place ends here too. Else the person turns around only at the door.
             world.Remove<Doing>(person);
@@ -72,8 +73,8 @@ internal sealed class PastimePlan(World world, Ways ways, TreeMap trees)
         world.Remove<Visit>(person);
         if (visit.ByOrder && Visits.Open(world, person, new(visit.At)) is not null)
         {
-            // It is too late or too cold for it now. A building that is gone gets its reason from the chain.
-            Orders.Chains.Done(world, person);
+            // A building that is gone gets its reason from the chain. Who looked around there once did the visit.
+            Orders.Chains.Miss(world, person, visit.Rounds < Visits.OrderedRounds ? Refusal.None : isLate ? Refusal.TooLate : isCold ? Refusal.TooCold : Refusal.NoWayThere);
         }
         return false;
     }

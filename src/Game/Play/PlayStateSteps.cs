@@ -56,12 +56,13 @@ internal sealed partial class PlayState
             Answer(response, place);
             return;
         }
+        var isLater = Selection.Items.Any(SmartClick.HasSteps);
         foreach (var order in SmartClick.AsSteps(response).Orders)
         {
             clock.Give(order);
         }
         Tutor.Gave(world, response.Orders);
-        Tell(response.Answer, "step.later", place);
+        Tell(response.Answer, isLater ? "step.later" : response.Text, place);
     }
 
     // The person goes on with the other orders, so the words name the person and the reason.
@@ -71,8 +72,7 @@ internal sealed partial class PlayState
         {
             return false;
         }
-        var reason = texts[Response.KeyOf(refused.Reason)];
-        Say(texts["step.left-out", PersonWords.Name(world, texts, person.Id), $"{char.ToLowerInvariant(reason[0])}{reason[1..]}"]);
+        Say(PersonSteps.LeftOut(world, texts, person.Id, step, refused.Reason));
         return true;
     }
 }

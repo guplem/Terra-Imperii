@@ -67,6 +67,16 @@ public static class PersonSteps
         _ => texts["step.go"],
     };
 
+    /// <summary>Why the person leaves a step out. It names the step when its thing is still there.</summary>
+    public static string LeftOut(World world, Texts texts, int person, Order step, Refusal refusal)
+    {
+        var (name, reason) = (PersonWords.Name(world, texts, person), Small(texts[Response.KeyOf(refusal)]));
+        var isThere = step is Perform { Act.Deed: Deed.Walk } || (Goal(world, step) != 0 && (step is not Send { Errand.From: not 0 and var from } || world.Has<Position>(new(from))));
+        return isThere ? texts["step.left-out.named", name, Small(Words(world, texts, person, step)), reason] : texts["step.left-out", name, reason];
+    }
+
+    private static string Small(string text) => $"{char.ToLowerInvariant(text[0])}{text[1..]}";
+
     private static string Where(World world, Texts texts, int person, int place) =>
         world.Has<Building>(new(place)) ? PersonWords.Where(world, texts, person, place) : "";
 

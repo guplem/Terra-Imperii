@@ -1,4 +1,5 @@
 using Terra.Sim.Civilizations;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Terra.Play.Build;
 using Terra.Play.Selections;
@@ -40,6 +41,18 @@ public sealed partial class WordTests
                 Assert.NotEmpty(other[key].Trim());
                 Assert.Equal(Place().Matches(English[key]).Select(match => match.Value).Order(), Place().Matches(other[key]).Select(match => match.Value).Order());
             }
+        }
+    }
+
+    [Fact]
+    public void Each_key_is_one_time_in_its_file()
+    {
+        // The last one of two would win, so the first place would say another thing.
+        var words = typeof(Texts).Assembly;
+        foreach (var name in words.GetManifestResourceNames().Where(name => name.EndsWith(".json", StringComparison.Ordinal)))
+        {
+            using var file = words.GetManifestResourceStream(name)!;
+            Assert.NotNull(JsonDocument.Parse(file, new() { AllowDuplicateProperties = false }));
         }
     }
 

@@ -70,14 +70,14 @@ public sealed class ActionSystem(Ways ways) : ISystem
         ToolRules.Wear(world, person, doing);
     }
 
-    private static void Remain(World world, Entity person)
+    private void Remain(World world, Entity person)
     {
         if (!world.TryGet<Stay>(person, out var stay))
         {
             return;
         }
         world.Remove<Stay>(person);
-        if (stay.Until == 0 && !Orders.Chains.Arrive(world, person) && ActionRules.Start(world, person, Act.Wait(StayTicks)) == Refusal.None)
+        if (stay.Until == 0 && !Orders.Chains.Arrive(world, ways, person) && ActionRules.Start(world, person, Act.Wait(StayTicks)) == Refusal.None)
         {
             world.Set(person, new Stay(world.Now + StayTicks));
         }

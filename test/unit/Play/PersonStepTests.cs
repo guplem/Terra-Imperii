@@ -93,7 +93,7 @@ public sealed class PersonStepTests
         {
             Assert.Null(menu.Choose(menu.Rows.ToList().FindIndex(row => row.Key == key)));
         }
-        Assert.Equal(SmartClick.HoldKey, menu.Rows[0].Key);
+        Assert.Equal((SmartClick.HoldKey, "Keep it in the hand"), (menu.Rows[0].Key, menu.Rows[0].Title));
         var orders = menu.Choose(0)!.Response!;
         Assert.Equal(new Perform(_me, Act.Take(store, Good.StoneAxe, 1)), Assert.IsType<AddStep>(orders.Orders[^1]).Order);
 
@@ -128,6 +128,37 @@ public sealed class PersonStepTests
         // The cross counts at once, also in a pause.
         _waiting.Add(new DropStep(_me, 0));
         Assert.Equal(0, Rows()[0].Number);
+    }
+
+    [Fact]
+    public void A_click_with_Shift_says_then_only_after_another_order()
+    {
+        var tree = _town.Tree(30, 30);
+        string Title() => _click.Words(English).Of(_click.At([_me], tree.Id, World.Get<Position>(tree))!, tree.Id, 1).Title;
+        Assert.DoesNotContain("Then", Title(), StringComparison.Ordinal);
+        Walk(26, 20);
+        Assert.StartsWith("Then: ", Title(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_pause_shows_no_step_that_the_rules_refuse()
+    {
+        for (var i = 0; i < 9; i++)
+        {
+            Walk(20 + i, 30);
+        }
+        Assert.Equal(8, Rows().Count(row => row.Number > 0));
+    }
+
+    [Fact]
+    public void The_reason_names_the_step_while_its_thing_is_there()
+    {
+        var tree = _town.Tree(30, 30);
+        var (cut, name) = (new Send(_me, FirstLoad.Cut(tree.Id)), PersonWords.Name(World, English, _me));
+        string Told() => PersonSteps.LeftOut(World, English, _me, cut, Refusal.NoWayThere);
+        Assert.Equal($"{name} leaves one order out (cuts a tree): there is no way to that place", Told());
+        World.Destroy(tree);
+        Assert.Equal($"{name} leaves one order out: there is no way to that place", Told());
     }
 
     [Fact]

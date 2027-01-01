@@ -25,6 +25,9 @@ public sealed partial class SmartClick
     /// <summary>Somebody does it in time. A new home and a new keeper count at once, also with Shift.</summary>
     public static bool TakesTime(Response response) => response.Orders.Any(order => order is AddStep || Chains.IsStep(order));
 
+    /// <summary>This person has an order already, or one that waits for its tick.</summary>
+    public bool HasSteps(int person) => Plan.Of(world, Waiting(), person).Steps.Count > 0;
+
     /// <summary>The same answer as a step for later. A new home and a new keeper need no time, so they count at once.</summary>
     public static Response AsSteps(Response response)
     {

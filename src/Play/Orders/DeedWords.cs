@@ -78,6 +78,9 @@ public sealed class DeedWords(World world, Texts texts, Ways ways, Territory bor
     /// <summary>The player holds Shift: all of it comes after the orders before.</summary>
     public bool IsLater { get; init; }
 
+    /// <summary>This person has an order already, so the next one with Shift comes after it.</summary>
+    public Func<int, bool> HasSteps { get; init; } = _ => false;
+
     private delegate (string Title, string Result) Row(DeedWords words, Response response, int target);
 
     // Each answer that sends somebody has its words here. A test names an `order.*` key that is in no list.
@@ -95,7 +98,7 @@ public sealed class DeedWords(World world, Texts texts, Ways ways, Territory bor
         ["order.keep-home"] = (Lasts.FromNowOn, (words, _, _) => (words.Say("deed.keep-home"), words.Say("deed.keep-home.then"))),
         ["order.carry"] = (Lasts.Once, (words, response, _) => words.Carry(response)),
         ["order.bring-logs"] = (Lasts.Once, (words, response, _) => (words.Say("deed.bring-logs"), words.Say("deed.bring-logs.then"))),
-        ["order.hold"] = (Lasts.Once, (words, response, _) => (words.Say("deed.hold"), words.Say("deed.hold.then"))),
+        ["order.hold"] = (Lasts.Once, (words, response, _) => (words.Say("deed.keep-tool"), words.Say("deed.keep-tool.then"))),
         ["order.cart-home"] = (Lasts.Once, (words, _, _) => (words.Say("deed.cart-home"), words.Say("deed.cart-home.then"))),
         ["order.mourn"] = (Lasts.Once, (words, response, _) => (words.Say("deed.mourn"), words.Say("deed.mourn.then", response))),
         ["order.out.Browse"] = (Lasts.Once, (words, response, target) => (words.Walk(target), words.Say("deed.out.Browse.then", response))),
@@ -139,7 +142,7 @@ public sealed class DeedWords(World world, Texts texts, Ways ways, Territory bor
         var (lasts, row) = Rows[response.Text];
         var (title, result) = row(this, response, target);
         var some = response.Orders.Count < selected && response.Orders.Count > 0 && Doers(response).First() is AssignJob or GoOut ? texts["deed.some", response.Orders.Count, selected] : "";
-        title = IsLater && SmartClick.TakesTime(response) ? texts["then", $"{char.ToLowerInvariant(title[0])}{title[1..]}"] : title;
+        title = SmartClick.TakesTime(response) && Doers(response).Any(order => HasSteps(PersonOf(order))) ? texts["then", $"{char.ToLowerInvariant(title[0])}{title[1..]}"] : title;
         return new(response.Answer, title, Sentences(Before(response), result, some), lasts, response.Orders, !IsLater && target == 0 && response.Text == "order.go" && !EndsDuty(response) && Swimmers(response) == 0);
     }
 
@@ -207,6 +210,7 @@ public sealed class DeedWords(World world, Texts texts, Ways ways, Territory bor
         MoveHome move => move.Person,
         GoOut visit => visit.Person,
         StartDuty duty => duty.Person,
+        AddStep add => PersonOf(add.Order),
         _ => 0,
     };
 

@@ -29,7 +29,7 @@ public sealed record Visit(Deed Deed, int At, int Number, int Rounds, Position? 
 public static class Visits
 {
     // More than a minute: the player who sends people out wants to see them there together.
-    private const int OrderedRounds = 5;
+    internal const int OrderedRounds = 5;
 
     /// <summary>What visitors do in this building, when it is open and belongs to the city of the person. Else null.</summary>
     public static Pastime? Open(World world, Entity person, Entity building) =>

@@ -29,7 +29,8 @@ public enum ChainState : byte
 /// <param name="State">How far the first step is.</param>
 /// <param name="City">The city that gave the orders. Somebody who moves to another city forgets them.</param>
 /// <param name="Next">The number of the next step.</param>
-public sealed record Chain(StepList Steps, ChainState State, int City, int Next)
+/// <param name="Tool">The step that took the tool in the hand. The person keeps it until the chain is over, and then it goes back.</param>
+public sealed record Chain(StepList Steps, ChainState State, int City, int Next, Perform? Tool = null)
 {
     public const int MostSteps = 8;
 }

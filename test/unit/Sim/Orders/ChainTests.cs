@@ -18,7 +18,7 @@ namespace Terra.Sim.Tests.Orders;
 // The player holds Shift, and one person does several orders one after another.
 public sealed class ChainTests
 {
-    private readonly SmallTown _town = new();
+    private SmallTown _town = new();
 
     private World World => _town.World;
 
@@ -82,6 +82,78 @@ public sealed class ChainTests
         Until(() => !World.Has<Chain>(person));
         Assert.Equal(2, World.Get<Stock>(far).Held[Good.Wood]);
         Assert.Null(Told());
+
+        // The axe was in the belt all the time, and it goes back to its store.
+        Until(() => World.Get<Stock>(store).Held[Good.StoneAxe] == 1);
+        Assert.Equal(Good.None, World.Get<Hands>(person).Tool);
+    }
+
+    [Fact]
+    public void The_axe_of_the_chain_cuts_each_tree_also_after_a_night()
+    {
+        var (person, first, second) = (_town.Person(20, 20), _town.Tree(30, 30), _town.Tree(34, 30));
+        var store = _town.Building(BuildingType.Store, 24, 24, 0, (Good.StoneAxe, 1));
+        var far = _town.Building(BuildingType.Store, 44, 24);
+        Send Bring(Entity tree) => new(person.Id, new(ErrandKind.Haul, far.Id, tree.Id, Good.Wood, 2));
+        bool Cuts() => World.TryGet<Doing>(person, out var doing) && doing.Act.Deed == Deed.Chop;
+        Then(new Perform(person.Id, Act.Take(store, Good.StoneAxe, 1)), Cut(person, first), Bring(first), Cut(person, second), Bring(second));
+        Until(() => World.Get<Hands>(person).Load == Good.Wood);
+        Assert.Equal(new Hands(Good.Wood, 2, Good.StoneAxe, store.Id), World.Get<Hands>(person));
+        Until(() => Steps(person) == 2 && Cuts());
+        Assert.Equal(Good.StoneAxe, World.Get<Hands>(person).Tool);
+
+        // A need can bring the axe home. Then the person takes it again.
+        OrderSystem.Stop(World, person);
+        World.Set(person, Hands.Empty);
+        Storage.Change(World, store, Good.StoneAxe, 1);
+        Until(() => Steps(person) == 3);
+        Until(() => Steps(person) == 2 && Cuts());
+        Assert.Equal(Good.StoneAxe, World.Get<Hands>(person).Tool);
+        Until(() => !World.Has<Chain>(person) && World.Get<Stock>(store).Held[Good.StoneAxe] == 1);
+        Assert.Equal(4, World.Get<Stock>(far).Held[Good.Wood]);
+        Assert.Null(Told());
+    }
+
+    [Fact]
+    public void The_second_of_two_people_hears_that_the_last_axe_is_gone()
+    {
+        var people = new[] { _town.Person(20, 20), _town.Person(20, 20) };
+        var store = _town.Building(BuildingType.Store, 24, 24, 0, (Good.StoneAxe, 1));
+        Then([.. people.SelectMany(person => new Order[] { new Perform(person.Id, Act.Take(store, Good.StoneAxe, 1)), Go(person, 40, 40) })]);
+        Until(() => people.All(person => Steps(person) == 1));
+        Assert.Equal(1, people.Count(person => World.Get<Hands>(person).Tool == Good.StoneAxe));
+        var told = Assert.Single(World.All<RefusedOrder>().ToArray()).Component;
+        Assert.Equal(Refusal.NothingThere, told.Reason);
+        Assert.True(Chains.IsTaking(((AddStep)told.Order).Order));
+    }
+
+    [Fact]
+    public void A_way_that_closes_during_the_walk_gives_its_reason()
+    {
+        // A cliff with one gap, and then a store stands in the gap.
+        _town = new(height: (c, r) => c is 30 or 31 && r is < 20 or > 21 ? 20_000 : 5_000);
+        var person = _town.Person(20, 20);
+        Then(Go(person, 40, 20), Go(person, 20, 30));
+        _town.Run(20);
+        Assert.Equal(2, Steps(person));
+        _town.Building(BuildingType.Store, 30, 20);
+        Assert.False(IsNear(person, 30, 20));
+        Until(() => Steps(person) == 1);
+        Assert.False(IsNear(person, 40, 20));
+        Assert.Equal(Refusal.NoWayThere, Told()!.Reason);
+        Until(() => !World.Has<Chain>(person));
+        Assert.True(IsNear(person, 20, 30));
+    }
+
+    [Fact]
+    public void A_visit_that_is_too_late_gives_its_reason()
+    {
+        var (person, market) = (_town.Person(20, 20), _town.Building(BuildingType.Market, 40, 40));
+        _town.Until(() => Clock.TimeOfDay(World.Now) == Clock.NightStart + (Calendar.TicksPerDay / 4), Calendar.TicksPerDay);
+        _town.Order(new GoOut(person.Id, market.Id));
+        Then(Go(person, 24, 20));
+        Until(() => Told() != null);
+        Assert.Equal(Refusal.TooLate, Told()!.Reason);
     }
 
     [Fact]

@@ -25,9 +25,11 @@ public sealed record Plan(StepList Steps, bool IsBegun)
                 isBegun &= steps.Count == 0 || steps[0].Number != drop.Number;
                 steps = new(steps.Where(step => step.Number != drop.Number));
             }
-            else if (order is AddStep { Order: var next } && PersonOrders.Who(next) == entity && steps.Count <= Chain.MostSteps)
+            else if (order is AddStep { Order: var next } && PersonOrders.Who(next) == entity)
             {
-                steps = Chains.With(steps, new(Waits, next));
+                // The rules refuse one more than they allow.
+                var more = Chains.With(steps, new(Waits, next));
+                steps = more.Count > Chain.MostSteps ? steps : more;
             }
             else if (Chains.EndedBy(order) == entity)
             {
