@@ -92,7 +92,7 @@ A city with coins shows it in the panel of each place with work (`PayLine`), in 
 The prices are a row of counts (`PricePart`) below the word "Prices" with its coin: a picture with a number for each good (#533). Each one has the thin line of a button, because a number alone reads as an amount in stock. The open one is gold.
 
 - **On the page of the chest** they are the general prices in three groups: food, firewood and comforts. Only goods that the city has are there.
-- **In the panel of a place that sells** they are the prices of this place. The pin means that the player chose one here. "General price", or a right click on the count, gives the general one back. Only what lies there and what has its own price is in the row, in the order of the page of the chest.
+- **In the panel of a place that sells** they are the prices of this place. The pin means that the player chose one here. "General price", or a right click on the count, gives the general one back. Only what lies there, bread when the city has some, and what has its own price are in the row, in the order of the page of the chest.
 - **A click opens the number of this good,** one at a time. Below it stands who can pay it, while the knob moves. The page of the chest says also how the chest and the mood stand in four days, compared with the usual price. So the words stay true after the click. "Usual price" gives that one back, and the knob stops at its mark.
 - **In the panel of a place, the number opens above the prices.** That panel stands on its lower edge, so no price moves below the mouse.
 - **"!" means too dear:** a quarter of the families could pay the usual price for a day, and cannot pay this one. The panel of the place says it in its reasons too.

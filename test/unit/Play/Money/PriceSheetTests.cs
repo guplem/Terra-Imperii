@@ -131,11 +131,13 @@ public sealed class PriceSheetTests
     {
         World.Set(_town.Store, new Stock(Amounts.Of((Good.Wood, 5), (Good.Pot, 1), (Good.Bread, 5))));
         Assert.Equal([Good.Bread, Good.Wood, Good.Pot], Goods());
+
+        // The bread is sold out here, and the market has some.
         World.Set(_town.Store, new Stock(Amounts.Of((Good.Wood, 5))));
-        Assert.Equal([Good.Wood], Goods());
-        Assert.Equal([Good.Bread, Good.Wood], Goods(Good.Bread));
+        Assert.Equal([Good.Bread, Good.Wood], Goods());
+        Assert.Equal([Good.Bread, Good.Wood, Good.Pot], Goods(Good.Pot));
         PriceRules.ChooseOwn(World, _town.Store, Good.Pot, 9);
-        Assert.Equal([Good.Wood, Good.Pot], Goods());
+        Assert.Equal([Good.Bread, Good.Wood, Good.Pot], Goods());
 
         IEnumerable<Good> Goods(Good open = Good.None) => PriceSheet.Of(World, English, [], _town.Store, open).Select(row => row.Good);
     }

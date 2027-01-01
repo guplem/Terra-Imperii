@@ -50,7 +50,7 @@ public static class PriceSheet
     }
 
     /// <summary>
-    /// The prices in one store: of the goods that lie there, and of those with a price of its own. It is empty for a place that does not sell.
+    /// The prices in one store: of the goods that lie there, of bread when the city has some, and of what has a price of its own. It is empty for a place that does not sell.
     /// </summary>
     /// <param name="world">The world.</param>
     /// <param name="texts">The words.</param>
@@ -65,10 +65,13 @@ public static class PriceSheet
         }
         var (budget, payers) = (CoinSheet.BudgetOf(world, waiting), new Payers(world));
         List<PriceRow> rows = [];
+
+        // Bread is sold out on many evenings, and the player must still find its price.
+        var daily = Goods(world, budget);
         foreach (var good in PriceRules.Sold.Where(good => PriceRules.CanChoose(world, place, good)).OrderBy(PriceRules.GroupOf))
         {
             var own = Own(world, waiting, place, good);
-            if (own is not null || good == open || Storage.Held(world, place, good) > 0)
+            if (own is not null || good == open || Storage.Held(world, place, good) > 0 || (GoodKinds.Of(good).Home == HomeUse.EachDay && daily.Contains(good)))
             {
                 rows.Add(Row(texts, payers, good, place.Id, own ?? budget.Coins(good), own is not null));
             }
