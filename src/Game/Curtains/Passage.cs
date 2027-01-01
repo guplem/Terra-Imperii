@@ -86,7 +86,7 @@ internal sealed partial class Passage : Node
             {
                 Shell.Picture.SwitchScreen();
             }
-            else if (@event is InputEventKey { Pressed: true, Echo: false } or InputEventMouseButton { Pressed: true })
+            else if (@event is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape or Key.Space or Key.Enter or Key.KpEnter } or InputEventMouseButton { Pressed: true })
             {
                 _curtain.SkipStudio();
             }

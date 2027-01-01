@@ -7,3 +7,4 @@ obj/
 *.lock.json
 bun.lock
 LICENSE.md
+src/Play/Opening/studio.json
