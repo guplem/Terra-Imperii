@@ -112,6 +112,7 @@ public sealed class HomeSystem(Ways ways) : ISystem
                 world.Remove<Table>(home);
                 world.Remove<Keeper>(home);
                 world.Remove<NearStore>(home);
+                Suppers.Leave(world, home);
             }
         }
         var terms = new Terms(world);
@@ -130,6 +131,7 @@ public sealed class HomeSystem(Ways ways) : ISystem
                 world.Remove<Household>(home);
                 world.Remove<Table>(home);
                 world.Remove<Keeper>(home);
+                Suppers.Leave(world, home);
                 continue;
             }
             var eatsGrain = !hasBread || terms.IsGiven(home, Good.Grain);

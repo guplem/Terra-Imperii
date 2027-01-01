@@ -9,6 +9,7 @@ using Terra.Sim.Goods;
 using Terra.Sim.Herding;
 using Terra.Sim.Homes;
 using Terra.Sim.Knowledge;
+using Terra.Sim.Living;
 using Terra.Sim.Money;
 using Terra.Sim.Transport;
 using Terra.Sim.Work;
@@ -55,7 +56,8 @@ public static class Storage
         }
         if (world.TryGet<Household>(entity, out var household))
         {
-            return Pantry.Limit(household, good, world.Now);
+            // The keeper brings one jar for the pot, and a bowl that somebody did not eat comes back.
+            return good == Good.Water ? 1 : good == Good.Stew ? household.People * Needs.Full / Needs.FoodIn(good) : Pantry.Limit(household, good, world.Now);
         }
         if (kind.Role == Role.Square)
         {

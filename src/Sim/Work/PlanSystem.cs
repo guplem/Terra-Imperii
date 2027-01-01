@@ -164,7 +164,7 @@ internal sealed partial class Planner
             var isBusy = _world.TryGet<Errand>(person, out var errand);
             if (_needs.Choose(person, isBusy ? errand : null) is { } need)
             {
-                if (need.Kind == ErrandKind.Sleep && !isBusy && _pastimes.Evening(person, citizen))
+                if (need.Kind == ErrandKind.Sleep && BeforeBed(person, citizen, isBusy, ref need))
                 {
                     return Turn.Visits;
                 }
@@ -336,9 +336,9 @@ internal sealed partial class Planner
         var job = _world.TryGet<Job>(person, out var own) ? own : null;
         var here = Terrain.Cell.Of(_world.Get<Position>(person));
         var isInTheWay = hands.Load != Goods.Good.None && need.Kind != ErrandKind.Drink
-            && !(need.Kind is ErrandKind.Eat or ErrandKind.Dress && need.Good == hands.Load);
+            && !((need.Kind is ErrandKind.Eat or ErrandKind.Dress && need.Good == hands.Load) || (need.Kind == ErrandKind.Cook && hands.Load == Goods.Good.Water));
         return isInTheWay ? Bring(person, hands.Load, hands, here, job)
-            : hands.Tool != Goods.Good.None && (need.Kind is ErrandKind.Sleep or ErrandKind.Haul or ErrandKind.Warm || _walks.LeavesTool(person, need)) ? Bring(person, hands.Tool, hands, here, job)
+            : hands.Tool != Goods.Good.None && (need.Kind is ErrandKind.Sleep or ErrandKind.Haul or ErrandKind.Warm || (need.Kind == ErrandKind.Cook && Clock.IsNight(_world.Now)) || _walks.LeavesTool(person, need)) ? Bring(person, hands.Tool, hands, here, job)
             : need;
     }
 

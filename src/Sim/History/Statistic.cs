@@ -53,7 +53,7 @@ public static class StatisticKinds
         (Statistic.WaterDrawn, [Deed.DrawWater], [Good.Water]),
         (Statistic.ClayDug, [Deed.Dig], [Good.Clay]),
         (Statistic.StonesDug, [Deed.Dig, Deed.Gather], Stones),
-        (Statistic.LoavesEaten, [Deed.Eat], [Good.Bread]),
+        (Statistic.LoavesEaten, [Deed.Eat, Deed.Cook], [Good.Bread]),
     ];
 
     public static IReadOnlyList<Statistic> All { get; } = Enum.GetValues<Statistic>();

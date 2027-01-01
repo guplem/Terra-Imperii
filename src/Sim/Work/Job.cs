@@ -82,6 +82,9 @@ public enum ErrandKind : byte
 
     /// <summary>Take warm clothes at one place and put them on.</summary>
     Dress,
+
+    /// <summary>The keeper of a home brings a jar of water and cooks for the family.</summary>
+    Cook,
 }
 
 /// <summary>Why a family takes something from the land for its own home, and not from a store.</summary>

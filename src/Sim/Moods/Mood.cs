@@ -60,6 +60,9 @@ public enum MoodCause : byte
 
     /// <summary>The warm clothes of the person are not a year old yet.</summary>
     NewClothes,
+
+    /// <summary>The keeper cooked, and the person ate it hot at home.</summary>
+    WarmMeal,
 }
 
 /// <summary>One part of the mood.</summary>

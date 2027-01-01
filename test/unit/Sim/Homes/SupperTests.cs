@@ -57,7 +57,7 @@ public sealed class SupperTests
             return town.Stored(home, Good.Stew) > 0;
         }, 2_500);
         Assert.True(hadJar);
-        Assert.Equal(0, town.Total(Good.Water));
+        Assert.Equal(0, town.Stored(home, Good.Water));
 
         // The same food is in the pot, and not more.
         Assert.Equal(before, Food(town));
@@ -88,7 +88,7 @@ public sealed class SupperTests
         world.Remove<WarmMeal>(family[0]);
         town.Until(() => town.NeedsOf(family[0]).Food > 600, 1_500);
         Assert.False(world.Has<WarmMeal>(family[0]));
-        Assert.Equal(Good.Bread, town.NeedsOf(family[0]).LastMeal);
+        Assert.Equal(Good.Berries, town.NeedsOf(family[0]).LastMeal);
     }
 
     [Theory]
@@ -115,6 +115,7 @@ public sealed class SupperTests
     {
         var (town, home, family) = Family(Winter + Evening, (Good.Bread, 200), (Good.Wood, 60));
         var world = town.World;
+        world.Set(home, new Stock(world.Get<Stock>(home).Held.With(Good.Water, 1)));
         var keeper = new Entity(world.Get<Keeper>(home).Person);
         town.Until(() => world.TryGet<Errand>(keeper, out var errand) && errand.Kind == ErrandKind.Cook, 2_000);
         world.Set(keeper, new Controlled());
@@ -122,6 +123,24 @@ public sealed class SupperTests
         Assert.All(family.Where(one => one != keeper), one => Assert.InRange(town.NeedsOf(one).Food, 500, Needs.Full));
         town.WaitUntil(Winter + (2 * Day));
         Assert.All(family.Where(one => one != keeper), one => Assert.InRange(town.NeedsOf(one).Health, 900, Needs.Full));
+    }
+
+    [Fact]
+    public void In_winter_a_keeper_with_a_job_brings_the_jar_after_a_drink_of_the_afternoon()
+    {
+        var (town, home, family) = Family(Winter + 3_300, (Good.Bread, 60), (Good.Wood, 30));
+        var world = town.World;
+        var place = town.Building(BuildingType.Mill, 42, 40, 0, (Good.Grain, 3));
+        foreach (var one in family.Take(2))
+        {
+            world.Set(one, new Job(place.Id, true));
+            world.Set(one, town.NeedsOf(one) with { Food = 600, Water = 450 });
+        }
+        town.Until(() => town.Stored(home, Good.Water) == 1, 2_500);
+        Assert.InRange(Clock.TimeOfDay(world.Now), 3_300, Clock.NightStart);
+        town.Until(() => family.All(one => world.Has<WarmMeal>(one)), 5_000);
+        Assert.InRange(Clock.TimeOfDay(world.Now), Clock.NightStart, Clock.NightStart + 1_500);
+        Assert.True(Hearth.IsLit(world, home));
     }
 
     [Fact]

@@ -213,7 +213,9 @@ internal sealed class KeeperPlan(World world, Ways ways, Ledger ledger, NeedPlan
     // plainest food, and the wood that keeps it warm this winter.
     private int Missing(Entity home, Household household, Amounts held, Good good, Entity? from = null)
     {
-        var has = held[good] + ledger.Coming(home, good);
+        // What is in the pot is a part of the food of this day.
+        var has = held[good] + ledger.Coming(home, good)
+            + (GoodKinds.Of(good).Home is HomeUse.EachDay or HomeUse.WorseTimes ? held[Good.Stew] * Needs.FoodIn(Good.Stew) / Needs.FoodIn(good) : 0);
         if (GoodKinds.Of(good).Meal is not null && PlainOf(home) is { } plain)
         {
             return good != plain ? 0 : (int)Math.Min(Pantry.Limit(household, good, world.Now) - has, (MealsLeft(home, household, held) + Needs.FoodIn(good) - 1) / Needs.FoodIn(good));

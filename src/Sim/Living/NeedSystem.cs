@@ -98,7 +98,7 @@ public sealed class NeedSystem : ISystem
         }
         // The work on a wall or in a quarry can go on for hours. It belongs to the thing, so nothing is lost.
         if (doing is { Until: 0, Act.Deed: >= Deed.Chop and < Deed.Eat } && !world.Has<Controlled>(person)
-            && (NeedPlan.IsBedtime(world, person) || next.Food < Needs.Low || next.Water < Needs.Low))
+            && (NeedPlan.IsBedtime(world, person) || (next.Food < Needs.Low && !Suppers.Waits(world, person, next)) || next.Water < Needs.Low))
         {
             ActionSystem.Stop(world, person, doing);
         }

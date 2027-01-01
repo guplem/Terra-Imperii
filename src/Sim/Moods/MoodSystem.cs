@@ -141,6 +141,10 @@ public sealed class MoodSystem : ISystem
         {
             add(MoodCause.WarmHome, 10);
         }
+        if (WarmMeal.IsFelt(world, person) && needs.Food >= Hungry)
+        {
+            add(MoodCause.WarmMeal, Supper.Mood);
+        }
         if (Table.Mood(world, home) is var foods and > 0 && needs.Food >= Hungry)
         {
             add(MoodCause.DifferentFoods, foods);

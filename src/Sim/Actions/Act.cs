@@ -80,6 +80,12 @@ public enum Deed : byte
     /// <summary>Puts on the warm clothes that are in the hands.</summary>
     Dress,
 
+    /// <summary>Fills a jar at a well or at the river, for the pot at home.</summary>
+    Fill,
+
+    /// <summary>Cooks a meal for the family at the fire at home.</summary>
+    Cook,
+
     // What people do for pleasure. They come after the body, for the same reason.
 
     /// <summary>Looks at the goods of a market, or shows them.</summary>
