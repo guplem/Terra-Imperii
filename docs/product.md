@@ -772,10 +772,13 @@ Falling trees, stones and bodies use physics near the camera. Physics is only vi
 
 ## Updates
 
-- The game looks for a new version when it starts, at a regular interval, and on request. It checks the signature. The new version starts the next time that the player opens the game, never during play. [P]
+- The game looks for a new version when it starts, at a regular interval, and on request. It checks the signature. The new version never starts during play, only with the next start or after a click of the player. [P]
+- The version stands at the lower left. When a newer one exists, it has an "!", and a click opens a small page with "Install". Then the player sees the download, the city stands still, and the game opens again in the new version. [P] The game saves the city first. "Cancel" gives the city back during the download, because a slow network must never lock a player in. In a shared city, the player closes the shared game first. While a panel needs the corner, the version is not there. [A]
+- In the settings, the player chooses which versions come alone: none, only repairs (the last number), or also new things (the middle number). A new first number never comes alone. [P] The first choice is "also new things". [A, from a wish of the person]
+- The first number stays 0 until the person says that the game is ready to share. [P] Until then a change that breaks old saves raises the middle number, and the person starts 1.0.0 with the version in `package.json`. [A]
 - The game downloads the new version during play, into its own folder. The running game does not change. [A]
 - After two crashes in a row, the launcher opens the version before. [A]
-- The button for a check on request does not exist yet.
+- The button for a check on request is in the settings, and a click on the version leads there. [A]
 - The game does not start with Windows. [A, approved by the person]
 - The installer in the terminal shows moving drawings of the ancient world, a loading bar, and what it does now. [P] The bar never invents progress. [A] All drawings move on one slow common beat of 200 ms, because other movement makes a person dizzy. [P] (#311)
 - The game has one mark in a classical style, also in the Windows search and on the web page. [P] It is an old gold coin with a temple and a wreath on terracotta. Below 64 pixels it is a simpler drawing with three columns. [A] (#320)
