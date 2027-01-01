@@ -125,7 +125,7 @@ public sealed partial class Handwork
         }
         var whose = texts["hand.others-home", PersonWords.Name(world, texts, family[0].Id)];
         var mine = world.TryGet<Resident>(_me, out var resident) && world.TryGet<Building>(new(resident.Home), out var home)
-            ? texts["hand.own-bed", texts.In(home.Builders)[$"in.{home.Type}"], Apart(home.Entrance.Center)]
+            ? texts["hand.own-bed", texts.In(home.Builders)[$"at.{home.Type}"], Apart(home.Entrance.Center)]
             : texts["hand.no-bed"];
         return $"{whose} {mine}";
     }

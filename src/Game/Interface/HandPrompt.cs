@@ -16,7 +16,7 @@ namespace Terra.Game.Interface;
 internal sealed partial class HandPrompt : Control
 {
     private const float Edge = 14;
-    private const float RightOfMiddle = 60;
+    private const float RightOfMiddle = 210;
     private const double SecondsBetweenBodies = 0.2;
 
     private readonly PlayState _play;

@@ -4,6 +4,7 @@ using Terra.Play.Words;
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
@@ -75,15 +76,27 @@ public sealed class BodyViewTests
         var hand = Look(Work(me), me, 0);
         var name = PersonWords.Name(_town.World, English, owner.Id);
         Assert.Equal(theirs.Id, hand.Target);
-        Assert.StartsWith($"The family of {name} lives here. Your bed is in ", hand.Why);
+        Assert.StartsWith($"The family of {name} lives here. Your bed is at the hut, ", hand.Why);
         Assert.DoesNotContain(hand.Choices, choice => choice.Act.Deed == Deed.Sleep && !choice.IsOwn);
+    }
+
+    [Theory]
+    [InlineData("en")]
+    [InlineData("es")]
+    public void Each_home_has_words_for_the_way_to_its_bed(string language)
+    {
+        var texts = Texts.Load(language);
+        foreach (var type in Enum.GetValues<BuildingType>().Where(type => BuildingKinds.Of(type, Civilization.Rome).Home != null))
+        {
+            Assert.True(texts.Has($"at.{type}"), $"at.{type}");
+        }
     }
 
     [Fact]
     public void The_body_shows_name_needs_and_the_weight_in_the_hands()
     {
         var me = _town.Puppet(22, 22);
-        Assert.Equal(English["hands.empty"], BodySheet.Of(_town.World, English, me.Id).Hands);
+        Assert.Equal("Empty hands", BodySheet.Of(_town.World, English, me.Id).Hands);
         _town.World.Set(me, new Hands(Good.Wood, 2, Good.None));
         var sheet = BodySheet.Of(_town.World, English, me.Id);
         Assert.Equal(PersonWords.Name(_town.World, English, me.Id), sheet.Name);

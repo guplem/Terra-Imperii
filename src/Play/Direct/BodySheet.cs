@@ -12,7 +12,11 @@ public sealed record BodySheet(string Name, string Work, IReadOnlyList<NeedBar> 
         var entity = new Entity(person);
         var hands = world.Get<Hands>(entity);
         var words = PersonWords.Hands(world, texts, person);
-        if (hands.Weight > 0)
+        if (words == texts["hands.empty"])
+        {
+            words = texts["hand.empty"];
+        }
+        else if (hands.Weight > 0)
         {
             words = texts["hand.weight", words, hands.Weight, Body.MostWeight(world.Get<Citizen>(entity), world.Now)];
         }
