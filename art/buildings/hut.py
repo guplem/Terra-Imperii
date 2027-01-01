@@ -32,7 +32,7 @@ def build(m):
     m.marker("Mat1", 0, -0.85, 0.05, 90)
     m.marker("Seat1", -0.9, -1.35, 0.05, 148.5)
     m.marker("Seat2", 1.05, -1.3, 0.05, 217.2)
-    m.marker("StockWood_2x1x4_posts", -3.3, -0.918, 0, 90)
+    m.marker("StockWood_2x1x4_posts_each3", -3.3, -0.918, 0, 90)
     m.marker("StockBread_1x1x2_each12", -1.55, -1.15, 0.05)
     m.marker("StockGrain_1x1x1_each7", -0.8, 1.38, 0.05)
     m.marker("StockBerries_1x1x1_each7", 0.62, 0.68, 0.05)
