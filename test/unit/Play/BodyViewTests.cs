@@ -63,6 +63,20 @@ public sealed class BodyViewTests
         Assert.Equal(log.Id, Look(work, me, -2).Target);
     }
 
+    // A tool comes after a load, but who looks straight at the axe means the axe.
+    [Fact]
+    public void An_axe_in_the_middle_can_be_taken_beside_a_log()
+    {
+        var me = _town.Puppet(22, 22);
+        var at = _town.World.Get<Position>(me);
+        var axe = Piles.Drop(_town.World, new(at.X, at.Z + 1_000), Good.StoneAxe, 1);
+        var log = Piles.Drop(_town.World, new(at.X - 700, at.Z + 700), Good.Wood, 2);
+        var work = Work(me);
+        Assert.Equal(axe.Id, Look(work, me, 0).Target);
+        Assert.Equal(axe.Id, Look(work, me, 20).Target);
+        Assert.Equal(log.Id, Look(work, me, 45).Target);
+    }
+
     [Fact]
     public void In_another_home_the_player_reads_whose_it_is_and_where_the_own_bed_is()
     {
