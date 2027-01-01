@@ -15,7 +15,7 @@ internal sealed partial class GoalLine : Node3D
     private const float FromFeet = 1.3f;
     private const float Lift = 0.11f;
     private const float FadeSeconds = 0.35f;
-    private const int Most = 160;
+    private const int Most = 320;
 
     private readonly PlayState _play;
     private readonly LandView _land;
@@ -79,7 +79,7 @@ internal sealed partial class GoalLine : Node3D
             var eye = GetViewport().GetCamera3D().GlobalPosition;
 
             // A far way gets more room between its dots, so it never ends in the middle.
-            var step = Mathf.Max(Step, length / (Most - 1));
+            var step = Mathf.Max(Step, length / ((Most / 2) - 1));
             for (var far = 0f; far < length && count < Most; far += step)
             {
                 var at = _goal + (way * far);
@@ -91,6 +91,30 @@ internal sealed partial class GoalLine : Node3D
                 _dots.SetInstanceTransform(count, new(Basis.FromScale(new(size, 1, size)), ground));
                 _dots.SetInstanceColor(count++, Marks.Selected with { A = 0.75f * part });
             }
+        }
+        // The ways between the later orders are a little thinner, and they begin where the order before ends.
+        var eyes = GetViewport().GetCamera3D().GlobalPosition;
+        Vector2? from = null;
+        foreach (var row in _play.Steps)
+        {
+            if (row is not { Number: > 0, At: { } at })
+            {
+                continue;
+            }
+            var to = new Vector2(at.X / 1000f, at.Z / 1000f);
+            if (from is { } start && start.DistanceTo(to) is var length && length > 0)
+            {
+                var step = Mathf.Max(Step, length * _play.Steps.Count / Most);
+                for (var far = step; far < length && count < Most; far += step)
+                {
+                    var on = start.Lerp(to, far / length);
+                    var ground = new Vector3(on.X, Mathf.Max(_land.WaterAround(on.X, on.Y), _land.FloorAt(on.X, on.Y)) + Lift, on.Y);
+                    var size = Mathf.Clamp(eyes.DistanceTo(ground) * 0.0085f, 0.28f, 1f);
+                    _dots.SetInstanceTransform(count, new(Basis.FromScale(new(size, 1, size)), ground));
+                    _dots.SetInstanceColor(count++, Marks.Selected with { A = 0.75f });
+                }
+            }
+            from = to;
         }
         _dots.VisibleInstanceCount = count;
     }

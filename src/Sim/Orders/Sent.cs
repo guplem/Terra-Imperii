@@ -14,6 +14,13 @@ public sealed record Sent(ErrandKind Kind, int To)
     /// <summary>The person does this because of the player.</summary>
     public static bool Is(World world, Entity person) => world.TryGet<Sent>(person, out var sent) && sent.IsFor(world, person);
 
+    /// <summary>The errand of the player goes on as another one: the logs of the tree, or the next bush.</summary>
+    internal static void Follow(World world, Entity person, Errand errand)
+    {
+        world.Set(person, new Sent(errand.Kind, errand.To));
+        Chains.Follow(world, person, errand);
+    }
+
     /// <summary>Forgets the orders that are over.</summary>
     internal static void Tidy(World world)
     {

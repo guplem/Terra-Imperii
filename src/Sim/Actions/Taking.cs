@@ -34,9 +34,9 @@ internal static class Taking
         {
             Storage.Change(world, target, act.Good, -taken);
         }
-        // A spade for a canal or a spear for a hunt goes back to the store that gave it.
+        // The tool of a chain, a spade for a canal or a spear for a hunt goes back to the store that gave it.
         var isHome = world.TryGet<Building>(target, out var place)
-            && (place.Kind.NeedsTool || (world.TryGet<Errand>(person, out var errand) && errand.Kind is ErrandKind.Build or ErrandKind.Demolish or ErrandKind.Hunt && errand.From == target.Id));
+            && (Orders.Chains.Took(world, person, act) || place.Kind.NeedsTool || (world.TryGet<Errand>(person, out var errand) && errand.Kind is ErrandKind.Build or ErrandKind.Demolish or ErrandKind.Hunt && errand.From == target.Id));
         Carriers.Change(world, person, act.Good, taken);
         if (GoodKinds.IsTool(act.Good) && isHome && Carriers.Led(world, person) == null)
         {

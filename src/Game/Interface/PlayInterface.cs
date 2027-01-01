@@ -35,6 +35,8 @@ internal sealed partial class PlayInterface : CanvasLayer
     private readonly TopBar _top;
     private readonly GroupList _list;
     private readonly SelectionPanel _selection;
+    private readonly CheatPanel _line;
+    private readonly Func<Vector2, float> _height;
     private readonly CommandCard _commands;
     private readonly SideNotes _notes;
     private readonly PointerWords _words;
@@ -78,6 +80,14 @@ internal sealed partial class PlayInterface : CanvasLayer
         _knowledge = new KnowledgePanel(play, _studio);
         _chest = new ChestPanel(play, _studio);
         _achievements = new AchievementPanel(play, _studio);
+        _line = new CheatPanel(play, _top, _selection, _commands);
+        _height = height;
+        if (_selection is { } card)
+        {
+            // The line of the cheats comes below the top bar when it has no room beside the card.
+            card.StepsEnd = () => _commands.IsOpen ? _commands.Whole.Position.X : float.MaxValue;
+            card.StepsTop = () => Mathf.Max(_notes.LessonEnd, _line.IsOpen && _line.Position.X < card.Whole.End.X && _line.GetRect().End.Y < card.Position.Y ? _line.GetRect().End.Y + 8 : 0);
+        }
     }
 
     public PlayInterface()
@@ -94,7 +104,7 @@ internal sealed partial class PlayInterface : CanvasLayer
         _studio.ProcessMode = ProcessModeEnum.Always;
         AddChild(_studio);
         yield return part;
-        foreach (var panel in (Control[])[_plates, _lacks, _bars, _top, _notes, _selection, _commands, _words, _hand, _relation, _deals, _life, _knowledge, _chest, _achievements, _deeds, new CheatPanel(_play, _top, _selection, _commands)])
+        foreach (var panel in (Control[])[_plates, _lacks, _bars, new StepSigns(_play, _height), _top, _notes, _selection, _selection.Steps, _commands, _words, _hand, _relation, _deals, _life, _knowledge, _chest, _achievements, _deeds, _line])
         {
             AddChild(panel);
             yield return part;
@@ -189,6 +199,7 @@ internal sealed partial class PlayInterface : CanvasLayer
         _knowledge.Refresh();
         _chest.Refresh();
         _achievements.Refresh();
+        _play.LookAtSteps();
         _selection.Refresh();
         if (!_isHalfDone)
         {
@@ -214,7 +225,7 @@ internal sealed partial class PlayInterface : CanvasLayer
         var pageFoot = page is null ? 0 : page.Position.Y + (page.Size.Y * page.Scale.Y);
         Hud.PageEnd = pageFoot > height - MessageRoom ? pageEnd : 0;
         // A panel that fades still counts. The message comes down when the panel is gone.
-        Hud.Panels = [.. _hand.Plates.Append(_selection).Append(_commands).Where(plate => plate.Visible)
+        Hud.Panels = [.. _hand.Plates.Concat(_selection.Plates).Append(_commands).Where(plate => plate.Visible)
             .Select(plate => plate is MarblePlate marble ? marble.Whole : plate.GetRect()).Select(box => new PanelBox(box.Position.X, box.End.X, box.Position.Y))];
     }
 

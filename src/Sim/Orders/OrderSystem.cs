@@ -68,6 +68,10 @@ public sealed class OrderSystem(Ways ways) : ISystem
                 : !IsOwn(world, pending) ? Refusal.NotOurs
                 : IsForLeaver(world, pending.Order) ? Refusal.LeavesTheCity
                 : Do(world, pending.Order, pending.City);
+            if (refusal == Refusal.None && Chains.EndedBy(pending.Order) is { } person)
+            {
+                world.Remove<Chain>(person);
+            }
             // Only the first city has a player who reads.
             if (refusal != Refusal.None && pending.City == Ownership.FirstCity)
             {
@@ -77,10 +81,12 @@ public sealed class OrderSystem(Ways ways) : ISystem
     }
 
     // A city commands only its own people and buildings.
-    private static bool IsOwn(World world, PendingOrder pending)
+    internal static bool IsOwn(World world, PendingOrder pending)
     {
         return pending.Order switch
         {
+            AddStep add => IsOwn(world, pending with { Order = add.Order }),
+            DropStep drop => Has(drop.Person),
             CancelSite cancel => Has(cancel.Site),
             GoFirst first => Has(first.Site),
             FixShelf fix => Has(fix.Place),
@@ -113,6 +119,7 @@ public sealed class OrderSystem(Ways ways) : ISystem
     // The body goes away at the edge of the map, also from the hands of a player.
     private static bool IsForLeaver(World world, Order order) => order switch
     {
+        AddStep add => IsForLeaver(world, add.Order),
         AssignJob assign => world.Has<Leaving>(new(assign.Person)),
         ChooseKeeper keeper => world.Has<Leaving>(new(keeper.Person)),
         MoveHome move => world.Has<Leaving>(new(move.Person)),
@@ -136,16 +143,14 @@ public sealed class OrderSystem(Ways ways) : ISystem
         GoFirst first => SiteOrder.Choose(world, new(first.Site), first.IsOn),
         Demolish demolish => Demolishing.Start(world, new(demolish.Building), null),
         Replace replace => Exchange(world, new(replace.Building), new(replace.Type, replace.Builders)),
-        AssignJob assign => JobOrders.Assign(world, new(assign.Person), new(assign.Workplace), assign.IsForADay),
+        Send or Perform or GoOut or AssignJob or StartDuty => PersonOrders.Do(world, ways, order),
+        AddStep add => Chains.Add(world, add.Order, city),
+        DropStep drop => Chains.Drop(world, new(drop.Person), drop.Number),
         FixJob fix => JobOrders.Fix(world, new(fix.Person), fix.IsFixed),
         ChooseKeeper keeper => Homes.Keepers.Appoint(world, new(keeper.Home), new(keeper.Person)),
         MoveHome move => MoveTo(world, move),
-        Send send => SendTo(world, new(send.Person), send.Errand),
-        GoOut visit => Visits.Send(world, ways, new(visit.Person), new(visit.Building)),
-        Perform perform => Act(world, new(perform.Person), perform.Act),
         TakeControl take => Control(world, new(take.Person)),
         ReleaseControl release => Release(world, new(release.Person)),
-        StartDuty duty => Duties.Start(world, new(duty.Person), duty, ways),
         EndDuty duty => Duties.End(world, new(duty.Person)),
         GiveIn give => Raids.GiveIn(world, give.City, city),
         Remember remember => LifeBook.Mark(world, new(remember.Person), remember.IsOn),
@@ -259,62 +264,6 @@ public sealed class OrderSystem(Ways ways) : ISystem
     {
         var refusal = Demolishing.CheckReplace(world, old, design);
         return refusal == Refusal.None ? Demolishing.Replace(world, _changes, old, design) : refusal;
-    }
-
-    private static Refusal SendTo(World world, Entity person, Errand errand)
-    {
-        if (!world.TryGet<Citizen>(person, out var citizen))
-        {
-            return Refusal.Gone;
-        }
-        if (!Body.IsAdult(citizen, world.Now))
-        {
-            return Refusal.TooYoung;
-        }
-        if (world.Has<Controlled>(person))
-        {
-            return Refusal.UnderControl;
-        }
-        var refusal = OrderCheck.Errand(world, person, errand);
-        if (refusal != Refusal.None)
-        {
-            return refusal;
-        }
-        Stop(world, person);
-        world.Set(person, errand);
-        world.Set(person, new Sent(errand.Kind, errand.To));
-        if (errand.Kind == ErrandKind.Mourn)
-        {
-            Graves.Wish(world, person, new(errand.To));
-        }
-        return Refusal.None;
-    }
-
-    private static Refusal Act(World world, Entity person, Act act)
-    {
-        if (!world.Has<Citizen>(person))
-        {
-            return Refusal.Gone;
-        }
-        var refusal = Sights.IsHidden(world, Ownership.Of(world, person), act.Target) ? Refusal.NotSeen : ActionRules.Start(world, person, act);
-        if (refusal == Refusal.None)
-        {
-            world.Remove<Errand>(person);
-            world.Remove<Stay>(person);
-            world.Remove<Flight>(person);
-            // A soldier who does one movement by hand keeps the job. A soldier who gets other work does not.
-            if (act.Deed is not (Deed.Strike or Deed.Guard or Deed.Dodge or Deed.Stride))
-            {
-                world.Remove<Duty>(person);
-            }
-
-            // A body under direct control stays for as long as the player wants.
-            if (act is { Deed: Deed.Walk, Target: 0 } && !world.Has<Controlled>(person))
-            {
-                world.Set(person, new Stay(0));
-            }
-        }
-        return refusal;
     }
 
     private static Refusal Control(World world, Entity person)

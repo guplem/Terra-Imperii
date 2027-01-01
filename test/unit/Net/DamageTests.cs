@@ -39,7 +39,7 @@ public sealed class DamageTests
         new StartDuty(4, DutyKind.Patrol, 0, new([new(1, 2), new(3, 4)])), new EndDuty(4), new GiveIn(7), new GoOut(4, 5),
         new ChooseImportance(BuildingType.Quarry, Importance.High), new Cheat(Terra.Sim.Cheats.CheatKind.Map), new Cheat(Terra.Sim.Cheats.CheatKind.Wood, "Livia Ñ"),
         new ProposeDeal(2, new([DealPart.Goods(Good.Wood, 3), DealPart.Land(70)]), new([DealPart.Peace, DealPart.Teach(Piece.Bricks)])), new EndDeal(9), new CloseDeal(9), new MoveHome(4, 5),
-        new Remember(4, true), new Remember(4, false),
+        new Remember(4, true), new AddStep(new Send(4, new(ErrandKind.Chop, 9, 0, Good.Wood))), new AddStep(new Perform(4, Act.WalkTo(new Position(5, 6)))), new DropStep(4, 2), new Remember(4, false),
         new GoFirst(5, true), new GoFirst(5, false), new SellHere(5, true), new SellHere(5, false), new ChooseCoins(CoinLever.Tax, 3), new ChoosePay(PaidWork.Place, BuildingType.Quarry, new(PayWay.Thing, 9, 0)), new ChooseOwnPay(5, new(PayWay.Day, 60, 0)), new ChooseOwnPay(5, null), new HoldFeast(),
         new FixShelf(5, Good.Stone, 40, 80, true), new AskFor(5, Good.Stone, AskForm.Bring, 10), new StopAsking(5, Good.Stone, true), new StopAsking(5, Good.Spear, false), new FreeShelf(5, Good.Stone), new FreeShelf(5, Good.Wood, true),
     ];
@@ -219,7 +219,7 @@ public sealed class DamageTests
         [
             new PlaceBuilding((BuildingType)250, 1, 1, 0), new Replace(1, (BuildingType)250), new Replace(1, BuildingType.Hut, (Civilization)250), new Perform(1, new((Deed)250)),
             new Send(1, new((ErrandKind)250, 1)), new Perform(1, new(Deed.Take, 1, (Good)250, 1)),
-            new AnswerMessenger(1, (Choice)250), new ProposeDeal(1, new([new(DealKind.Goods, new((Good)250, 1), 1)]), DealParts.None),
+            new AddStep(new AddStep(new GoOut(1, 2))), new AnswerMessenger(1, (Choice)250), new ProposeDeal(1, new([new(DealKind.Goods, new((Good)250, 1), 1)]), DealParts.None),
         ];
         Assert.All(orders, order => Assert.Throws<DamagedException>(() => MessageFormat.Read(MessageFormat.Write(new Wish(order)))));
     }

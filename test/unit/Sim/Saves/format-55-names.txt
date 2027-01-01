@@ -346,6 +346,7 @@ enum Terra.Sim.Core.Refusal
   NoRoom
   NoWay
   NoWayIn
+  NoWayThere
   None
   NotEnoughCoins
   NotFertile
@@ -367,6 +368,7 @@ enum Terra.Sim.Core.Refusal
   TooFarFromTheFarm
   TooHeavyToSwim
   TooLarge
+  TooLate
   TooSoon
   TooSteep
   TooWide
@@ -1379,6 +1381,8 @@ enum Terra.Sim.Notices.Severity
   Danger
   Info
   Warning
+record Terra.Sim.Orders.AddStep
+  Order Thing Terra.Sim.Orders.Order
 record Terra.Sim.Orders.AnswerMessenger
   Choice Name Terra.Sim.Diplomacy.Choice
   Messenger Number
@@ -1393,6 +1397,19 @@ record Terra.Sim.Orders.AssignJob
   Workplace Number
 record Terra.Sim.Orders.CancelSite
   Site Number
+record Terra.Sim.Orders.Chain
+  City Number
+  Next Number
+  State Name Terra.Sim.Orders.ChainState
+  Steps Thing Terra.Sim.Orders.StepList
+  Tool Thing Terra.Sim.Orders.Perform
+enum Terra.Sim.Orders.ChainState
+  Ends
+  Goes
+  Waits
+record Terra.Sim.Orders.ChainStep
+  Number Number
+  Order Thing Terra.Sim.Orders.Order
 record Terra.Sim.Orders.Cheat
   By Text
   Kind Name Terra.Sim.Cheats.CheatKind
@@ -1416,6 +1433,9 @@ record Terra.Sim.Orders.CloseDeal
   Deal Number
 record Terra.Sim.Orders.Demolish
   Building Number
+record Terra.Sim.Orders.DropStep
+  Number Number
+  Person Number
 record Terra.Sim.Orders.EndAgreement
   Agreement Number
 record Terra.Sim.Orders.EndDeal
@@ -1508,6 +1528,8 @@ record Terra.Sim.Orders.StartDuty
   Person Number
   Route Thing Terra.Sim.Terrain.CellList
   Target Number
+record Terra.Sim.Orders.StepList
+  _steps List Thing Terra.Sim.Orders.ChainStep
 record Terra.Sim.Orders.StopAsking
   Good Name Terra.Sim.Goods.Good
   IsBring Number

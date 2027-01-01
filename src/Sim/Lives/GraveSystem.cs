@@ -187,6 +187,10 @@ public static class Graves
     /// <summary>The visit is over.</summary>
     internal static void Leave(World world, Entity person, int grave)
     {
+        if (Orders.Sent.Is(world, person))
+        {
+            Orders.Chains.Done(world, person);
+        }
         world.Remove<Errand>(person);
         if (world.TryGet<Farewell>(person, out var farewell) && farewell.Grave == grave)
         {
