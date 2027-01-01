@@ -14,11 +14,17 @@ public static class Clock
     /// <summary>The night is the last third of the day.</summary>
     public const int NightStart = Calendar.TicksPerDay * 2 / 3;
 
-    private const int WarmPart = Calendar.TicksPerYear - Calendar.TicksPerDay;
+    private const int WarmPart = Calendar.TicksPerYear - Calendar.TicksPerSeason;
 
-    public static Season SeasonOf(long now) => (Season)(now % Calendar.TicksPerYear / Calendar.TicksPerDay);
+    public static Season SeasonOf(long now) => (Season)(now % Calendar.TicksPerYear / Calendar.TicksPerSeason);
 
     public static bool IsWinter(long now) => SeasonOf(now) == Season.Winter;
+
+    /// <summary>The ticks since the season began.</summary>
+    public static int TimeOfSeason(long now) => (int)(now % Calendar.TicksPerSeason);
+
+    /// <summary>The day of the season, and the first one is 0.</summary>
+    public static int DayOfSeason(long now) => TimeOfSeason(now) / Calendar.TicksPerDay;
 
     /// <summary>The ticks since the sunrise.</summary>
     public static int TimeOfDay(long now) => (int)(now % Calendar.TicksPerDay);

@@ -61,7 +61,7 @@ public sealed class WinterWoodTests
         Assert.False(IsEarned(world));
         var site = Building(world, BuildingType.WoodCamp);
         world.Set(site, new Site(0));
-        world.Set(store, new Stock(Amounts.Of((Good.Wood, 10))));
+        world.Set(store, new Stock(Amounts.Of((Good.Wood, need))));
         WaitUntil(world, autumn);
         WaitUntil(world, world.Now + AchievementSystem.Interval);
         Assert.False(IsEarned(world));

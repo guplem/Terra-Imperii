@@ -47,7 +47,7 @@ public sealed class SchoolGoodsTests
         _town.World.Destroy(warning);
 
         // Without a margin, one lesson sends the logs back to the store.
-        _town.WaitUntil(Day);
+        _town.WaitUntil(Calendar.TicksPerSeason);
         _town.World.Set(store, new Stock(Amounts.Of((Good.Bread, 80), (Good.Wood, 9))));
         _town.World.Set(school, Stock.Empty);
         Assert.False(Storage.Wants(_town.World, school, Good.Wood));

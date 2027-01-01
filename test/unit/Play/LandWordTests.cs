@@ -29,9 +29,9 @@ public sealed class LandWordTests
 
     [Theory]
     [InlineData(0, "No trees near: nothing to cut here", false)]
-    [InlineData(1, "Very few trees: wood for less than a year", false)]
-    [InlineData(10, "Very few trees: wood for less than a year", false)]
-    [InlineData(43, "Few trees: wood for about 2 years", false)]
+    [InlineData(1, "Very few trees: wood for less than four days", false)]
+    [InlineData(10, "Very few trees: wood for less than four days", false)]
+    [InlineData(43, "Few trees: wood for about 8 days", false)]
     [InlineData(120, "Good forest: it grows back as fast as you cut it", true)]
     public void A_camp_says_how_much_wood_it_finds(int trees, string words, bool isGood)
     {

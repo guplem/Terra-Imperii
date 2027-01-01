@@ -58,7 +58,7 @@ internal static class Starts
         var pays = games.Where(game => game.Pay > 0).Select(game => game.Pay).Order().ToArray();
         Console.WriteLine(pays.Length == 0 ? "No city paid." : $"The first pay: minute {pays[pays.Length / 2]} in the middle of all, {pays[0]} to {pays[^1]}, in {pays.Length} cities.");
         Console.WriteLine();
-        Console.WriteLine($"The longest time that a neighbor saved for one building, or that its site stood, in {years} years: {string.Join(", ", games.OrderByDescending(game => game.Saved).Take(5).Select(game => FormattableString.Invariant($"{game.SavedFor} {game.Saved / (double)Calendar.TicksPerYear:0.00} years")))}.");
+        Console.WriteLine($"The longest time that a neighbor saved for one building, or that its site stood, in {years} years: {string.Join(", ", games.OrderByDescending(game => game.Saved).Take(5).Select(game => FormattableString.Invariant($"{game.SavedFor} {game.Saved / (double)Calendar.FourDays:0.00} years")))}.");
     }
 
     // One saved game for each half hour, to look at the city with `bun run capture out.png --save=file`.
@@ -87,7 +87,7 @@ internal static class Starts
         var (saved, savedFor) = (0L, default(BuildingType));
         var (bread, pay) = (0, 0);
         Dictionary<Entity, long> begun = [];
-        while (world.Now <= Math.Max(Moments[^1] * Minute, (long)years * Calendar.TicksPerYear))
+        while (world.Now <= Math.Max(Moments[^1] * Minute, (long)years * Calendar.FourDays))
         {
             player.Tick(world);
             world.Tick();

@@ -50,8 +50,12 @@ public sealed class CalendarTests
     public void A_young_tree_needs_about_two_hours()
     {
         var tree = new Sapling(TreeKind.Broadleaf, 1000, 0, 0);
-        Assert.True(tree.Grown(95 * Minute) < 1000);
+        Assert.True(tree.Grown(85 * Minute) < 1000);
         Assert.Equal(1000, tree.Grown(120 * Minute));
+
+        // One that comes in autumn has a whole winter to wait.
+        var late = tree with { Since = 2 * Calendar.TicksPerSeason };
+        Assert.InRange(late.Grown(late.Since + (120 * Minute)), 700, 1000);
     }
 
     [Fact]

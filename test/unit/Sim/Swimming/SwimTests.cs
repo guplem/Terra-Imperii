@@ -91,7 +91,7 @@ public sealed class SwimTests
     {
         // The way around is about 700 metres.
         var town = new SmallTown(200, (c, r) => c is >= 30 and <= 33 && r is < 178 or > 182 ? Ground.River : Ground.Grass);
-        town.WaitUntil((3 * Settlers.Day) + 100);
+        town.WaitUntil((3 * Calendar.TicksPerSeason) + 100);
         Assert.False(Crosses(town, town.Settler(20, 90), 90));
     }
 
@@ -256,7 +256,7 @@ public sealed class SwimTests
     {
         // The way around is about 700 metres.
         var town = new SmallTown(200, (c, r) => c is >= 30 and <= 33 && r is < 178 or > 182 ? Ground.River : Ground.Grass);
-        town.WaitUntil((3 * Settlers.Day) + 100);
+        town.WaitUntil((3 * Calendar.TicksPerSeason) + 100);
         var person = town.Settler(24, 6, needs: Needs.Fresh with { Warmth = warmth });
         town.Order(new Perform(person.Id, Act.WalkTo(SmallTown.At(40, 6))));
         var swam = false;

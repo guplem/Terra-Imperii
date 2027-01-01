@@ -42,6 +42,12 @@ public enum WorkPart : byte
 /// <param name="Tax">0 is none.</param>
 public sealed record Budget(int Food = 1, int Fuel = 1, int Comfort = 1, int Tax = 0)
 {
+    /// <summary>
+    /// The books of the city look at so many days, back and ahead. It does not follow the year: a player who changes a price must
+    /// see soon what it brings.
+    /// </summary>
+    public const int Days = 4;
+
     /// <summary>What a city has at the start.</summary>
     public static Budget Normal { get; } = new();
 

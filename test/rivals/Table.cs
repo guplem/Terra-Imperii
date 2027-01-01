@@ -16,10 +16,10 @@ internal static class Table
     /// <summary>The mean of all cities in each column.</summary>
     public static string Of(IReadOnlyList<(string Name, Story[] Cities)> columns)
     {
-        var years = columns[0].Cities[0].Days.Count / Calendar.DaysPerYear;
+        var years = columns[0].Cities[0].Days.Count / Calendar.DaysPerHour;
         var marks = Years.Where(year => year <= years).ToArray();
         string At(Story[] cities, Func<DayNote, int> value) =>
-            string.Join(" / ", marks.Select(year => Number(cities.Average(city => value(city.Days[(year * Calendar.DaysPerYear) - 1])))));
+            string.Join(" / ", marks.Select(year => Number(cities.Average(city => value(city.Days[(year * Calendar.DaysPerHour) - 1])))));
         // Only the neighbor sends messengers, so the place of the player says nothing here.
         static string Beside(Story[] cities, Func<Story, double> value) =>
             cities.Where(city => city.Place == 1).ToArray() is { Length: > 0 } beside ? Number(beside.Average(value)) : "-";

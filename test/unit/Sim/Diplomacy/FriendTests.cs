@@ -86,10 +86,17 @@ public sealed class FriendTests
     [InlineData(Relation.Warm + 10, true)]
     public void A_warm_friend_brings_a_present_in_autumn_one_time(int trust, bool comes)
     {
-        var (town, city, ours, _) = Neighbors.Two([(Good.Bread, 60)], [(Good.Bread, 90), (Good.Stone, 60)]);
+        var (town, city, ours, theirs) = Neighbors.Two([(Good.Bread, 60)], [(Good.Bread, 90), (Good.Stone, 60)]);
+        town.Run((2 * Calendar.TicksPerSeason) - Day);
+        town.World.Set(ours, new Stock(Amounts.Of((Good.Bread, 60))));
+        town.World.Set(theirs, new Stock(Amounts.Of((Good.Bread, 90), (Good.Stone, 60))));
+        foreach (var (entity, _) in town.World.All<Relation>())
+        {
+            town.World.Destroy(entity);
+        }
         town.Meet(city, new RelationReason(RelationPart.Trust, RelationCause.Paid, trust * 11));
-        Relations.Change(town.World, city, 0, relation => relation with { NextAsk = 90 * Day });
-        town.Run((3 * Day) - 100);
+        Relations.Change(town.World, city, 0, relation => relation with { NextAsk = 90 * Day, LastMessage = town.World.Now });
+        town.Run((3 * Calendar.TicksPerSeason) - (int)town.World.Now - 100);
         // Up to three carriers come, if they are rested.
         Assert.InRange(town.Stored(ours, Good.Stone), comes ? 2 : 0, comes ? 6 : 0);
     }

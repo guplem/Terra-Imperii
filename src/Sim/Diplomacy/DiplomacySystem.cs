@@ -110,7 +110,7 @@ public sealed class DiplomacySystem(Ways ways) : ISystem
             {
                 LastMessage = world.Now,
                 Topic = journey.Purpose == Purpose.Visit ? journey.Topic : known.Topic,
-                NextOffer = isNeed ? world.Now + NeedOffers.Season : known.NextOffer,
+                NextOffer = isNeed ? world.Now + NeedOffers.Pause : known.NextOffer,
                 NextPresent = journey.Purpose == Purpose.BringGift ? world.Now + (Calendar.TicksPerYear / 2) : known.NextPresent,
             });
         }

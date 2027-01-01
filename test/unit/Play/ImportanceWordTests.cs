@@ -174,7 +174,7 @@ public sealed class ImportanceWordTests
     [Fact, Trait("Time", "Long")]
     public void The_camp_never_says_enough_wood_while_a_notice_asks_for_more_logs()
     {
-        _town.WaitUntil(Calendar.TicksPerDay);
+        _town.WaitUntil((2 * Calendar.TicksPerSeason) - Calendar.TicksPerDay);
         _town.Building(BuildingType.Store, 30, 30, 0, (Good.Wood, 80), (Good.Bread, 80));
         var camp = _town.Building(BuildingType.WoodCamp, 40, 40, 0, (Good.StoneAxe, 3));
         for (var i = 0; i < 80; i++)
@@ -183,7 +183,7 @@ public sealed class ImportanceWordTests
         }
         for (var i = 0; i < 20; i++)
         {
-            var hut = _town.Building(BuildingType.Hut, 4 + (i % 10 * 11), 80 + (i / 10 * 12));
+            var hut = _town.Building(BuildingType.Hut, 4 + (i % 10 * 11), 80 + (i / 10 * 12), 0, (Good.Wood, Pantry.LogsPerWinter - 5));
             _town.World.Set(_town.Settler(36 + i, 38), new Resident(hut.Id));
         }
         var (asked, enough) = (0, 0);

@@ -18,7 +18,7 @@ internal static class PlaceProblems
 {
     private const int City = Ownership.FirstCity;
 
-    // In tenths of a year. The player has time to look for another wood, and a few young trees do not end the notice.
+    // In tenths of four days. The player has time to look for another wood, and a few young trees do not end the notice.
     private const int LittleWood = 10;
     private const int EnoughWood = 13;
 

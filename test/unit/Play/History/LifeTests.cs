@@ -8,6 +8,7 @@ using Terra.Sim.Families;
 using Terra.Sim.Goods;
 using Terra.Sim.History;
 using Terra.Sim.Homes;
+using Terra.Sim.Living;
 using Terra.Sim.Moods;
 using Terra.Sim.Tests;
 using Terra.Sim.Tests.Living;
@@ -141,7 +142,7 @@ public sealed class LifeTests
     public void The_bars_of_a_long_time_lose_no_event()
     {
         var (town, _) = Hamlet(6, 4, (Good.Bread, 80), (Good.Grain, 80), (Good.Wood, 60));
-        town.Run((5 * Day) + 333);
+        town.Run(Calendar.TicksPerYear + Calendar.TicksPerSeason + 333);
         var log = GoodsLog.Of(town.World);
         var bread = Look(town, LifePage.Food, LifeTime.All).Charts.Single(chart => chart.Name == "Bread");
         Assert.Equal(log.Used[Good.Bread], bread.Bars.Single(bars => !bars.IsUp).Steps.Sum(step => step.Value));
@@ -246,11 +247,17 @@ public sealed class LifeTests
         var said = new HashSet<string>();
         for (var i = 0; i < 80; i++)
         {
-            town.Run(Calendar.TicksPerDay / 20);
-            if (i is > 35 and < 70 && i % 5 == 0)
+            town.Run(Calendar.TicksPerYear / 80);
+            if (i is > 10 and < 76 && i % 5 == 0)
             {
                 // The hunger is over, and the winter comes with no wood.
                 town.World.Set(store, new Stock(Amounts.Of((Good.Bread, 80))));
+            }
+            if (i is >= 62 and < 67)
+            {
+                // The long autumn brought them enough wood, so the test takes it away.
+                town.World.All<Stock>().ToList().ForEach(item => town.World.Set(item.Entity, new Stock(item.Component.Held.With(Good.Wood, -item.Component.Held[Good.Wood]))));
+                town.World.All<Needs>().ToList().ForEach(item => town.World.Set(item.Entity, item.Component with { Warmth = 0, Health = 500 }));
             }
             if (i == 30)
             {

@@ -15,8 +15,8 @@ namespace Terra.Sim.Diplomacy;
 /// </summary>
 internal static class DigTalks
 {
-    /// <summary>The usual next question comes two years later. A hot city comes sooner.</summary>
-    private const int Pause = 2 * Calendar.TicksPerYear;
+    /// <summary>The usual next question comes eight days later. A hot city comes sooner.</summary>
+    private const int Pause = 2 * Calendar.FourDays;
 
     /// <summary>What the neighbor wants to ask now, or null. The subject is the zone, or the building of the other city.</summary>
     public static (Purpose Purpose, int Subject)? Choose(World world, int city, int other, Relation relation, KnownBorders borders)

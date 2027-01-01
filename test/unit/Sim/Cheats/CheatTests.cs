@@ -58,13 +58,13 @@ public sealed class CheatTests
     }
 
     [Fact]
-    public void Food_is_bread_for_one_day_and_lies_beside_the_people_without_a_store()
+    public void Food_is_bread_for_one_season_and_lies_beside_the_people_without_a_store()
     {
         var town = Town(hasStore: false);
         Use(town, CheatKind.Food);
 
         // Six grown people eat 600 each in a day, and a loaf has 150.
-        Assert.Equal(24, Lying(town.World, Good.Bread));
+        Assert.Equal(24 * Calendar.DaysPerSeason, Lying(town.World, Good.Bread));
     }
 
     [Fact]

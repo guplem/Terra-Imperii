@@ -326,7 +326,7 @@ public sealed class DiplomacyWordTests
         town.World.Destroy(trade);
         town.World.Set(town.World.Create(), new SharedView(city, 0, Calendar.TicksPerYear));
         var deal = Assert.Single(Deals());
-        Assert.Equal(("It ends in Spring, year 2", false, true), (deal.State, deal.IsWaiting, deal.IsView));
+        Assert.Equal(("It ends in Spring, day 1, year 2", false, true), (deal.State, deal.IsWaiting, deal.IsView));
         Assert.Null(RelationWords.NextDeal(town.World, English, city, Deals()));
         Assert.Equal("All is quiet.", RelationWords.Summary(town.World, English, city));
     }

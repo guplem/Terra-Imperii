@@ -137,7 +137,7 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
             // The goods that a deal gives to another city are not for the own houses. Each home also burns wood in winter,
             // and one that waits for its family will do it too.
             bool IsFree(Good good) => DealRules.Owed(world, city, good, DealParts.None) is var promised && (promised == 0
-                || Supply.Spare(world, city, good) >= promised + cost[good] + (good == Good.Wood ? mayor.WoodReserve + (homes * Pantry.LogsPerWinterDay) : 0));
+                || Supply.Spare(world, city, good) >= promised + cost[good] + (good == Good.Wood ? mayor.WoodReserve + (homes * Pantry.LogsPerWinter) : 0));
         }
 
         private bool Build(BuildingType type, int from)

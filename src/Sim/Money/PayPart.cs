@@ -4,7 +4,7 @@ namespace Terra.Sim.Money;
 
 /// <summary>
 /// The part of the usual pay that the chest gives, in percent. A nearly empty chest gives less, so that nobody stands without
-/// pay in the evening. A chest with more than the pay of a year gives more, or the coins of a city that stopped to grow would
+/// pay in the evening. A chest with more than the pay of four days gives more, or the coins of a city that stopped to grow would
 /// all end in the chest, and no family could buy a comfort.
 /// </summary>
 internal static class PayPart
@@ -27,7 +27,7 @@ internal static class PayPart
     /// <param name="now">The part until this look.</param>
     /// <param name="coins">What lies in the chest.</param>
     /// <param name="day">The full pay of a day.</param>
-    /// <param name="year">The full pay of the last year, or 0 when the city does not pay for a whole year yet.</param>
+    /// <param name="year">The full pay of the last four days, or 0 when the city does not pay for so long yet.</param>
     public static int Next(int now, long coins, long day, long year)
     {
         var low = day * LowChest / 100;
@@ -39,7 +39,7 @@ internal static class PayPart
         return Math.Max(Usual, Math.Clamp(goal, Math.Max(now, Usual) - Step, Math.Max(now, Usual - Step) + Step));
     }
 
-    /// <summary>The full pay of the last year, or 0 when the city does not pay for a whole year yet.</summary>
-    public static long YearOf(Chest chest) =>
-        chest.Past.Items.Count < Calendar.DaysPerYear ? 0 : chest.Past.Items.TakeLast(Calendar.DaysPerYear).Sum(day => day.Due);
+    /// <summary>The full pay of the last four days, or 0 when the city does not pay for so long yet.</summary>
+    public static long BookOf(Chest chest) =>
+        chest.Past.Items.Count < Budget.Days ? 0 : chest.Past.Items.TakeLast(Budget.Days).Sum(day => day.Due);
 }

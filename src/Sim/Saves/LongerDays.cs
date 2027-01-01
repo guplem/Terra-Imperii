@@ -63,8 +63,8 @@ internal static class LongerDays
 
         // The wool, the work of a tool and the last meals are ticks too, but not the time of a thing.
         Change(saved, "Herding.Flock.Fleece", Part);
-        Amounts(saved, "Work.ToolWear", "Ticks");
-        Amounts(saved, "Homes.Table", "Last");
+        Amounts(saved, "Work.ToolWear", "Ticks", Part);
+        Amounts(saved, "Homes.Table", "Last", Part);
 
         // The seconds of the last look at each place, or -1 for now.
         Change(saved, "Sight.SightPart", part => part["Looks"] = part["Looks"] is int[] looks ? Array.ConvertAll(looks, look => look > 0 ? (int)Long(look - 1) + 1 : look) : null);
@@ -77,21 +77,21 @@ internal static class LongerDays
     // An amount is a smaller number than a time.
     private static long Part(long ticks) => Math.Clamp(Long(ticks), int.MinValue, int.MaxValue);
 
-    private static void Change(SavedWorld saved, string name, Func<long, long> change)
+    internal static void Change(SavedWorld saved, string name, Func<long, long> change)
     {
         var dot = name.LastIndexOf('.');
         var field = name[(dot + 1)..];
         Change(saved, name[..dot], thing => thing[field] = change((long)thing[field]!));
     }
 
-    private static void Amounts(SavedWorld saved, string kind, string field) => Change(saved, kind, thing =>
+    internal static void Amounts(SavedWorld saved, string kind, string field, Func<long, long> change) => Change(saved, kind, thing =>
     {
         var amounts = (SavedThing)thing[field]!;
-        amounts["_of"] = new SavedAmounts([.. ((SavedAmounts)amounts["_of"]!).Items.Select(item => (item.Name, Part(item.Amount)))]);
+        amounts["_of"] = new SavedAmounts([.. ((SavedAmounts)amounts["_of"]!).Items.Select(item => (item.Name, change(item.Amount)))]);
     });
 
     // Not each old save has the kind.
-    private static void Change(SavedWorld saved, string kind, Action<SavedThing> change)
+    internal static void Change(SavedWorld saved, string kind, Action<SavedThing> change)
     {
         foreach (var known in saved.Kinds.Where(known => known.Name == Rules + kind))
         {

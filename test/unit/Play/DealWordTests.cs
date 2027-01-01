@@ -173,8 +173,8 @@ public sealed class DealWordTests
         Assert.Equal(("Agreed deal", "They come for it", "0 of 6"), (Row().Title, Row().Gives[0].State, Row().Gives[0].Count));
         Assert.Equal(("Nobody is free now", "0 of 2"), (Row().Gets[0].State, Row().Gets[0].Count));
 
-        // Four seasons to carry, and the winter does not count. The peace ends after one year, so it has its own end.
-        Assert.Equal(("Before: Spring, year 3", "Until: Spring, year 2", ""), (Row().Gives[0].More, Row().Gets[1].State, Row().Gets[1].Count));
+        // Six days to carry, and a winter would not count. The peace ends after one year, so it has its own end.
+        Assert.Equal(("Before: Autumn, day 1, year 1", "Until: Spring, day 1, year 2", ""), (Row().Gives[0].More, Row().Gets[1].State, Row().Gets[1].Count));
         town.Until(() => town.World.All<Promise>().Count == 1, 3 * DealTown.Day);
 
         // The peace still lasts, and what is done stays in sight.
@@ -267,7 +267,7 @@ public sealed class DealWordTests
     public void In_the_fog_the_window_tells_no_secret_and_says_when_we_saw_it()
     {
         var town = new DealTown(theirs: [(Good.Bread, 90)]);
-        town.Run((5 * Calendar.TicksPerDay) + 10);
+        town.Run(Calendar.TicksPerYear + Calendar.TicksPerDay + 10);
         Assert.DoesNotContain("Stone", Board(town, false));
         Sights.Begin(town.World, new Vision(true, true));
         Assert.Contains("Stone", Board(town, false));
@@ -279,7 +279,7 @@ public sealed class DealWordTests
         Assert.Equal(("We do not know what they will say.", "Nobody of us saw their stores.", null), (Guess(town, draft).Words, Guess(town, draft).Reason, Guess(town, draft).IsYes));
 
         var news = town.World.Create();
-        var seen = StoreNews.Look(town.World, 0, town.City) with { Seen = (4 * Calendar.TicksPerDay) + 100, Wood = 0, FoodDays = 2_000 };
+        var seen = StoreNews.Look(town.World, 0, town.City) with { Seen = Calendar.TicksPerYear + 100, Wood = 0, FoodDays = 2_000 };
         town.World.Set(news, seen);
         Assert.Equal(("They will probably say yes.", "In spring they were short of wood."), (Guess(town, draft).Words, Guess(town, draft).Reason));
         town.World.Set(news, seen with { Seen = 100 });

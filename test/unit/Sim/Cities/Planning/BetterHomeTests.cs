@@ -45,12 +45,12 @@ public sealed class BetterHomeTests
     public void A_city_with_full_homes_changes_them_in_the_warm_months(int season, int changes)
     {
         var town = Town((Good.Wood, 60), (Good.Stone, 14), (Good.Bricks, 16));
+        town.WaitUntil(season * Calendar.TicksPerSeason);
         var hut = town.Building(BuildingType.Hut, 40, 40);
         for (var i = 0; Ownership.All<Needs>(town.World, Ownership.FirstCity).Count < town.World.Get<Building>(hut).Kind.Home!.Beds; i++)
         {
             town.Settler(30 + i, 60);
         }
-        town.WaitUntil(season * Calendar.TicksPerDay);
         Assert.Equal(changes, CityPlannerTests.Decide(town, Better(1)).OfType<Replace>().Count());
     }
 

@@ -38,7 +38,7 @@ def build(m):
     m.marker("Seat1", -1.45, -2.35, F, 135)
     m.marker("Seat2", 1.25, -1.5, F, -90)
     m.marker("Smoke", 0.95, 2.1, 3.7)  # over the hood for the wind, which is above the oven
-    m.marker("StockWood_2x1x4_posts", 3.063, -3.976, 0)  # beside the door
+    m.marker("StockWood_2x1x4_posts_each3", 3.063, -3.976, 0)  # beside the door
     m.marker("StockBread_1x1x2_each12", 0.12, 0.23, F)
     m.marker("StockGrain_1x1x1_each7", -0.16, 1.82, F)
     m.marker("StockBerries_1x1x1_each7", -0.45, 0.5, F)

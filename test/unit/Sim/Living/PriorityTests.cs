@@ -75,9 +75,9 @@ public sealed class PriorityTests
     public void A_long_walk_to_work_ends_when_a_winter_night_comes()
     {
         var town = new SmallTown(120);
-        town.WaitUntil(3 * Day);
+        town.WaitUntil(3 * Calendar.TicksPerSeason);
         var home = town.Building(BuildingType.Hut, 20, 60, 0, (Good.Wood, 5));
-        town.WaitUntil((3 * Day) + Clock.NightStart - 60);
+        town.WaitUntil((3 * Calendar.TicksPerSeason) + Clock.NightStart - 60);
         var (worker, sent) = (town.Settler(24, 70, needs: Fine with { Warmth = 600 }), town.Settler(26, 70, needs: Fine));
         foreach (var person in new[] { worker, sent })
         {
@@ -165,7 +165,7 @@ public sealed class PriorityTests
     {
         var town = new SmallTown();
         var home = town.Building(BuildingType.Hut, 30, 30);
-        town.WaitUntil((3 * Day) + Clock.NightStart + (Day / 15));
+        town.WaitUntil((3 * Calendar.TicksPerSeason) + Clock.NightStart + (Day / 15));
         var person = town.Settler(31, 31, needs: Fine with { Warmth = 160 });
         town.World.Set(person, new Resident(home.Id));
         town.Until(() => town.World.TryGet<Doing>(person, out var doing) && doing.Act.Deed == Deed.Sleep, 200);
@@ -181,7 +181,7 @@ public sealed class PriorityTests
         var town = new SmallTown();
         var home = town.Building(BuildingType.Hut, 30, 30);
         town.Building(BuildingType.Store, 44, 30, 0, (Good.Wood, 20));
-        town.WaitUntil((3 * Day) + Clock.NightStart + (Day / 15));
+        town.WaitUntil((3 * Calendar.TicksPerSeason) + Clock.NightStart + (Day / 15));
         for (var i = 0; i < 4; i++)
         {
             town.Settler(30 + i, 34, needs: Fine with { Warmth = 160 });

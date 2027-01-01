@@ -40,8 +40,8 @@ internal static class Pace
             }
         });
         var book = PeopleKinds.Of(people).Book;
-        var minutes = years * Calendar.TicksPerYear / Minute;
-        Console.WriteLine($"{lands} lands (from {first}) of {people}, {years} years of {Calendar.TicksPerYear / Minute} minutes. The minute when the middle city learned each piece, and in brackets how many cities never did.");
+        var minutes = years * Calendar.FourDays / Minute;
+        Console.WriteLine($"{lands} lands (from {first}) of {people}, {years} years of {Calendar.FourDays / Minute} minutes. The minute when the middle city learned each piece, and in brackets how many cities never did.");
         Console.WriteLine();
         Console.WriteLine($"| Piece | {string.Join(" | ", Players)} |");
         Console.WriteLine($"| --- |{string.Concat(Players.Select(_ => " --: |"))}");
@@ -83,7 +83,7 @@ internal static class Pace
         var player = kind == 2 ? null : new Player(true) { HasSchool = kind == 0 };
         int[] cities = [.. world.All<City>().Select(item => item.Entity.Id).Prepend(Ownership.FirstCity).Take(2)];
         Life[] lives = [new([], []), new([], [])];
-        while (world.Now < (long)years * Calendar.TicksPerYear)
+        while (world.Now < (long)years * Calendar.FourDays)
         {
             player?.Tick(world);
             world.Tick();

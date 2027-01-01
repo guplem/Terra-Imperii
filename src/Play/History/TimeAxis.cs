@@ -13,12 +13,12 @@ internal static class TimeAxis
     {
         if (to - from <= Calendar.TicksPerYear + CityHistory.Interval)
         {
-            return [.. Starts(Calendar.TicksPerDay).Select(at => new AxisWord(at, texts[$"season.{CityWords.Seasons[(int)Clock.SeasonOf(at)]}"]))];
+            return [.. Starts(Calendar.TicksPerSeason).Select(at => new AxisWord(at, texts[$"season.{CityWords.Seasons[(int)Clock.SeasonOf(at)]}"]))];
         }
         var years = ((to - from) / Calendar.TicksPerYear) + 1;
         return [.. Starts(Calendar.TicksPerYear * ((years + MostYears - 1) / MostYears)).Select(at => new AxisWord(at, texts["life.year", (at / Calendar.TicksPerYear) + 1]))];
 
-        // The first word belongs to the start of the chart, and the others to a new day or year.
+        // The first word belongs to the start of the chart, and the others to a new season or year.
         IEnumerable<long> Starts(long step)
         {
             yield return from;

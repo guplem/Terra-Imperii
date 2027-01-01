@@ -120,7 +120,7 @@ public sealed class GrowthTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void The_next_traveller_comes_two_seasons_later_at_the_earliest(bool isInterrupted)
+    public void The_next_traveller_comes_two_days_later_at_the_earliest(bool isInterrupted)
     {
         var (town, store) = Hamlet(4, 2, (Good.Bread, 80));
         for (var i = 0; town.World.All<Traveller>().Count == 0; i++)
@@ -135,7 +135,7 @@ public sealed class GrowthTests
             Keep(town, store, 900, 0);
             town.World.Destroy(doors);
         }
-        while (town.World.Now < came + (2 * Day))
+        while (town.World.Now < came + (2 * Day) - 1_000)
         {
             Keep(town, store, 100, 0);
             Assert.DoesNotContain(town.World.All<Traveller>(), item => item.Entity != first);

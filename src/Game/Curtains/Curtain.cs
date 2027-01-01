@@ -118,7 +118,7 @@ internal sealed partial class Curtain : CanvasLayer
         _asked++;
         (_map.Texture, _name.Text, _place.Text) = (null, "", "");
         _lastTip = LoadingTips.Next(_lastTip, Random.Shared.Next());
-        _tip.Text = Language.Texts[LoadingTips.Key(_lastTip)];
+        _tip.Text = Language.Texts[LoadingTips.Key(_lastTip), Terra.Sim.Core.Calendar.DaysPerSeason];
         foreach (var part in (Control[])[_map, _name, _place, _tip, _bar])
         {
             part.Modulate = Colors.Transparent;

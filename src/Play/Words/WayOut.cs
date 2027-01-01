@@ -81,11 +81,11 @@ public sealed record WayOut(StepKind? Kind, string Help, BuildingType? Type = nu
             : Repair(world, texts, weak, camps.Sum(camp => land.Logs[camp.Id]) < needed ? texts["growth.advice.few-trees"] : null);
     }
 
-    // What the woodcutters of this place bring until the first snow, when they cut as much as a busy camp does in a usual year.
+    // What the woodcutters of this place bring until the first snow, when they cut as much as a busy camp does usually.
     private static long Coming(World world, Entity camp)
     {
-        var left = Math.Max(0, Calendar.TicksPerYear - Calendar.TicksPerDay - (world.Now % Calendar.TicksPerYear));
-        return HireSystem.Workers(world, camp).Count * (long)WoodNear.OfACutter * left / Calendar.TicksPerYear;
+        var left = Math.Max(0, Calendar.TicksPerYear - Calendar.TicksPerSeason - (world.Now % Calendar.TicksPerYear));
+        return HireSystem.Workers(world, camp).Count * (long)WoodNear.OfACutter * left / Calendar.FourDays;
     }
 
     private static WayOut? Food(World world, Texts texts)
@@ -153,7 +153,7 @@ public sealed record WayOut(StepKind? Kind, string Help, BuildingType? Type = nu
             : young is { } place ? new(null, texts["notice.help.new-place", texts[$"building.{place}"]]) : pick;
     }
 
-    // The place of this kind that got ready last, when that was less than a season ago. It is null when no such place stands any more.
+    // The place of this kind that got ready last, when that was less than a day ago. It is null when no such place stands any more.
     private static BuildingType? Newest(World world, Role role) => CityHistory.Of(world)?.Marks.Items
         .LastOrDefault(mark => mark.Kind == MarkKind.Built && BuildingKinds.RoleOf(mark.Type) == role && world.Now - mark.At < Calendar.TicksPerDay
             && world.Ours<Building>().Any(item => item.Component.Type == mark.Type && Storage.IsReady(world, item.Entity)))?.Type;

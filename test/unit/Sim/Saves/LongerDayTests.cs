@@ -48,7 +48,8 @@ public sealed class LongerDayTests
     {
         var world = Opened(new Grief(OldNow));
         Assert.Equal(Now, world.Now);
-        Assert.Equal((Season.Autumn, 2), (Clock.SeasonOf(world.Now), (int)(world.Now / Calendar.TicksPerYear)));
+        // A season was one day then.
+        Assert.Equal((2, 2), ((int)(world.Now / Calendar.TicksPerDay % 4), (int)(world.Now / Calendar.FourDays)));
         Assert.Equal(Calendar.TicksPerDay / 2, Clock.TimeOfDay(world.Now));
     }
 
@@ -56,7 +57,7 @@ public sealed class LongerDayTests
     public void What_the_calendar_counts_gets_longer_with_it()
     {
         Assert.Equal((OldNow - OldDay) * 3 / 2, After(new Grief(OldNow - OldDay)).Since);
-        Assert.Equal(Now + (Calendar.TicksPerYear / 2), After(new Garment(OldNow + (OldYear / 2))).Until);
+        Assert.Equal(Now + (Calendar.FourDays / 2), After(new Garment(OldNow + (OldYear / 2))).Until);
         Assert.Equal(Now + Hearth.LogTicks, After(new Hearth(OldNow + 800)).LitUntil);
 
         // A field is as ripe as before.
@@ -78,8 +79,7 @@ public sealed class LongerDayTests
         Assert.Equal(Body.Age(before, OldNow - OldDay), grave.Age);
         Assert.Equal((Now - Calendar.TicksPerDay, Grave.NoPlace), (grave.Died, grave.Laid));
 
-        // Half of the old 54,000 warm ticks are gone.
-        Assert.InRange(After(new Sapling(TreeKind.Pine, 900, 0, OldNow - 27_000 - OldDay)).Grown(Now), 420, 580);
+        Assert.Equal(Now - 27_000, After(new Sapling(TreeKind.Pine, 900, 0, OldNow - 27_000)).Since);
     }
 
     [Fact]

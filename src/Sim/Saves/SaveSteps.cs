@@ -372,6 +372,8 @@ internal static class SaveSteps
         CountedKnowledge.Begin,
         // 54: a game can allow cheats. No older game does.
         saved => Add(saved, "Terra.Sim.Terrain.GameChoices", "Cheats", 0L),
+        // 55: a season has three days. Before, it was one day.
+        LongerSeasons.Begin,
     ];
 
     // Not each old save has the kind.

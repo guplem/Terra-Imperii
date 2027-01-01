@@ -37,7 +37,7 @@ internal static class Match
         }
         var watches = cities.Select((city, place) => new CityWatch(world, city, place)).ToArray();
         var wars = new WarWatch(world, cities);
-        for (var i = 1; i <= years * Calendar.TicksPerYear; i++)
+        for (var i = 1; i <= years * Calendar.FourDays; i++)
         {
             robot?.Tick(world);
             world.Tick();

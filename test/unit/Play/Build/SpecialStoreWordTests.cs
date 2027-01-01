@@ -17,7 +17,7 @@ namespace Terra.Play.Tests.Build;
 // Before the click, the player knows what a special store keeps. When the general stores are too small, somebody says so.
 public sealed class SpecialStoreWordTests
 {
-    private const int Autumn = 2 * Calendar.TicksPerDay;
+    private const int Autumn = 2 * Calendar.TicksPerSeason;
 
     private static readonly Texts English = Texts.Load("en");
     private static readonly Texts Spanish = Texts.Load("es");
@@ -74,7 +74,7 @@ public sealed class SpecialStoreWordTests
         var store = CarelessTown(12, 60);
         var advice = Advice("notice.wood-room")!;
         Assert.Equal((BuildingType.Yard, store.Id, true), (advice.Build, advice.Target, advice.IsRemark));
-        Assert.Equal("The winter fires and the next buildings need 100 logs in the stores, and there is room for 80. Build a builders' yard", advice.Text);
+        Assert.Equal("The winter fires and the next buildings need 220 logs in the stores, and there is room for 80. Build a builders' yard", advice.Text);
 
         // Somebody builds it, so nobody has to say it again. The ready yard has room enough.
         _town.Site(BuildingType.Yard, 2, 30);
@@ -82,10 +82,10 @@ public sealed class SpecialStoreWordTests
     }
 
     [Theory]
-    [InlineData(6, 60, Autumn)]
+    [InlineData(2, 60, Autumn)]
     [InlineData(12, 10, Autumn)]
-    [InlineData(12, 60, Autumn - Calendar.TicksPerDay)]
-    [InlineData(12, 60, Autumn + Calendar.TicksPerDay)]
+    [InlineData(12, 60, Autumn - Calendar.TicksPerSeason)]
+    [InlineData(12, 60, Autumn + Calendar.TicksPerSeason)]
     public void There_is_no_advice_when_the_room_is_enough_the_stores_are_empty_or_it_is_not_autumn(int homes, int logs, int day)
     {
         CarelessTown(homes, logs, day);

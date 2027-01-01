@@ -35,7 +35,7 @@ def build(m):
         m.marker(f"Seat{2 * n + 2}", x, 0.68, 0.12)
     m.marker("Smoke", -2.35, 1.7, 3.5)  # the fire is at one side of the kitchen
     m.marker("SiteBricks", -2.4, -4.85, 0)
-    m.marker("StockWood_2x1x4_posts", 4.312, 0.226, 0, 90)
+    m.marker("StockWood_2x1x4_posts_each3", 4.312, 0.226, 0, 90)
     m.marker("StockBread_1x1x2_each16", -0.17, 1.1, 0.12)
     m.marker("StockGrain_1x1x1_each10", -0.17, -0.1, 0.12)
     m.marker("StockBerries_1x1x1_each10", -0.2, 0.5, 0.12)

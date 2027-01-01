@@ -29,7 +29,7 @@ internal static class Lives
     private const int Look = 50;
 
     /// <summary>The first year shows a village. The wood of a city is only interesting after it.</summary>
-    private const int Beginning = Calendar.TicksPerYear;
+    private const int Beginning = Calendar.FourDays;
 
     public static void Print(int seeds, int years, bool hasAll, Importance wood, Materials materials, int neighbors, LandScale scale, int first = 1, bool isGoodOnly = false)
     {
@@ -82,7 +82,7 @@ internal static class Lives
         }
         var own = new Life(Ownership.FirstCity);
         Life[] others = [.. world.All<City>().Select(item => new Life(item.Entity.Id))];
-        while (world.Now < (long)years * Calendar.TicksPerYear)
+        while (world.Now < (long)years * Calendar.FourDays)
         {
             player.Tick(world);
             world.Tick();
@@ -109,7 +109,7 @@ internal static class Lives
             + $"{Sum(log => log.DiedOfHunger)} | {Sum(log => log.DiedOfThirst)} | {Sum(log => log.DiedOfCold)} | {Mean(life => life.MostLogs)} | {Mean(life => life.MeanLogs)} | "
             + $"{Mean(life => life.OldestPile / (double)Calendar.TicksPerDay, "0.0")} | {lives.Select(life => life.OldestPile / (double)Calendar.TicksPerDay).DefaultIfEmpty(0).Max().ToString("0.0", CultureInfo.InvariantCulture)} | {Mean(life => life.HungryShare)} | {(places == 0 ? "" : $"{lives.Sum(life => life.Farmers) * 100 / places}")} | "
             + $"{Mean(life => life.Dug)} | {lives.Select(life => life.MostInAYear).DefaultIfEmpty(0).Max()} | {Mean(life => life.LeastLeft)} | {lives.Sum(life => life.EmptyZones)} | "
-            + $"{string.Join(' ', lives.Where(life => life.FirstQuestion > 0).Select(life => (life.FirstQuestion / (double)Calendar.TicksPerYear).ToString("0.0", CultureInfo.InvariantCulture)))} | {Mean(life => life.ToolsMade, "0.0")} | {Mean(life => life.ToolsBroken, "0.0")} |");
+            + $"{string.Join(' ', lives.Where(life => life.FirstQuestion > 0).Select(life => (life.FirstQuestion / (double)Calendar.FourDays).ToString("0.0", CultureInfo.InvariantCulture)))} | {Mean(life => life.ToolsMade, "0.0")} | {Mean(life => life.ToolsBroken, "0.0")} |");
     }
 
     /// <summary>What the program saw of one city.</summary>
@@ -172,7 +172,7 @@ internal static class Lives
             Dug = _zones.Values.Sum(zone => zone.Whole - zone.Left);
             EmptyZones = _zones.Values.Count(zone => zone.Left == 0);
             LeastLeft = _zones.Values.Select(zone => zone.Share).DefaultIfEmpty(100).Min();
-            if (world.Now % Calendar.TicksPerYear == 0)
+            if (world.Now % Calendar.FourDays == 0)
             {
                 (MostInAYear, _dugBefore) = (Math.Max(MostInAYear, Dug - _dugBefore), Dug);
             }

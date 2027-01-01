@@ -84,7 +84,7 @@ internal sealed class HomeChanges(Ways ways)
         }
         var work = CostEstimates.Down(world, ways, old, city).Total + CostEstimates.Of(world, ways, next, city: city).Total;
         var hands = Math.Clamp(Ownership.All<Citizen>(world, city).Count(item => Body.IsAdult(item.Component, world.Now)), 1, Builders);
-        return work * (long)Calendar.TicksPerDay / CostEstimates.WorkDay / hands <= Calendar.TicksPerDay - Clock.TimeOfDay(world.Now);
+        return work * (long)Calendar.TicksPerDay / CostEstimates.WorkDay / hands <= Calendar.TicksPerSeason - Clock.TimeOfSeason(world.Now);
     }
 
     /// <summary>The goods for this change are here, or people of the site can gather them.</summary>

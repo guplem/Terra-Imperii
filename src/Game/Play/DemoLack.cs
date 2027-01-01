@@ -84,7 +84,7 @@ internal static class DemoLack
         }
 
         // With two thirds of the wood, the rules do not hurry, so the choice of the player counts.
-        world.Set(stores[0], new Stock(isWood ? Amounts.Of((Good.Bread, 200), (Good.Wood, homes.Length * Pantry.LogsPerWinterDay * 2 / 3)) : Amounts.Of((Good.Wood, 80))));
+        world.Set(stores[0], new Stock(isWood ? Amounts.Of((Good.Bread, 200), (Good.Wood, homes.Length * Pantry.LogsPerWinter * 2 / 3)) : Amounts.Of((Good.Wood, 80))));
         if (!isWood)
         {
             foreach (var wild in world.All<Wild>().Select(item => item.Entity).Concat(world.All<WildHerd>().Select(item => item.Entity)).ToArray())

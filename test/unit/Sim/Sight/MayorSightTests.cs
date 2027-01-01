@@ -231,7 +231,7 @@ public sealed class MayorSightTests
         Assert.True(Scouts.IsLooking(town.World, city, first));
         Assert.False(Scouts.IsLooking(town.World, city, second));
         Assert.Single(town.World.All<Journey>());
-        town.Run(3 * Calendar.TicksPerDay);
+        town.Run(3 * Calendar.TicksPerSeason);
         Assert.True(Clock.IsWinter(town.World.Now));
         Assert.False(Scouts.IsLooking(town.World, city, second));
     }

@@ -57,7 +57,7 @@ public sealed class FirstLoadTests
     {
         var store = _town.Building(BuildingType.Store, 30, 24);
         var hut = _town.Building(BuildingType.Hut, 10, 24);
-        _town.WaitUntil(2 * Day);
+        _town.WaitUntil(2 * Calendar.TicksPerSeason);
         var me = _town.Settler(20, 20);
         _town.Run(1);
         Assert.Equal(hut.Id, _town.HomeOf(me));

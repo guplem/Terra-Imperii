@@ -35,7 +35,7 @@ internal static class RomanBook
 
         // Who mills the grain of others must weigh it. So the first market needs no school.
         new(Piece.Weights, Statistic.SacksMilled, 75),
-        new(Piece.Accounts, Statistic.LessonsGiven, 60, Piece.Writing, Piece.Weights),
+        new(Piece.Accounts, Statistic.LessonsGiven, 50, Piece.Writing, Piece.Weights),
         new(Piece.Herbs, Statistic.WildFoodGathered, 230),
     ];
 }

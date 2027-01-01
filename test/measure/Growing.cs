@@ -33,7 +33,7 @@ internal static class Growing
         var games = new Life[Players.Length * lands];
         Parallel.For(0, games.Length, new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount }, game =>
             games[game] = Play((ulong)(first + (game % lands)), game / lands, years));
-        Console.WriteLine($"{lands} lands (from {first}), for at most {years} years of {Calendar.TicksPerYear / Minute} minutes. Minutes of play until a city has so many people for the first time.");
+        Console.WriteLine($"{lands} lands (from {first}), for at most {years} years of {Calendar.FourDays / Minute} minutes. Minutes of play until a city has so many people for the first time.");
         for (var player = 0; player < Players.Length; player++)
         {
             Life[] lives = [.. games.Skip(player * lands).Take(lands)];
@@ -76,7 +76,7 @@ internal static class Growing
         var at = Enumerable.Repeat(-1, 200).ToArray();
         var people = 0;
         Dictionary<BuildingType, int> first = [];
-        while (world.Now < (long)years * Calendar.TicksPerYear && at[Enough] < 0)
+        while (world.Now < (long)years * Calendar.FourDays && at[Enough] < 0)
         {
             player?.Tick(world);
             world.Tick();

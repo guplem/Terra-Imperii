@@ -27,8 +27,8 @@ internal sealed class MoneyBook
         }
         var poor = families.Count(family => Purses.Of(world, family[0]) is { } purse && purse.Yesterday(world.Now).Given > 0);
         // A family that worked and bought for some days: does its pay cover its food and wood at the normal prices?
-        var settled = families.Select(family => Purses.Of(world, family[0])).OfType<Purse>().Where(purse => purse.Past.Items.Count >= Calendar.DaysPerYear).ToArray();
-        var isSettled = world.Now - chest.SaleSince > (Calendar.DaysPerYear + 1) * Calendar.TicksPerDay && settled.Length > 0;
+        var settled = families.Select(family => Purses.Of(world, family[0])).OfType<Purse>().Where(purse => purse.Past.Items.Count >= Calendar.DaysPerHour).ToArray();
+        var isSettled = world.Now - chest.SaleSince > (Calendar.DaysPerHour + 1) * Calendar.TicksPerDay && settled.Length > 0;
         var low = isSettled ? settled.Count(purse => purse.EarnsTooLittle) * 100.0 / settled.Length : double.NaN;
         _days.Add((world.Now, chest, purses[purses.Length / 2], poor * 100.0 / purses.Length, chest.PaySince < world.Now - Calendar.TicksPerDay, Terra.Sim.Moods.Mood.Average(world, Ownership.FirstCity), low));
         if (CoinRules.All(world) != chest.Struck - chest.Gone)
@@ -47,7 +47,7 @@ internal sealed class MoneyBook
         Console.WriteLine("| --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: |");
         for (var year = 0; year < years; year++)
         {
-            var all = cities.Select(city => city._days.Where(day => (day.Tick - 1) / Calendar.TicksPerYear == year).ToArray()).Where(days => days.Length > 0).ToArray();
+            var all = cities.Select(city => city._days.Where(day => (day.Tick - 1) / Calendar.FourDays == year).ToArray()).Where(days => days.Length > 0).ToArray();
             var ends = all.Select(days => days[^1]).ToArray();
             var whole = all.SelectMany(days => days).Where(day => day.IsWhole).ToArray();
             string Mean<T>(IReadOnlyList<T> of, Func<T, double> value) => of.Count == 0 ? "" : of.Average(value).ToString("0", CultureInfo.InvariantCulture);

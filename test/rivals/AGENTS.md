@@ -13,6 +13,7 @@ A rival must be interesting to live beside, not only strong. It uses the orders 
 - **The skills must stay apart.** After a change, `bun run rivals skills --lands=100 --from=<number>` must give each skill at least 70 wins of 100 against the one below. When you make one better, move the others too.
 - **`bun run rivals robot <version>`** puts the mayor and a robot that plays like a person in the same place. "Very hard" must grow at least as well.
 - **A land** is a map from a number. A city has place 1 (the one of the player) or place 2 (the one of the neighbor). Only place 2 sends messengers today.
+- **A year of `rivals` is a round of four days,** one hour at normal speed. It does not follow the seasons.
 - **`bun run rivals`** plays the games. All its commands stand at the top of `scripts/rivals.ts`. 50 lands of five years take about 3 minutes on 4 cores, and two versions against each other take about 6.
 - **A new game begins with fog,** and the games of the tool do not. Before the PR, play also with `--vision=fog`, and on the dry real places with `--place=athens`.
 - **`bun run rivals places`** puts one neighbor alone on each place of each real map, with fog. It says if the city lives there, and when it finds the player. Run it for a new map, and after a change of `NeighborSite`.

@@ -12,14 +12,14 @@ namespace Terra.Sim.Homes;
 /// <summary>The food and the wood of the homes, and the food of the whole city.</summary>
 public static class Pantry
 {
-    /// <summary>The logs for one winter.</summary>
-    public const int WinterLogs = 6;
-
     /// <summary>The logs that a home burns in one day of winter, with some to spare.</summary>
     public const int LogsPerWinterDay = 5;
 
-    // Each of the four seasons is equally long.
-    private const int WinterTicks = Calendar.TicksPerYear / 4;
+    /// <summary>The logs that a home burns in one whole winter.</summary>
+    public const int LogsPerWinter = LogsPerWinterDay * Calendar.DaysPerSeason;
+
+    /// <summary>The logs that a home keeps for the winter: one more than it burns.</summary>
+    public const int WinterLogs = LogsPerWinter + 1;
 
     /// <summary>In winter, a home without wood calls louder than the oldest site: a wall can wait, and a cold child cannot.</summary>
     private const int ColdHome = 3_000;
@@ -41,8 +41,7 @@ public static class Pantry
     /// <summary>The logs that keep a home warm for this winter, or for the rest of it.</summary>
     internal static int WinterNeed(long now)
     {
-        var left = Clock.IsWinter(now) ? Calendar.TicksPerDay - Clock.TimeOfDay(now) : Calendar.TicksPerDay;
-        return ((LogsPerWinterDay * left) + Calendar.TicksPerDay - 1) / Calendar.TicksPerDay;
+        return ((LogsPerWinterDay * WinterLeft(now)) + Calendar.TicksPerDay - 1) / Calendar.TicksPerDay;
     }
 
     internal static bool Wants(Household household, Good good, int held, long now) => held < Least(household, good, now);
@@ -64,7 +63,9 @@ public static class Pantry
         var held = world.Get<Stock>(home).Held;
         if (GoodKinds.Of(good).Home == HomeUse.Winter)
         {
-            return held[good] >= WinterLogs / 2 ? 200 : Clock.IsWinter(world.Now) ? ColdHome : 800;
+            // In winter, a home with the logs of one day is not cold. Else half of the homes would call before each site for a whole season.
+            return Clock.IsWinter(world.Now) ? held[good] >= LogsPerWinterDay ? 200 : ColdHome
+                : held[good] >= WinterLogs / 2 ? 200 : 800;
         }
         if (GoodKinds.Of(good).Home == HomeUse.Kept)
         {
@@ -137,10 +138,13 @@ public static class Pantry
         Ownership.All<Site>(world, city).Sum(item => Math.Max(0, Storage.Room(world, item.Entity, Good.Wood)));
 
     /// <summary>The logs that this number of homes burns in one whole winter, with some to spare.</summary>
-    public static int WholeWinter(int homes) => FireNeed(homes, WinterTicks);
+    public static int WholeWinter(int homes) => FireNeed(homes, Calendar.TicksPerSeason);
 
     private static int FireNeed(World world, int city) =>
-        FireNeed(Ownership.All<Household>(world, city).Count, Clock.IsWinter(world.Now) ? WinterTicks - (int)(world.Now % WinterTicks) : WinterTicks);
+        FireNeed(Ownership.All<Household>(world, city).Count, WinterLeft(world.Now));
+
+    // The rest of this winter, or the whole next one.
+    private static int WinterLeft(long now) => Clock.IsWinter(now) ? Calendar.TicksPerSeason - Clock.TimeOfSeason(now) : Calendar.TicksPerSeason;
 
     private static int FireNeed(int homes, int ticks) => (int)((long)homes * LogsPerWinterDay * ticks / Calendar.TicksPerDay);
 

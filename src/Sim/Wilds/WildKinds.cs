@@ -36,6 +36,8 @@ public sealed class WildKind(Good good, int most, int ticks, Regrowth comes, Sea
 
     public Season From => from;
 
+    public Season To => to;
+
     public bool IsRipe(Season season) => season >= from && season <= to;
 }
 

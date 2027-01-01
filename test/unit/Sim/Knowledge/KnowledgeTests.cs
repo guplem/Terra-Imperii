@@ -117,7 +117,7 @@ public sealed class KnowledgeTests
         // The notice of the player also counts the logs of the open sites. The school stops only for a home that can get cold.
         town.World.Set(town.World.Create(), new Notice(NoticeKind.LittleFuel, Severity.Warning, new(0, 0), 0, 3, 0, 0));
         Assert.True(Storage.Wants(town.World, school, Good.Wood));
-        town.WaitUntil(Day);
+        town.WaitUntil(Calendar.TicksPerSeason);
         foreach (var (entity, _) in town.World.All<Stock>())
         {
             town.World.Set(entity, Stock.Empty);

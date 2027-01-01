@@ -2,7 +2,7 @@ using Godot;
 
 namespace Terra.Game.Interface;
 
-/// <summary>A thin line that fills: a season, a work or a goal.</summary>
+/// <summary>A thin line that fills: a work or a goal. The days of a season are `SeasonPills`.</summary>
 internal sealed partial class SeasonBar : Control
 {
     private float _share;

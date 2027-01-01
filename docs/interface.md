@@ -24,6 +24,8 @@ Each part has one meaning, one place, one color rule and one sign. Use these par
 
 **The next step** stands above the commands when the selected thing has a notice with a way out. It is one button with a picture and two or three words, such as "Build a hut" or "See the deal". So a click on a notice always does the same, and the player finds the way out in the panel. `NextSteps` in `src/Play/Words` chooses it. A step can also select what helps, such as a site or ripe plants, or raise the priority of a work. Its tip and the notice say the same.
 
+**The date of the top bar has one mark for each day of the season** (`SeasonPills`). A past day is full, today fills with the day, and the others are empty. A text that names a time to wait for says the day too: "Autumn, day 2, year 1".
+
 ## The menu of buildings
 
 It is a table, so it has two rows of steps: the types at its side and the stages at its top. `BuildMenu` and `OpenMenu` in `src/Play/Build` have its rules, and `CommandCard` draws it.

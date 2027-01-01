@@ -193,7 +193,7 @@ public sealed class StoreWorkTests
     public void A_cutter_with_a_log_goes_on_to_the_own_cold_home_after_a_pause()
     {
         var (town, _, cutter) = CampWithLogs(0, 0);
-        town.WaitUntil(2 * Calendar.TicksPerDay);
+        town.WaitUntil(2 * Calendar.TicksPerSeason);
         var home = town.Building(BuildingType.Hut, 40, 40);
         town.World.Set(home, new Household(1, false, 0, false, false));
         town.World.Set(cutter, new Resident(home.Id));

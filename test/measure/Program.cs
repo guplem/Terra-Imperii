@@ -2,11 +2,13 @@
 // and the size of a save after them.
 // Compare only runs on the same machine.
 // `bun run measure-rules --player=none` is the check of a change of food, wood, needs or work. It says pass or fail: see `StartCheck`.
+// A year of these tools is a round of four days, one hour at normal speed. It does not follow the seasons.
 // `--lands=20 --first=1 --years=5 --town-years=3` are its usual numbers, and `--all` shows each land.
+// `bun run measure-rules --hours=8 [--lands=20] [--first=1] [--town] [--all]` plays villages with no order, or towns of a good player, and prints their people after each hour. It compares two calendars, because an hour is always the same.
 // `bun run measure-rules --seeds=20 [--first=1] [--years=4] [--all] [--wood=0] [--neighbors=1] [--land=1]` plays 20 cities instead, and prints how their people lived. With `--wood=0` wood has a low importance from the start, and with 2 a high one. With `--materials=2` the materials are scarce, and with 1 endless.
 // With `--coins=1` the good player gets the market early, and with 2 the player also opens each store for families. Then a second table shows the chest and the purses in each year.
 // With coins, the player also chooses the steps of the budget (#354): `--food=2 --fuel=2 --comfort=1 --tax=3`. The words are in `Budget`. `--comforts=0` builds no potter, weaver, sheep or hunters. `--good=1` leaves out the careless player. `--pay=80` pays 80 % of the usual number for each work, and `--day=1` pays all work for the day.
-// `bun run measure-rules --reader=20 [--first=1] [--years=1] [--all]` plays villages with a player who only presses the buttons of the notices, and prints what each button was. Do it after a change of the notices about wood and food.
+// `bun run measure-rules --reader=20 [--first=1] [--years=3] [--all]` plays villages with a player who only presses the buttons of the notices, and prints what each button was. Do it after a change of the notices about wood and food.
 // `bun run measure-rules --costs=20 [--first=1] [--years=3] [--all]` compares the promised work of each site with the true work.
 // `bun run measure-rules --starts=20 [--years=5]` prints the first two hours of a good player, and how long a neighbor saves for one building.
 // `bun run measure-rules --patience=20 [--first=1] [--years=5] [--all]` prints how long the computer cities wait for a good of a building. Do it after a new good that buildings need.
@@ -38,9 +40,14 @@ if (args.Contains("--player=none"))
     Environment.ExitCode = StartReport.Print(Option("lands", 20), Option("first", 1), Option("years", 5), Option("town-years", 3), args.Contains("--all")) ? 0 : 1;
     return;
 }
+if (Option("hours", 0) is var hours and > 0)
+{
+    Hours.Print(Option("lands", 20), Option("first", 1), hours, args.Contains("--all"), args.Contains("--town"));
+    return;
+}
 if (Option("reader", 0) is var villages and > 0)
 {
-    Reader.Print(villages, Option("first", 1), Option("years", 1), args.Contains("--all"));
+    Reader.Print(villages, Option("first", 1), Option("years", 3), args.Contains("--all"));
     return;
 }
 if (Option("seeds", 0) is var seeds and > 0)

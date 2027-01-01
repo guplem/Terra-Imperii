@@ -19,7 +19,7 @@ internal static class LateStatistics
             return;
         }
         saved.Stores.Add(([.. cities], [.. cities.Select(_ => saved.Make(
-            $"{Names}Statistics", ("Since", saved.Now), ("Year", saved.Now / Calendar.TicksPerYear), ("Total", None(saved)), ("Before", None(saved))))]));
+            $"{Names}Statistics", ("Since", saved.Now), ("Year", saved.Now / LongerSeasons.OldYear), ("Total", None(saved)), ("Before", None(saved))))]));
     }
 
     private static SavedThing None(SavedWorld saved) => saved.Make($"{Names}Counts", ("_of", new SavedAmounts([])));

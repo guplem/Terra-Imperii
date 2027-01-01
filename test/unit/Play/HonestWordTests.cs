@@ -49,7 +49,7 @@ public sealed class HonestWordTests
         _town = new(160);
         var hut = _town.Building(BuildingType.Hut, 20, 20);
         var temple = _town.Building(BuildingType.Temple, 90, 20);
-        _town.WaitUntil((3 * Calendar.TicksPerDay) + Clock.NightStart + 10);
+        _town.WaitUntil((3 * Calendar.TicksPerSeason) + Clock.NightStart + 10);
         var person = _town.Settler(21, 25, 25, Needs.Fresh with { Warmth = 200 });
         _town.World.Set(person, new Resident(hut.Id));
         Assert.Equal(English["refusal.TooCold"], Ask([person.Id], temple).Title);

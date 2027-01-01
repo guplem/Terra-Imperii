@@ -218,7 +218,7 @@ public static class RelationWords
         .. world.All<Agreement>().Where(item => item.Component.Partner == Ownership.FirstCity && item.Component.Carrier == city && !NeighborNews.IsEmpty(world, city))
             .Select(item => DealOf(texts, item.Entity.Id, item.Component)),
         .. world.All<SharedView>().Where(item => item.Component is { To: Ownership.FirstCity } && item.Component.From == city)
-            .Select(item => new TradeLine(item.Entity.Id, Load.None, texts["deal.view"], texts["deal.view.until", CityWords.Date(texts, item.Component.Until)], IsView: true)),
+            .Select(item => new TradeLine(item.Entity.Id, Load.None, texts["deal.view"], texts["deal.view.until", CityWords.Day(texts, item.Component.Until)], IsView: true)),
     ];
 
     /// <summary>What the player can hope for when nothing goes on, or null.</summary>

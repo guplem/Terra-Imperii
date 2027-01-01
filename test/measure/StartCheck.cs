@@ -51,7 +51,7 @@ internal static class StartCheck
         for (var year = 1; year <= years; year++)
         {
             var (goods, looksOfYear) = (0L, 0);
-            while (world.Now < (long)year * Calendar.TicksPerYear)
+            while (world.Now < (long)year * Calendar.FourDays)
             {
                 world.Tick();
                 if (world.Now % Look != 0)

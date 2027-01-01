@@ -124,7 +124,7 @@ public static class DealRows
             return lost is null ? new(card, Done(texts, part, isOurs), Count(texts, part, 0), Level.Good, "")
                 : new(card, texts["deal.state.lost"], Count(texts, part, lost.Whole.Amount), Level.Bad, texts["deal.state.lost.help"]);
         }
-        var until = CityWords.Date(texts, promise.Due);
+        var until = CityWords.Day(texts, promise.Due);
         // The giver keeps its word for a year, but the place is for ever.
         var state = promise.Land != 0 ? texts["deal.state.ever"]
             : promise.IsLasting ? texts["deal.state.until", until]
