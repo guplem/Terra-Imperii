@@ -9,25 +9,25 @@ shot far-place.png
 
 # An empty home says how to give it to somebody.
 key Escape
-view Hut:6 30 30 50
-click Hut:6
+view Hut:5 30 30 50
+click Hut:5
 expect part:HowToMove
 shot far-empty.png
 key Escape
 view Store 45 30 45
 click person
 expect selected:1
-view Hut:6 30 30 50
-move Hut:6
+view Hut:5 30 30 50
+move Hut:5
 wait 1
 shot far-home-pointer.png
-right Hut:6
+right Hut:5
 expect answer:order.live-here
 pause off
 speed 4
 wait 8
 pause on
-click Hut:6
+click Hut:5
 expect selected:1
 shot far-home.png
 

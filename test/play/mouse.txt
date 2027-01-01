@@ -27,9 +27,16 @@ key Space
 click person:0
 shift-click other-person
 expect selected:2
+# Near enough that nobody stands before the place.
+look ChoppingPlace
+wheel 3
+wait 1
 right ChoppingPlace
 key Space
 until workers:ChoppingPlace 4
+wheel -3
+key H
+wait 1
 expect some:1
 
 # A tree by the button and not by a right click.
@@ -62,7 +69,7 @@ click part:Stage0
 click button:Q
 click place:Hut:2,14
 until site:Hut 3
-click Hut:3
+click Hut:2
 click button:V
 click place:Hut:-8,14
 until site:Hut:2 3

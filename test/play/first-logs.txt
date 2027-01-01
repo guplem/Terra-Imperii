@@ -25,6 +25,7 @@ key Esc
 key Esc
 expect site:Hut:4
 read-notices site-waits 5
+look ChoppingPlace
 click ChoppingPlace
 wait 1
 shot first-logs.png

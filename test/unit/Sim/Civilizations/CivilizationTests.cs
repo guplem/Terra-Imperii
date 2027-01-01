@@ -29,6 +29,7 @@ public sealed class CivilizationTests
     // the people and the news of a wedding stay out of them, so only another start or another rule changes them. The second number changed one
     // time with the coins, because the chest takes the number of an entity, and each person after it has the next one.
     // It changed again with #599, because a falling tree keeps who cut it and a notice can have several pieces. Without these two components it stayed the same.
+    // Both changed with #528, because Rome begins with less.
     [Fact]
     public void Rome_plays_as_before_the_civilizations()
     {
@@ -73,12 +74,12 @@ public sealed class CivilizationTests
         }
         Assert.Equal(Civilization.Rome, Culture.Of(world));
         Assert.Single(world.All<Culture>());
-        Assert.Equal(7814315173228450389UL, WithoutCulture());
+        Assert.Equal(12834799626014447188UL, WithoutCulture());
         for (var i = 0; i < 1_500; i++)
         {
             world.Tick();
         }
-        Assert.Equal(2314319726541083097UL, WithoutCulture());
+        Assert.Equal(6112466962790244626UL, WithoutCulture());
     }
 
     [Fact]

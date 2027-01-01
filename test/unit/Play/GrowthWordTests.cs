@@ -326,7 +326,7 @@ public sealed class GrowthWordTests
     {
         var world = NewGame.Create(GameChoices.Land(7) with { Neighbors = [Civilization.Rome] }, GameRules.Systems());
         var (before, was) = (CityGoods.Count(world)[(int)Good.Bread].Total, GoodsLog.Of(world));
-        Assert.Equal(60, before);
+        Assert.Equal(48, before);
         var mostInHands = 0;
         for (var i = 0; i < 1_200; i++)
         {
@@ -337,6 +337,20 @@ public sealed class GrowthWordTests
             (before, was) = (count.Total, log);
         }
         Assert.True(mostInHands > 5);
+    }
+
+    // A village begins with bread for its own people only. A new game must not begin with a sign of a problem.
+    [Fact]
+    public void The_bar_warns_of_too_little_for_a_new_family_only_after_the_first_harvest()
+    {
+        var world = NewGame.Create(GameChoices.Land(7), GameRules.Systems());
+        Assert.Contains(Growth.Families(world), need => need is { Part: GrowthPart.Food, IsMet: false });
+        Assert.False(GrowthWords.NeedsCare(world));
+
+        var later = new SmallTown();
+        later.Settler(20, 20);
+        later.Run(GrowthWords.FirstDays);
+        Assert.True(GrowthWords.NeedsCare(later.World));
     }
 
     [Fact]

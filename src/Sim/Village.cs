@@ -16,10 +16,7 @@ namespace Terra.Sim;
 /// <summary>The first people of a new game, with their huts, a store and a small farm.</summary>
 public static class Village
 {
-    private const int Adults = 10;
-    private const int Children = 4;
     private const int Couples = 2;
-    private const int FieldCells = 40;
     private const int Farthest = 20;
 
     internal static void Settle(World world, ulong seed, int city = Ownership.FirstCity)
@@ -32,24 +29,22 @@ public static class Village
         var folk = Culture.PeopleOf(world, city);
         var store = Put(world, Role.Store, new(middle.C - 2, middle.R - 2 - folk.Of(folk.First(Role.Store)).Depth), 0, city);
         world.Set(store, new Stock(Useful(folk, folk.Start.InTheStore)));
-        foreach (var (at, turn) in (ReadOnlySpan<(Cell, int)>)[(new(middle.C - 9, middle.R - 3), 3), (new(middle.C - 7, middle.R + 5), 2), (new(middle.C + 1, middle.R + 6), 2)])
+        (Cell, int)[] homes = [(new(middle.C - 9, middle.R - 3), 3), (new(middle.C - 7, middle.R + 5), 2), (new(middle.C + 1, middle.R + 6), 2)];
+        foreach (var (at, turn) in homes[..folk.Start.Homes])
         {
-            var home = Put(world, Role.Home, at, turn, city);
-            if (Useful(folk, folk.Start.InEachHome) is { Total: > 0 } food)
-            {
-                world.Set(home, new Stock(food));
-            }
+            Put(world, Role.Home, at, turn, city);
         }
-        AddFarm(world, city, new(middle.C + 7, middle.R - 3));
+        AddFarm(world, city, new(middle.C + 7, middle.R - 3), folk.Start.Plots);
 
         DigCanal(world, city);
 
+        var (adults, children) = (folk.Start.Adults, folk.Start.Children);
         List<Entity> people = [];
-        for (var i = 0; i < Adults + Children; i++)
+        for (var i = 0; i < adults + children; i++)
         {
             var place = new Cell(middle.C - 3 + (i % 5), middle.R + (i / 5)).Center;
             // The two mothers come first. They are old enough for their children.
-            var age = i < 2 * Couples ? 28 + random.Next(10) : i < Adults ? 17 + random.Next(26) : 3 + random.Next(9);
+            var age = i < 2 * Couples ? 28 + random.Next(10) : i < adults ? 17 + random.Next(26) : 3 + random.Next(9);
             people.Add(AddPerson(world, random, i % 2 == 0 ? Sex.Female : Sex.Male, age, place, city));
         }
         for (var i = 0; i < Couples; i++)
@@ -57,7 +52,7 @@ public static class Village
             var (mother, father) = (people[2 * i], people[(2 * i) + 1]);
             world.Set(mother, new Family(father.Id, 0, 0));
             world.Set(father, new Family(mother.Id, 0, 0));
-            for (var child = Adults + i; child < people.Count; child += Couples)
+            for (var child = adults + i; child < people.Count; child += Couples)
             {
                 world.Set(people[child], new Family(0, mother.Id, father.Id));
             }
@@ -84,15 +79,15 @@ public static class Village
     private static Amounts Useful(PeopleKind people, Amounts goods) =>
         GoodKinds.All.Where(people.Uses).Aggregate(Amounts.Empty, (all, good) => all.With(good, goods[good]));
 
-    private static void AddFarm(World world, int city, Cell at)
+    private static void AddFarm(World world, int city, Cell at, int plots)
     {
         // A farm with no soil beside it would stay without a field for the whole game.
         var wish = Culture.First(world, Role.Farm, at.C, at.R, 3, city);
-        var farm = Near(world, wish, city, place => Farms.Suggest(world, place, FieldCells).Count == FieldCells)
-            ?? Near(world, wish, city, place => Farms.Suggest(world, place, FieldCells).Count > 0) ?? Near(world, wish, city);
+        var farm = Near(world, wish, city, place => Farms.Suggest(world, place, plots).Count == plots)
+            ?? Near(world, wish, city, place => Farms.Suggest(world, place, plots).Count > 0) ?? Near(world, wish, city);
         Clear(world, farm);
         var entity = Construction.Found(world, farm, true, city);
-        Farms.AddField(world, entity, Farms.Suggest(world, farm, FieldCells));
+        Farms.AddField(world, entity, Farms.Suggest(world, farm, plots));
     }
 
     // In a dry land, the first people came where a canal already brings the river to the field. It also shows the player how.

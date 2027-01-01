@@ -85,9 +85,10 @@ public sealed class WarTests
     }
 
     // Everybody has a spear and a shield. The soldiers of the neighbor gather at once.
+    // Rome begins with too few adults for a fight.
     private static World Raided()
     {
-        var world = NewGame.Create(new() { Number = 12, Neighbors = [Civilization.Rome] }, []);
+        var world = NewGame.Create(new() { Number = 12, People = Civilization.Egypt, Neighbors = [Civilization.Egypt] }, []);
         var them = world.All<City>()[0].Entity.Id;
         foreach (var (person, _) in world.All<Citizen>())
         {

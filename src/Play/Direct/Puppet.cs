@@ -43,6 +43,9 @@ public sealed class Puppet
     private Position? _pulled;
     private Act? _next;
     private Vector2? _goal;
+
+    // Where the body was before the last picture. At a trunk, the rounding can send it there and back by one millimetre.
+    private Vector2 _earlier;
     private float _sinceOrder;
     private float _stuck;
 
@@ -104,7 +107,7 @@ public sealed class Puppet
             }
 
             // At the place, or at a wall before it. The rules can also be late, and then the body only waits.
-            _goal = rest <= Near || (Place == before && Vector2.Distance(Place, rules) < SlowFrom) ? null : goal;
+            _goal = rest <= Near || ((Place == before || Place == _earlier) && Vector2.Distance(Place, rules) < SlowFrom) ? null : goal;
             way = _goal is null ? Vector2.Zero : way;
         }
         else if (IsAhead && Exact == _sent && Vector2.Distance(Place, rules) < Near)
@@ -130,6 +133,7 @@ public sealed class Puppet
                 orders.Add(act);
             }
         }
+        _earlier = before;
         Speed = seconds > 0 ? (Place - before) / seconds : Vector2.Zero;
         Pull();
         return orders;

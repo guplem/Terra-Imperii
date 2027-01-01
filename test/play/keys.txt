@@ -77,7 +77,7 @@ expect active:2
 key Tab
 expect active:3
 double Hut
-expect some:3
+expect some:2
 click Hut
 key V
 expect mode:Placing

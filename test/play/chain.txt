@@ -1,5 +1,5 @@
 # options: --scene=hamlet --citizens=14 --play-for=5500 --size=1280x720 --quality=low
-# In autumn, when homes want wood, Shift makes a chain: an axe from the store, a tree, its logs home, and then the work at the well. The list shows each step until it is done.
+# Shift makes a chain: an axe from the store, a tree, its logs to the store, and then the work at the well. The list shows each step until it is done.
 wait 1
 key Space
 look Store
@@ -16,11 +16,11 @@ click part:Deedhold
 look tree
 right tree
 expect steps:2
-look own-home
-move own-home
+look Store
+move Store
 wait 0.7
 expect tells:bring_its_logs
-right own-home
+right Store
 look Well
 right Well
 shift off

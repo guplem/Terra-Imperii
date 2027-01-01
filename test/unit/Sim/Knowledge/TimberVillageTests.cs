@@ -87,7 +87,7 @@ public sealed class TimberVillageTests
     }
 
     [Fact, Trait("Time", "Long")]
-    public void Three_huts_become_houses_of_timber_before_the_winter_and_nobody_sleeps_outside_in_it()
+    public void The_huts_become_houses_of_timber_before_the_winter_and_nobody_sleeps_outside_in_it()
     {
         var world = Town();
         KnowledgeRules.Teach(world, [Piece.Carpentry]);
@@ -106,7 +106,7 @@ public sealed class TimberVillageTests
         {
             world.Tick();
         }
-        Assert.Equal((3, 3), (huts.Length, Ready(world, BuildingType.TimberHouse)));
+        Assert.Equal((2, 2), (huts.Length, Ready(world, BuildingType.TimberHouse)));
         while (Clock.IsWinter(world.Now))
         {
             world.Tick();
