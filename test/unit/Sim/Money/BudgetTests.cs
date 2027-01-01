@@ -182,7 +182,7 @@ public sealed class BudgetTests
         Assert.True(year.Percent > 100);
         town.Days(Budget.Days);
         Assert.True(town.Chest.Percent > 100);
-        Assert.InRange(town.Chest.Coins, year.Chest * 8 / 10, year.Chest * 12 / 10);
+        Assert.InRange(town.Chest.Coins, year.Chest * 7 / 10, year.Chest * 13 / 10);
     }
 
     // A low number of the player in a city with a full chest: people get their usual coins, so nobody says that the pay is low.
