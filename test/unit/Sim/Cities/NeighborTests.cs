@@ -293,7 +293,7 @@ public sealed class NeighborTests
             }
         }
         Assert.InRange(messengers.Count, 1, 2);
-        Assert.InRange(messengers[0], 3_000, 9_000);
+        Assert.InRange(messengers[0], 7_200, 13_500);
         Assert.Equal(Stance.Open, Relations.Of(world, city, Ownership.FirstCity).Stance);
         Assert.True(Ownership.All<Citizen>(world, city).Count >= people);
     }
