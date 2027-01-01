@@ -52,4 +52,20 @@ internal static class DigKinds
             OutputLimit = 12,
             Rock = 4_000,
         };
+
+    /// <summary>Two people with picks. Ore is as hard as stone.</summary>
+    public static readonly BuildingKind Mine =
+        new(6, 5, Amounts.Of((Good.Wood, 12), (Good.Stone, 4)), 60_000, 6_000)
+        {
+            Role = Role.Ore,
+            Stage = 4,
+            Jobs = 2,
+            Pay = new(2, 7),
+            Skill = Skill.Quarrying,
+            Tool = ToolUse.Pick,
+            Recipes = [new(Deed.Dig, Amounts.Empty, Good.Ore, 1, 40_000)],
+            OutputLimit = 12,
+            LandNeeds = Good.Ore,
+            Rock = 4_000,
+        };
 }

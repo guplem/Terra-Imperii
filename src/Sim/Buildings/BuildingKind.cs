@@ -157,6 +157,9 @@ public sealed record BuildingKind(int Width, int Depth, Amounts Cost, int Work, 
     /// <summary>Its people make the good in it, or bring it from the land.</summary>
     public bool Makes(Good good) => good != Good.None && (Gathers == good || RecipeFor(good) is not null);
 
+    /// <summary>The building has no use on a land without this material in the ground. Nobody reads of it there.</summary>
+    public Good LandNeeds { get; init; }
+
     /// <summary>The good that the workers bring here from outside, such as the grain of the fields.</summary>
     public Good Gathers { get; init; }
 

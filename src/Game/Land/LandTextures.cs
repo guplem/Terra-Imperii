@@ -170,14 +170,18 @@ internal sealed class LandTextures
     private ImageTexture PaintFords()
     {
         var size = _relief.Size;
-        var (bytes, clay) = (new byte[size * size], new float[size * size]);
+        var (bytes, clay, ore) = (new byte[size * size], new float[size * size], new float[size * size]);
         var land = _relief.Land;
         for (var i = 0; i < land.Columns * land.Rows; i++)
         {
             var (column, row) = (i % land.Columns, i / land.Columns);
-            clay[((row + Relief.Border) * size) + column + Relief.Border] = land.GroundAt(column * SimLand.CellSize, row * SimLand.CellSize) == Terra.Sim.Terrain.Ground.Clay ? 1 : 0;
+            var (at, ground) = (((row + Relief.Border) * size) + column + Relief.Border, land.GroundAt(column * SimLand.CellSize, row * SimLand.CellSize));
+            // Ore lies bare like clay, and it is darker.
+            clay[at] = ground is Terra.Sim.Terrain.Ground.Clay or Terra.Sim.Terrain.Ground.Ore ? 1 : 0;
+            ore[at] = ground is Terra.Sim.Terrain.Ground.Ore ? 1 : 0;
         }
         Distances.Blur(clay, size, 1);
+        Distances.Blur(ore, size, 1);
         foreach (var ford in _relief.Fords)
         {
             var (column, row) = ((int)(ford.Middle.X / Relief.Cell) + Relief.Border, (int)(ford.Middle.Y / Relief.Cell) + Relief.Border);
@@ -190,8 +194,8 @@ internal sealed class LandTextures
                 bytes[(r * size) + c] = Math.Max(bytes[(r * size) + c], (byte)(Mathf.Clamp(share, 0, 1) * 255));
             }
         }
-        var red = Bytes(clay);
-        return Picture(Image.Format.Rg8, [.. Enumerable.Range(0, size * size).SelectMany(i => new[] { bytes[i], red[i] })], size);
+        var (red, rust) = (Bytes(clay), Bytes(ore));
+        return Picture(Image.Format.Rgb8, [.. Enumerable.Range(0, size * size).SelectMany(i => new[] { bytes[i], red[i], rust[i] })], size);
     }
 
     private static ImageTexture PaintNoise()

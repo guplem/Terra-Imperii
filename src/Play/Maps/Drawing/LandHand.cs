@@ -34,6 +34,7 @@ internal sealed class LandHand(MapHand hand)
                 Take(at, room, 10 * unit, zone.Material switch
                 {
                     Material.Stone => () => PlantForms.Stones(hand, at),
+                    Material.Ore => () => PlantForms.Ore(hand, at),
                     Material.Clay => () => PlantForms.Clay(hand, at),
                     _ => throw new InvalidOperationException($"{zone.Material} has no sign."),
                 });

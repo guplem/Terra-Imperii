@@ -172,7 +172,11 @@ public sealed class PeopleKind
     /// kind of work, because a better place makes better ones.
     /// </summary>
     public IEnumerable<BuildingType> Alike(BuildingType type) => All(BuildingKinds.RoleOf(type))
-        .Where(other => Of(other).Gathers == Of(type).Gathers && Of(other).Keeps.SequenceEqual(Of(type).Keeps) && (Of(type).Drill is not null || Of(other).Recipes.Select(recipe => recipe.Out).Order().SequenceEqual(Of(type).Recipes.Select(recipe => recipe.Out).Order())));
+        .Where(other => Of(other).Gathers == Of(type).Gathers && Of(other).Keeps.SequenceEqual(Of(type).Keeps) && (Of(type).Drill is not null || IsSameCraft(Of(other), Of(type))));
+
+    // A better workshop makes all that the simple one makes, and sometimes more: a smithy takes the place of a tool bench.
+    private static bool IsSameCraft(BuildingKind one, BuildingKind other) => (one.Recipes.Count == 0) == (other.Recipes.Count == 0)
+        && (one.Recipes.All(recipe => other.Makes(recipe.Out) || recipe.Out == Good.None) || other.Recipes.All(recipe => one.Makes(recipe.Out) || recipe.Out == Good.None));
 
     /// <summary>
     /// The numbers of a building as these people make it. For one that they never build, it is the shared row, so that a

@@ -50,6 +50,8 @@ def build(m):
     m.marker("StockGrain_3x2x1_each3", X, Y, 0.3)
     m.marker("StockWoodFieldTools_1x1x2", 2.05, -1.3, 0.3)
     m.marker("StockStoneFieldTools_1x1x2", 2.05, -0.85, 0.3)
+    # The goods of iron.
+    m.marker("StockMetalFieldTools_1x1x2", 2.10, -0.90, 0.02, 90)
     _site(m.stages)
 
 

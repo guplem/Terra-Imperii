@@ -31,6 +31,12 @@ internal static class Doors
         [(BuildingType.Kiln, Civilization.Rome)] = -200,
         [(BuildingType.Warehouse, Civilization.Rome)] = -230,
         [(BuildingType.EstateFarm, Civilization.Rome)] = 140,
+
+        [(BuildingType.Mine, Civilization.Rome)] = 200,
+        [(BuildingType.Smelter, Civilization.Rome)] = -300,
+        [(BuildingType.CharcoalMound, Civilization.Rome)] = -400,
+        [(BuildingType.Smithy, Civilization.Rome)] = 100,
+
         [(BuildingType.Hut, Civilization.Egypt)] = 290,
         [(BuildingType.WoodCamp, Civilization.Egypt)] = 450,
         [(BuildingType.Quarry, Civilization.Egypt)] = 320,

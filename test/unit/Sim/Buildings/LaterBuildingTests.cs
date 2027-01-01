@@ -69,8 +69,8 @@ public sealed class LaterBuildingTests
         {
             (before["ticks of a log"], after["ticks of a log"]) = (people.Of(simple).LogTicks, people.Of(later).LogTicks);
         }
-        Assert.Contains(after, gift => gift.Value > before[gift.Key] && !Unfelt.Contains(gift.Key));
-        Assert.DoesNotContain(after, gift => gift.Value < before[gift.Key]);
+        Assert.Contains(after, gift => gift.Value > before.GetValueOrDefault(gift.Key) && !Unfelt.Contains(gift.Key));
+        Assert.DoesNotContain(after, gift => gift.Value < before.GetValueOrDefault(gift.Key));
     }
 
     // Two buildings with one role that no pair compares: they do other work, or both come at the same stage. A new one stops

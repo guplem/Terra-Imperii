@@ -17,24 +17,34 @@ internal static partial class GoodSigns
     private static readonly Color Flint = new("6f7680");
     private static readonly Color FlintEdge = new("c3cad2");
     private static readonly Color Cord = new("f0dcae");
+    private static readonly Color Iron = new("35373d");
+    private static readonly Color IronEdge = new("8b929b");
 
     // From the lower left to the upper right.
     private static readonly Transform3D Leaning = new(new Basis(Vector3.Back, -0.62f), new(-0.3f, 0, 0));
 
     /// <summary>One axe with a broad head of stone.</summary>
-    public static void StoneAxe(Sculpt sculpt)
+    public static void StoneAxe(Sculpt sculpt) => Axe(sculpt, Flint, FlintEdge);
+
+    public static void IronAxe(Sculpt sculpt) => Axe(sculpt, Iron, IronEdge);
+
+    private static void Axe(Sculpt sculpt, Color dark, Color light)
     {
         Lean(sculpt, -0.02f, 0, 1.02f, Grip);
-        Head(sculpt, 0.05f, 0.08f, Flint, FlintEdge, [new(-0.06f, 0.82f), new(-0.02f, 0.68f), new(0.2f, 0.62f), new(0.42f, 0.5f), new(0.5f, 0.76f), new(0.42f, 1.02f), new(0.2f, 0.92f), new(-0.02f, 0.94f)]);
+        Head(sculpt, 0.05f, 0.08f, dark, light, [new(-0.06f, 0.82f), new(-0.02f, 0.68f), new(0.2f, 0.62f), new(0.42f, 0.5f), new(0.5f, 0.76f), new(0.42f, 1.02f), new(0.2f, 0.92f), new(-0.02f, 0.94f)]);
         Tie(sculpt, 0.72f, 0.9f);
     }
 
     /// <summary>A long head with two points across the handle.</summary>
-    public static void StonePick(Sculpt sculpt)
+    public static void StonePick(Sculpt sculpt) => Pick(sculpt, Flint, FlintEdge);
+
+    public static void IronPick(Sculpt sculpt) => Pick(sculpt, Iron, IronEdge);
+
+    private static void Pick(Sculpt sculpt, Color dark, Color light)
     {
         Bar(sculpt, new(0, 0, 0), new(0, 0.98f, 0), Thick, Grip);
-        Plate(sculpt, 0.05f, 0.1f, Flint, FlintEdge, [new(0, 0.72f), new(0.24f, 0.68f), new(0.56f, 0.46f), new(0.4f, 0.76f), new(0.18f, 0.92f), new(0, 0.95f)]);
-        Plate(sculpt, 0.05f, 0.1f, Flint, FlintEdge, [new(0, 0.72f), new(-0.24f, 0.68f), new(-0.56f, 0.46f), new(-0.4f, 0.76f), new(-0.18f, 0.92f), new(0, 0.95f)]);
+        Plate(sculpt, 0.05f, 0.1f, dark, light, [new(0, 0.72f), new(0.24f, 0.68f), new(0.56f, 0.46f), new(0.4f, 0.76f), new(0.18f, 0.92f), new(0, 0.95f)]);
+        Plate(sculpt, 0.05f, 0.1f, dark, light, [new(0, 0.72f), new(-0.24f, 0.68f), new(-0.56f, 0.46f), new(-0.4f, 0.76f), new(-0.18f, 0.92f), new(0, 0.95f)]);
         foreach (var side in (float[])[-1, 1])
         {
             Bar(sculpt, new(-0.09f * side, 0.7f, 0.08f), new(0.09f * side, 0.96f, 0.08f), 0.026f, Cord);
@@ -42,11 +52,15 @@ internal static partial class GoodSigns
     }
 
     /// <summary>A leaf of pale wood, with its broad end down.</summary>
-    public static void WoodSpade(Sculpt sculpt)
+    public static void WoodSpade(Sculpt sculpt) => Spade(sculpt, Pale, PaleEdge);
+
+    public static void IronSpade(Sculpt sculpt) => Spade(sculpt, Iron, IronEdge);
+
+    private static void Spade(Sculpt sculpt, Color dark, Color light)
     {
         Lean(sculpt, 0, 0.4f, 1.12f, Grip.Lightened(0.1f));
         Bar(sculpt, Leaning * new Vector3(-0.14f, 1.12f, 0), Leaning * new Vector3(0.14f, 1.12f, 0), Thick, Grip.Lightened(0.1f));
-        Head(sculpt, 0.05f, 0.08f, Pale, PaleEdge, [new(0, 0.58f), new(-0.19f, 0.5f), new(-0.21f, 0.2f), new(-0.1f, 0), new(0, -0.05f), new(0.1f, 0), new(0.21f, 0.2f), new(0.19f, 0.5f)]);
+        Head(sculpt, 0.05f, 0.08f, dark, light, [new(0, 0.58f), new(-0.19f, 0.5f), new(-0.21f, 0.2f), new(-0.1f, 0), new(0, -0.05f), new(0.1f, 0), new(0.21f, 0.2f), new(0.19f, 0.5f)]);
         Bar(sculpt, Leaning * new Vector3(0, 0.1f, 0.07f), Leaning * new Vector3(0, 0.5f, 0.07f), 0.022f, Pale.Darkened(0.25f));
     }
 
@@ -55,6 +69,8 @@ internal static partial class GoodSigns
 
     /// <summary>The same two, with gray stone at the edges.</summary>
     public static void StoneFieldTools(Sculpt sculpt) => FieldTools(sculpt, Flint, FlintEdge, FlintEdge);
+
+    public static void IronFieldTools(Sculpt sculpt) => FieldTools(sculpt, Iron, IronEdge, IronEdge);
 
     /// <summary>A stone axe and a wooden mallet across each other: tools of all kinds, and not only the axe.</summary>
     public static void CrossedTools(Sculpt sculpt)

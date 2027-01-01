@@ -236,8 +236,9 @@ public sealed class BuildingNowTests
         {
             var text = texts[key, longest];
 
+            // `brief.life.idle` counts people and names no good.
             // The words of the person. A site has no link behind them, and a picture shows that they fit.
-            if (key == "brief.site-both")
+            if (key is "brief.site-both" or "brief.life.idle")
             {
                 continue;
             }

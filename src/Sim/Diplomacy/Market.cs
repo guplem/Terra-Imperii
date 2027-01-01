@@ -113,7 +113,8 @@ internal static class Market
 
     /// <summary>The city has a use for it now. A village wants no blocks before it can build with them.</summary>
     internal static bool CanUse(World world, int city, Good good) =>
-        GoodKinds.Of(good).Group != GoodGroup.Building || good == Good.Wood ? Culture.PeopleOf(world, city).Uses(good) : OpenDesigns.Need(world, good, city);
+        GoodKinds.Of(good).Group == GoodGroup.Raw ? OpenDesigns.NeedForWork(world, good, city)
+        : GoodKinds.Of(good).Group != GoodGroup.Building || good == Good.Wood ? Culture.PeopleOf(world, city).Uses(good) : OpenDesigns.Need(world, good, city);
 
     // A full load of the good that the city lacks most, out of those that the other one has.
     private static Load Useful(World world, int city, StoreNews? payer, int loads)

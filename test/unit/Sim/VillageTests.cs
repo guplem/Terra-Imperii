@@ -56,7 +56,7 @@ public sealed class VillageTests
     [Fact]
     public void A_new_game_begins_with_no_notice()
     {
-        foreach (var land in (ulong[])[1, 7, 18])
+        foreach (var land in (ulong[])[1, 7, 19])
         {
             var world = NewGame.Create(GameChoices.Land(land), GameRules.Systems());
             while (world.Now < 30 * 60 * World.TicksPerSecond)

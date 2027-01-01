@@ -37,6 +37,8 @@ def build(m):
     m.marker("StockGrain_7x2x2_each4", 3.45, -1.5, 0.06, 90)
     m.marker("StockStoneFieldTools_1x1x4", -5.3, 0.9, 0.06)
     m.marker("StockWoodFieldTools_1x1x4", -5.3, 0.3, 0.06)
+    # The goods of iron.
+    m.marker("StockMetalFieldTools_1x1x4", -4.59, 0.86, 0.06, 90)
     shapes = [stages.Shape(_corners(HOUSE), HOUSE[4], HOUSE[5], door=(0, 3.1)), stages.Shape(_corners(BARN), BARN[4], BARN[5], "y"), stages.Shape(_corners(WING), WING[4], WING[5], "y")]
     stages.brick_site(m, *shapes, scaffold=((0, 0), (1, 1)))
 

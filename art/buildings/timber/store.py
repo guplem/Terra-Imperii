@@ -63,6 +63,14 @@ def build(m):
     m.marker("StockStoneSpear_1x4x4", -1.2, 2.55, FLOOR, 90)
     m.marker("SiteWood_5x1x3", 2.9, -6.95, 0)
     m.marker("SiteStone_2x1x2", -2.6, -7.3, 0)
+    # The goods of iron.
+    m.marker("StockOre_1x1x1_each80", -4.44, -3.46, 0.00, 90)
+    m.marker("StockCharcoal_1x1x2_each40", -4.44, -4.69, 0.00, 90)
+    m.marker("StockMetal_1x1x3_each27", -4.61, -2.93, 0.00)
+    m.marker("StockMetalAxe_1x1x6_each3", 1.92, -3.46, 0.89)
+    m.marker("StockMetalPick_1x1x6_each3", 3.15, -2.93, 0.02, 90)
+    m.marker("StockMetalSpade_1x1x6_each3", 3.15, -2.05, 0.02)
+    m.marker("StockMetalFieldTools_1x1x6_each3", 1.92, -1.16, 0.89)
     frame.site(m, [BARN], [roof], _open)
 
 

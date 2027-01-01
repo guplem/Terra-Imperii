@@ -4,7 +4,7 @@ namespace Terra.Sim.Knowledge;
 
 /// <summary>
 /// How an Egyptian city learns. Its scribes and its stone cutters are old masters, so their pieces cost
-/// less than in Rome. It has no iron plough, no arch, no fired bricks, no crane and no wheel at the water or the mill:
+/// less than in Rome. It has no heavy plough, no arch, no fired bricks, no crane and no wheel at the water or the mill:
 /// they come only from others. <c>docs/civilizations/egypt.md</c> has the facts and their sources. The numbers are a simple
 /// translation of the ones of Rome, and nobody measured their pace yet.
 /// </summary>

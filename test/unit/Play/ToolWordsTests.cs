@@ -52,7 +52,8 @@ public sealed class ToolWordsTests
         Assert.Equal("With stone axes: more than twice as fast.", ToolWords.Better(English, ToolUse.Axe, Good.None));
         Assert.Equal("With wooden field tools: 75% faster.", ToolWords.Better(English, ToolUse.Field, Good.None));
         Assert.Equal("With stone field tools: 42% faster.", ToolWords.Better(English, ToolUse.Field, Good.WoodFieldTools));
-        Assert.Equal("", ToolWords.Better(English, ToolUse.Field, Good.StoneFieldTools));
+        Assert.Equal("With iron field tools: 40% faster.", ToolWords.Better(English, ToolUse.Field, Good.StoneFieldTools));
+        Assert.Equal("", ToolWords.Better(English, ToolUse.Field, Good.MetalFieldTools));
     }
 
     [Fact]

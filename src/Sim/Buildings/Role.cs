@@ -64,4 +64,13 @@ public enum Role : byte
 
     /// <summary>Its people split large blocks out of the rock.</summary>
     Blocks,
+
+    /// <summary>Its people dig ore.</summary>
+    Ore,
+
+    /// <summary>It burns logs to charcoal.</summary>
+    Charcoal,
+
+    /// <summary>It melts ore to bars of metal.</summary>
+    Smelter,
 }

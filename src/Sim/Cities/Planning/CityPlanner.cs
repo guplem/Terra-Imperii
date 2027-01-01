@@ -284,7 +284,10 @@ internal sealed partial class CityPlanner
 
     private int TasteOf(Wish wish) => TastePoints * _character.Strength(wish.Taste) / 100;
 
-    private bool Knows(BuildingType type) => _people.Builds(type) && KnowledgeRules.Check(_world, new(type), _city) == Refusal.None;
+    private bool Knows(BuildingType type) => _people.Builds(type) && KnowledgeRules.Check(_world, new(type), _city) == Refusal.None && HasUse(type);
+
+    // Without a mine and with no ore, nobody builds the charcoal mound, the smelter and the smithy.
+    private bool HasUse(BuildingType type) => _people.Of(type) is var kind && (kind.LandNeeds == Good.None || kind.Makes(kind.LandNeeds) || Spare(kind.LandNeeds) > 0 || HasMaker(kind.LandNeeds));
 
     // The school of a player teaches what the player chose. This city wants to learn what its largest closed wish needs, and
     // then what its character likes. The planner wants a piece, and the pupils practice the number that it lacks.

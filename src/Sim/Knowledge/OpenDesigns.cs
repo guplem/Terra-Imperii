@@ -28,6 +28,13 @@ public static class OpenDesigns
             || Learned(world, city).Any(design => KindOf(world, design, city).Cost[good] > 0);
     }
 
+    /// <summary>The same for a good that a workshop works on, such as ore.</summary>
+    public static bool NeedForWork(World world, Good good, int city = Ownership.FirstCity)
+    {
+        var people = Culture.PeopleOf(world, city);
+        return people.Buildings.Any(type => people.Of(type).In[good] > 0 && KnowledgeRules.Check(world, type, city) == Refusal.None);
+    }
+
     /// <summary>All buildings that this city can ever have, as it would make them now.</summary>
     public static IEnumerable<BuildingKind> Kinds(World world, int city = Ownership.FirstCity) =>
         Culture.PeopleOf(world, city).Buildings.Select(type => new Design(type)).Concat(Learned(world, city)).Select(design => KindOf(world, design, city));

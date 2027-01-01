@@ -34,6 +34,7 @@ public sealed class StageTests
         if (hasClay)
         {
             town.Deposit(1, 100, Good.Clay);
+            town.Deposit(2, 100, Good.Ore);
         }
         Culture.Settle(town.World, of);
         Join(town, people);
@@ -118,12 +119,12 @@ public sealed class StageTests
 
         // The crane needs the arch, the water wheel needs the pulley of the lined well, and the accounts need the weights. Each other
         // piece makes work better, so it has no stage.
-        Assert.Equal([Piece.Bricks, Piece.Arch, Piece.Crane, Piece.Carpentry, Piece.WaterWheel, Piece.WellPulley, Piece.Weights, Piece.Accounts], Hidden());
+        Assert.Equal([Piece.Bricks, Piece.Arch, Piece.Smelting, Piece.Crane, Piece.Carpentry, Piece.WaterWheel, Piece.WellPulley, Piece.Weights, Piece.Accounts], Hidden());
         Assert.DoesNotContain(KnowledgeRules.Near(town.World, KnowledgeRules.Of(town.World)!), row => Hidden().Contains(row.Piece));
         Statistics.Add(town.World, Us, Statistic.ClayDug, Books.Row(Civilization.Rome, Piece.Bricks).Number - 1, mason);
         Assert.Equal(Refusal.WrongPlace, KnowledgeRules.Choose(town.World, Us, Statistic.ClayDug)); // It leads only to a closed stage.
         StageRules.Open(town.World, Town);
-        Assert.Equal([Piece.Arch, Piece.Crane], Hidden());
+        Assert.Equal([Piece.Arch, Piece.Smelting, Piece.Crane], Hidden());
         Assert.Equal(Refusal.None, KnowledgeRules.Choose(town.World, Us, Statistic.ClayDug));
         StageRules.Open(town.World, City);
         Assert.Empty(Hidden());

@@ -11,6 +11,7 @@ internal enum Material
 {
     Stone,
     Clay,
+    Ore,
 }
 
 /// <summary>A piece of land that is rich in a material.</summary>
@@ -42,6 +43,7 @@ internal sealed record MaterialZone(Material Material, Vector2 Middle)
     {
         Good.Stone => Material.Stone,
         Good.Clay => Material.Clay,
+        Good.Ore => Material.Ore,
         _ => throw new InvalidOperationException($"{good} has no sign on a map."),
     };
 

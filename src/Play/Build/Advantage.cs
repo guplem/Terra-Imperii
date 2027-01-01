@@ -69,8 +69,10 @@ public static class Advantage
             beds > 0 ? texts["better.beds", beds] : null,
             visitors > 0 ? texts["better.visitors", visitors] : null,
             BestArm(kind) > BestArm(before) ? texts["better.arms"] : null,
+            BestTool(before) is > 0 and var old && BestTool(kind) > old ? texts["better.tools"] : null,
         ];
 
+        static int BestTool(BuildingKind kind) => kind.Recipes.Max(recipe => (int?)GoodKinds.Of(recipe.Out).Tool?.Speed) ?? 0;
         static int BestArm(BuildingKind kind) => kind.Drill is not { } drill ? 0
             : GoodKinds.Weapons.Where(arm => drill.Made[arm] > 0).Max(arm => Weapons.Of(new(arm, 1, Good.None)).Power);
     }

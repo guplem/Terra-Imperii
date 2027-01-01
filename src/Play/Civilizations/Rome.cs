@@ -47,6 +47,11 @@ internal static class Rome
             [BuildingType.Warehouse] = "warehouse",
             [BuildingType.EstateFarm] = "estate-farm",
 
+            [BuildingType.Mine] = "mine",
+            [BuildingType.CharcoalMound] = "charcoal-mound",
+            [BuildingType.Smelter] = "smelter",
+            [BuildingType.Smithy] = "smithy",
+
             // Posts of timber, walls of mud and roofs of straw. The models of brick and stone wait for later stages.
             [BuildingType.TimberHouse] = "timber/house",
             [BuildingType.TimberTemple] = "timber/temple",

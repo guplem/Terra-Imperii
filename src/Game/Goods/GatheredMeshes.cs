@@ -17,6 +17,51 @@ internal static class GatheredMeshes
     private static readonly Color Straw = new("e6c67c");
     private static readonly Color OldStraw = new("a9854a");
     private static readonly Color Rope = new("7d4f2b");
+    private static readonly Color Rust = new("8a3b27");
+    private static readonly Color Coal = new("221f1d");
+    private static readonly Color Ash = new("6b645e");
+    private static readonly Color Iron = new("35373d");
+    private static readonly Color Honed = new("8b929b");
+
+    /// <summary>Heavy lumps of rust red ore.</summary>
+    public static void Ore(Sculpt sculpt) => Heap(11, 0.11f, 4, (at, size, i) =>
+        Ball(sculpt, at, new(size * 1.1f, size * 0.85f, size), 0, Rust.Darkened(0.35f), Rust.Lightened(0.18f), 0.3f, i));
+
+    /// <summary>Light black sticks of charred wood, across each other.</summary>
+    public static void Charcoal(Sculpt sculpt) => Heap(12, 0.14f, 5, (at, size, i) =>
+        Stick(sculpt, at, size, Mathf.Tau * i * 0.38f, 0.032f));
+
+    /// <summary>One dark bar of iron.</summary>
+    public static void Bar(Sculpt sculpt) => sculpt.Tube(new(-0.23f, 0.042f, 0), new(0.23f, 0.042f, 0), 0.05f, 0.05f, 4, Iron, Honed);
+
+    public static void OreSign(Sculpt sculpt)
+    {
+        foreach (var (at, size, seed) in ((Vector3, float, int)[])[(new(-0.25f, 0.2f, 0), 0.29f, 4), (new(0.27f, 0.17f, 0.06f), 0.25f, 7), (new(0.02f, 0.5f, 0), 0.25f, 2)])
+        {
+            Ball(sculpt, at, new(size, size * 0.85f, size), 0, Rust.Darkened(0.35f), Rust.Lightened(0.25f), 0.3f, seed);
+        }
+    }
+
+    public static void CharcoalSign(Sculpt sculpt)
+    {
+        Stick(sculpt, new(0, 0.14f, 0.1f), 0.4f, 0.25f, 0.11f);
+        Stick(sculpt, new(0.05f, 0.34f, -0.05f), 0.38f, -0.4f, 0.1f);
+        Stick(sculpt, new(-0.04f, 0.52f, 0), 0.32f, 0.7f, 0.09f);
+    }
+
+    public static void BarSign(Sculpt sculpt)
+    {
+        foreach (var at in (Vector3[])[new(0, 0.11f, 0.17f), new(0, 0.11f, -0.17f), new(0, 0.33f, 0)])
+        {
+            sculpt.Tube(at + new Vector3(-0.42f, 0, 0), at + new Vector3(0.42f, 0, 0), 0.14f, 0.14f, 4, Iron, Honed);
+        }
+    }
+
+    private static void Stick(Sculpt sculpt, Vector3 at, float half, float turn, float thick)
+    {
+        var way = Vector3.Right.Rotated(Vector3.Up, turn) * half;
+        sculpt.Tube(at - way, at + way, thick, thick * 0.85f, 5, Coal, Ash);
+    }
 
     public static void Berries(Sculpt sculpt) => Heap(24, 0.062f, 0, (at, size, i) =>
         Ball(sculpt, at, Vector3.One * size, 0, i % 3 == 0 ? DarkBerry : Berry, (i % 3 == 0 ? DarkBerry : Berry).Lightened(0.3f), 0));

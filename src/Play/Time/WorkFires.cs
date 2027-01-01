@@ -33,5 +33,9 @@ public static class WorkFires
     public static IEnumerable<int> OfLogs(World world) =>
         world.All<Hearth>().Select(item => item.Entity).Where(entity => BurnsLogs(world, entity.Id) && Hearth.IsLit(world, entity)).Select(entity => entity.Id);
 
+    /// <summary>All fires for a work that smoke. The fire of an iron work smokes while somebody works there.</summary>
+    public static IEnumerable<int> Smoking(World world) =>
+        OfLogs(world).Concat(Lit(world).Where(id => world.Get<Building>(new(id)).Type is BuildingType.CharcoalMound or BuildingType.Smelter or BuildingType.Smithy));
+
     internal static bool BurnsLogs(World world, int id) => world.TryGet<Building>(new(id), out var building) && WorkFire.IsNeeded(building.Kind);
 }

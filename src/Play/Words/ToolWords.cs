@@ -2,8 +2,11 @@ using Terra.Play.Cities;
 using Terra.Play.Goods;
 using Terra.Sim.Asks;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Knowledge;
 using Terra.Sim.Work;
 
 namespace Terra.Play.Words;
@@ -30,7 +33,7 @@ public static class ToolWords
         return new(shown, texts[$"good.{shown}"], rack.Has, 0, room, room)
         {
             IsMissing = rack.Lacks > 0,
-            Note = string.Join('\n', new[] { Next(world, texts, place, rack), Better(texts, kind.Tool, rack.Has == 0 ? Good.None : shown) }.Where(text => text.Length > 0)),
+            Note = string.Join('\n', new[] { Next(world, texts, place, rack), Better(texts, kind.Tool, rack.Has == 0 ? Good.None : shown, tool => CanCome(world, tool)) }.Where(text => text.Length > 0)),
         };
     }
 
@@ -51,12 +54,20 @@ public static class ToolWords
     }
 
     /// <summary>What the next better tool brings, such as "With stone axes: more than twice as fast". The numbers are the ones of the rules.</summary>
-    public static string Better(Texts texts, ToolUse use, Good now)
+    /// <param name="texts">The words.</param>
+    /// <param name="use">The work.</param>
+    /// <param name="now">The tool of today.</param>
+    /// <param name="canCome">Only such a tool counts. Without it, all do.</param>
+    public static string Better(Texts texts, ToolUse use, Good now, Func<Good, bool>? canCome = null)
     {
         var speed = ToolRules.Speed(now, use);
-        var next = GoodKinds.ToolsFor(use).Where(tool => ToolRules.Speed(tool, use) > speed).OrderBy(tool => ToolRules.Speed(tool, use)).FirstOrDefault(Good.None);
+        var next = GoodKinds.ToolsFor(use).Where(tool => ToolRules.Speed(tool, use) > speed && canCome?.Invoke(tool) != false).OrderBy(tool => ToolRules.Speed(tool, use)).FirstOrDefault(Good.None);
         return next == Good.None ? "" : texts["tools.better", texts[$"good.{next}"], Faster(texts, ToolRules.Speed(next, use) * 100 / speed)];
     }
+
+    // A village must not read of iron before it can build a smithy, and a land with no ore never.
+    private static bool CanCome(World world, Good tool) => world.Ours<Stock>().Any(item => item.Component.Held[tool] > 0)
+        || Culture.PeopleOf(world) is var people && people.Buildings.Any(type => people.Of(type).Makes(tool) && StageRules.LandGives(world, type) && KnowledgeRules.Check(world, new(type), Ownership.FirstCity) == Refusal.None);
 
     private static string Faster(Texts texts, int percent) => percent > 200 ? texts["tools.twice"] : texts["tools.faster", percent - 100];
 }

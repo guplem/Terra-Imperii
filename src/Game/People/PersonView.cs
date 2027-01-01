@@ -158,6 +158,13 @@ public enum Tool : byte
     /// <summary>The spears of the hunt. They fly away with the throw.</summary>
     WoodSpear,
     StoneSpear,
+
+    /// <summary>The same five tools with a head or a blade of iron.</summary>
+    IronAxe,
+    IronPick,
+    IronSpade,
+    IronHoe,
+    IronSickle,
 }
 
 /// <summary>What the left hand holds. It stays in the hand in each movement.</summary>

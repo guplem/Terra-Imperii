@@ -40,6 +40,12 @@ public static class Supply
     /// <summary>The blocks for the next temple, while the city plans one. See <see cref="PlansBlocks"/>.</summary>
     private const int SpareBlocks = 24;
 
+    // For the next three bars, and the smith makes the next tools from two. When each worker has an iron tool, no bar goes away, so all
+    // people of the iron stop and do other work. What lies here then is work for nothing, so it is little.
+    private const int SpareOre = 6;
+    private const int SpareCharcoal = 6;
+    private const int SpareMetal = 2;
+
     /// <summary>Below one part of so many of its goal, a city has too little wood in any season.</summary>
     private const int LowShare = 3;
 
@@ -55,6 +61,9 @@ public static class Supply
         Role.Clay => OfDug(world, city, Good.Clay),
         Role.Kiln => OfDug(world, city, Good.Bricks),
         Role.Blocks => OfDug(world, city, Good.Block),
+        Role.Ore => OfDug(world, city, Good.Ore),
+        Role.Charcoal => OfDug(world, city, Good.Charcoal),
+        Role.Smelter => OfDug(world, city, Good.Metal),
         Role.Potter => OfPots(world, city),
         Role.Gather => WildNeeds.Level(world, city),
         Role.Hunt => HuntPlan.Level(world, city),
@@ -66,7 +75,7 @@ public static class Supply
     public static Urgency UrgencyOf(Role role) => role switch
     {
         Role.Wood => Urgency.Wood,
-        Role.Stone or Role.Clay or Role.Blocks or Role.Kiln or Role.Gather or Role.Hunt or Role.Store => Urgency.None,
+        Role.Stone or Role.Clay or Role.Blocks or Role.Kiln or Role.Ore or Role.Charcoal or Role.Smelter or Role.Gather or Role.Hunt or Role.Store => Urgency.None,
         _ => Urgency.Food,
     };
 
@@ -127,6 +136,9 @@ public static class Supply
         Good.Stone => SpareStones,
         Good.Block => PlansBlocks(world, city) ? SpareBlocks : 0,
         Good.Bricks when !HasAny(world, city, Role.Kiln) => 0,
+        Good.Ore => HasAny(world, city, Role.Ore) ? SpareOre : 0,
+        Good.Charcoal => HasAny(world, city, Role.Charcoal) ? SpareCharcoal : 0,
+        Good.Metal => HasAny(world, city, Role.Smelter) ? SpareMetal : 0,
         _ => (2 * Culture.PeopleOf(world, city).MostCost(good, StageRules.Last(world, city))) + Fodder(world, city, good),
     };
 
@@ -170,7 +182,7 @@ public static class Supply
     /// <summary>The part of the goal that a store with the numbers of the city keeps. It is zero for goods with no goal, such as bread.</summary>
     public static int Part(World world, Entity store, Good good)
     {
-        if (!HasGoal(good) || !Storage.IsStore(world, store))
+        if (!HasGoal(good) || !Storage.IsStore(world, store) || !world.Get<Building>(store).Kind.Stores(good))
         {
             return 0;
         }
@@ -213,7 +225,7 @@ public static class Supply
         return free == 0 ? 0 : (Math.Max(0, Usual(world, city, good) - own) + free - 1) / free;
     }
 
-    internal static bool HasGoal(Good good) => good is Good.Wood or Good.Stone or Good.Straw or Good.Clay or Good.Block or Good.Bricks;
+    internal static bool HasGoal(Good good) => good is Good.Wood or Good.Stone or Good.Straw or Good.Clay or Good.Block or Good.Bricks or Good.Ore or Good.Charcoal or Good.Metal;
 
     // What the player asked for in all stores, the number of the stores, and those with the numbers of the city.
     private static (int Own, int Stores, int Free) Asked(World world, int city, Good good)
@@ -246,6 +258,9 @@ public static class Supply
         Role.Clay => Good.Clay,
         Role.Kiln => Good.Bricks,
         Role.Blocks => Good.Block,
+        Role.Ore => Good.Ore,
+        Role.Charcoal => Good.Charcoal,
+        Role.Smelter => Good.Metal,
         _ => null,
     };
 

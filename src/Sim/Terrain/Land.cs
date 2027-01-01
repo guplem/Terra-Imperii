@@ -12,6 +12,7 @@ public enum Ground : byte
 
     /// <summary>Red and soft.</summary>
     Clay,
+    Ore,
 }
 
 /// <summary>
