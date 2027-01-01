@@ -12,6 +12,9 @@ internal static class Style
     public static readonly Color Care = new(StateColors.Care);
     public static readonly Color Bad = new(StateColors.Bad);
 
+    /// <summary>The star of a favorite.</summary>
+    public static readonly Color Gold = new("c48a14");
+
     /// <summary>The mark of a hard winter in the charts.</summary>
     public static readonly Color Frost = new("2f6fb0");
 

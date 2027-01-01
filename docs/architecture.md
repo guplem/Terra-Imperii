@@ -52,7 +52,7 @@ The saves keep the names, so a new one needs no step.
 
 ## The story of a life
 
-`Sim/Lives/LifeBook` writes a line at the place where the event happens, such as `LifeSystem` for a birth. A line keeps names as `Named`, because the other person can be dead. `Play/Stories` makes the words at the moment of reading. `StoryNews` takes the news of a remembered person from the same lines, so the rules keep no list of news. A new event needs a value in `LifeEvent`, its words, and a line in the tests of both.
+`Sim/Lives/LifeBook` writes a line at the place where the event happens, such as `LifeSystem` for a birth. A line keeps names as `Named`, because the other person can be dead. `Play/Stories` makes the words at the moment of reading. `StoryNews` takes the news of a favorite and of the family from the same lines, the graves and the wounds, so the rules keep no list of it. `FavoriteRows` says which notice of the rules is about a favorite, and which events it tells already. `Favorites` knows who is family. A new event needs a value in `LifeEvent`, its words, and a line in the tests of both.
 
 A dead person becomes an entity with a `Grave` and the same `Life`. `Graveyard` finds the place, `GraveSystem` invites the family, and `Game/Graves` draws it.
 

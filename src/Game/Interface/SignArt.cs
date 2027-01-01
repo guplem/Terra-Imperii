@@ -17,6 +17,11 @@ internal static class SignArt
         <path fill="{b}" d="M10.6 17.8C5.4 13.7 2.8 11.4 2.8 8.5 2.8 5.8 4.8 4 7.2 4c2.2 0 3.8 1.3 4.8 3.7C13 5.3 14.6 4 16.8 4c1 0 1.9.3 2.6.9C14.6 6 10.6 11 10.6 17.8Z"/>
         """;
 
+    private const string Star = """
+        <path fill="{a}" stroke="{a}" stroke-width="2" stroke-linejoin="round" d="M12 1.8 15 8.4 22.2 9.2 16.9 14.1 18.3 21.2 12 17.6 5.7 21.2 7.1 14.1 1.8 9.2 9 8.4Z"/>
+        <path fill="{b}" d="M11.4 4.8 9.6 9.4 4.9 10 8.4 13.2 7.8 17.4 11.4 12.2Z"/>
+        """;
+
     private const string Shield = """
         <path fill="{a}" d="M12 1C14.7 3 17.6 3.7 21.2 3.7 21.7 13 19 19.4 12 23.2 5 19.4 2.3 13 2.8 3.7 6.4 3.7 9.3 3 12 1Z"/>
         <path fill="{b}" d="M11.6 3.3V21C6.6 17.8 4.5 12.7 4.5 5.3 7.2 5.1 9.5 4.5 11.6 3.3Z"/><circle cx="12" cy="11" r="3.5" fill="{a}"/><circle cx="12" cy="11" r="1.9" fill="{b}"/>
@@ -97,7 +102,7 @@ internal static class SignArt
         [Sign.Center] = """
             <path fill="{a}" d="M9.2 2.6A1.4 1.4 0 0 1 10.6 1.2H11.4A1.4 1.4 0 0 1 12.8 2.6V20.2H16V22.8H6V20.2H9.2Z"/><path fill="{a}" d="M2 5.2A1.4 1.4 0 0 1 3.4 3.8H17.2L22.9 9 17.2 14.2H3.4A1.4 1.4 0 0 1 2 12.8Z"/><path fill="{b}" d="M3.7 5.5H16.5L20.3 9H3.7Z"/>
             """,
-        [Sign.Remember] = Heart,
+        [Sign.Remember] = Star,
         [Sign.Trust] = Heart,
         [Sign.Attack] = $"""
             <g transform="rotate(-45 12 12)"><path fill="{Dark}" d="M12-3.6 14.8.6V9H9.2V.6ZM9.2 15h5.6v2.4H9.2Z"/><path fill="{Light}" d="M12-.8V9h-1.5V1.1ZM10.5 15H12v2h-1.5Z"/>{Hilt}</g>

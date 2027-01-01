@@ -64,14 +64,15 @@ public sealed partial class WishList
         if (_thanks is var (granted, at) && world.Now - at < Minute && granted.Gift(world) is not null)
         {
             var words = WishWords.Thanks(world, texts, granted);
+            var isFavorite = world.Has<Remembered>(new(granted.Speaker(world)));
             yield return new(words, granted.New, Key: ThanksKey)
             {
                 Line = words,
                 Id = $"wish:thanks:{granted.Key}:{at}",
                 Since = at,
                 Until = at + Minute,
-                Length = Length.Moment,
-                IsFavorite = world.Has<Remembered>(new(granted.Speaker(world))),
+                Length = isFavorite ? Length.News : Length.Moment,
+                IsFavorite = isFavorite,
             };
         }
     }

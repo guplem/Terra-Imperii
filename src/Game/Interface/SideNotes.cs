@@ -233,7 +233,7 @@ internal sealed partial class SideNotes : Control
     {
         { Severity: not Severity.Info } => Sign.None,
         { Piece: not Piece.None } => Sign.Knowledge,
-        { Key: "notice.Wedding" } => Sign.Remember,
+        { Key: "notice.Wedding" } => Sign.Trust,
         { Key: WishList.ThanksKey } => Sign.Wish,
         { Key: "notice.NewStage" } => Sign.Build,
         { Key: "notice.traveller" } => Sign.Person,

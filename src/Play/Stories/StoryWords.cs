@@ -69,17 +69,21 @@ public static class StoryWords
     public static string Died(Texts texts, Grave grave) => texts["story.died", texts[$"story.of.{grave.Cause}"], (grave.Died / Calendar.TicksPerYear) + 1];
 
     /// <summary>The name, the cause, the age and what the person did, such as for a notice.</summary>
-    public static string Death(World world, Texts texts, int thing)
+    /// <param name="world">The world.</param>
+    /// <param name="texts">The words of the player.</param>
+    /// <param name="thing">The grave.</param>
+    /// <param name="name">Other words for who it was, or null for the name.</param>
+    public static string Death(World world, Texts texts, int thing, string? name = null)
     {
-        var end = EndOf(world, texts, thing);
+        var end = EndOf(world, texts, thing, name);
         return Sim.Lives.Life.Of(world, new(thing)).MainWork is { } work ? $"{end}. {Say(world, texts, thing, work with { Who = null })}" : end;
     }
 
     /// <summary>The name, the cause and the age, such as "Livia Fabia died of thirst after 31 years of life".</summary>
-    public static string EndOf(World world, Texts texts, int thing)
+    public static string EndOf(World world, Texts texts, int thing, string? name = null)
     {
         var grave = world.Get<Grave>(new(thing));
-        return texts[$"story.death.{grave.Cause}", NameOn(world, texts, thing), Age(texts, grave)];
+        return texts[$"story.death.{grave.Cause}", name ?? NameOn(world, texts, thing), Age(texts, grave)];
     }
 
     private static string Age(Texts texts, Grave grave) => grave.Age == 0 ? texts["story.baby"] : texts["story.years", grave.Age];

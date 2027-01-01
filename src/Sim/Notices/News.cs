@@ -17,6 +17,9 @@ public static class NoticeRules
     internal static (NoticeKind, int) KeyOf(Notice notice) =>
         (notice.Kind == NoticeKind.SoldiersCome ? NoticeKind.SoldiersGather : notice.Kind, IsForEach(notice.Kind) ? notice.Place : 0);
 
+    /// <summary>The person is one of those whom a problem of this kind counts.</summary>
+    public static bool Suffers(World world, NoticeKind kind, Entity person) => PeopleProblems.Suffers(world, kind, person);
+
     /// <summary>
     /// For so many ticks, the same news again makes a higher number and no second notice. A loss needs one row for each cause, and
     /// several carriers bring one present or one load of a trade.

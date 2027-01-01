@@ -12,7 +12,7 @@ internal sealed partial class SelectionPanel
     // The tip has the whole life with the years.
     private HBoxContainer StoryTitle(int id, List<Action> updates)
     {
-        var mark = new Glyph(Sign.Remember, 18, Style.TerracottaDark);
+        var mark = new Glyph(Sign.Remember, 18, Style.Gold);
         updates.Add(() => mark.Visible = World.Has<Remembered>(new(id)));
         return TipLayer.For(
             Style.Row(6, Style.Text(Texts["story"], Style.Name, Style.TerracottaDark, true), mark),
