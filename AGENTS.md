@@ -57,6 +57,7 @@ One person makes the game of their dreams, with agents that do the work. No game
 | `art/maps/`            | The script and the recipes of the maps from the real Earth, in Python.                 |
 | `art/people/`          | The Blender scripts of the people, their tools and their animations.                   |
 | `art/animals/`         | The Blender scripts of the animals with four legs and their movements.                 |
+| `art/studio/`          | The logo of the studio, its melody and the script that prepares both, in Python.       |
 | `art/installer/`       | The pixel pictures that move in the terminal during the install.                       |
 | `scripts/`             | The build tools and the checks, for Bun.                                               |
 | `install/`             | The install scripts of the player.                                                     |
@@ -89,6 +90,7 @@ Each folder with its own rules has an `AGENTS.md`, and a `CLAUDE.md` with only t
 - `bun run models [name]`: builds the models from `art/`.
 - `bun run solids`: writes the solid parts of the building models for the rules. Run it after a change of a building model.
 - `bun run music [name]`: builds all music and sounds, or one, from `art/music/`.
+- `bun run studio`: makes the opening of Triunity Studios again, from `art/studio/`.
 - `bun run maps [name]`: builds the maps of the real Earth, or one, from `art/maps/`. It downloads 200 MB the first time.
 - `bun run icon`: draws the mark of the game from `scripts/lib/mark`, and writes each icon of the programs, the web page and the README.
 - `bun run installer-art`: writes `art/installer/frieze.txt` into both install scripts. Never change the copy in a script.

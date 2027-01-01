@@ -3,10 +3,18 @@
 # options: --menu=1 --quality=low
 wait 1
 expect menu
+shot menu.png
+click menu.studio
+expect opened:menu.studio
+wait 1
+shot menu-studio.png
 click menu.credits
 wait 0.3
 click credits.author
 expect opened:credits.author
+click credits.studio
+expect opened:credits.studio
+shot credits.png
 click credits.heights
 expect opened:credits.heights
 click credits.plants.license

@@ -299,6 +299,8 @@ A new city is a new scene. The node `Passage` (`Game/Curtains`) is outside of th
 
 A robot, a capture, a measure and a video run the same list at once and have no curtain. So there is one way to build a city, and the rules never know about the curtain. `LoadingBar` remembers how long each part took the last times.
 
+The first curtain of a program shows the logo of the studio (`Game/Curtains/Studio`), and the work gets less time in each picture meanwhile. `StudioMotion` in `Play/Opening` says where each part of the logo is at a time, and `StudioRun` keeps that time with the sound. `bun run studio` writes the times of the picture and the melody from one score, so they always fit.
+
 "Continue" needs no new scene, because the city of the save already lives behind the start menu (`GameViewMenu`). Its clock stays held, so the rules never run there. The menu adds the panels and the controls with the same `GameView.AddPlay` as a normal game, in steps of a few milliseconds, and they sleep until the click. `CalmWalk` (`Play/Time`) lets people walk in the picture only: a copy of the rules says once where they go, so the picture and the rules meet again after the click. A save that is not behind the menu goes through the curtain.
 
 ## Play together

@@ -10,6 +10,7 @@
     <!-- The words of each people, such as `en/egypt.json`. -->
     <EmbeddedResource Include="Words/en/*.json" LogicalName="en/%(Filename)%(Extension)" />
     <EmbeddedResource Include="Words/es/*.json" LogicalName="es/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Opening/studio.json" LogicalName="studio.json" />
     <EmbeddedResource Include="Maps/Pictures/*.webp" LogicalName="%(Filename)%(Extension)" />
     <EmbeddedResource Include="Maps/Regions/*.region;Maps/Regions/corners.txt" LogicalName="%(Filename)%(Extension)" />
   </ItemGroup>

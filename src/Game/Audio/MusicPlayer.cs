@@ -14,6 +14,7 @@ public sealed partial class MusicPlayer : Node
     private const float Silent = -60f;
 
     private static MusicPlayer? _current;
+    private static bool _isHeld;
 
     private readonly AudioStreamPlayer _player = new() { Bus = AudioBuses.Music };
     private readonly MusicDip _dip = new();
@@ -61,6 +62,9 @@ public sealed partial class MusicPlayer : Node
         }
     }
 
+    /// <summary>The studio plays its own melody first. No piece begins meanwhile.</summary>
+    public static void Hold(bool isHeld) => _isHeld = isHeld;
+
     /// <summary>A call for the player sounds, such as a horn. The music goes down by some decibels until its end.</summary>
     public static void GiveWay(double seconds, float depth) => _current?._dip.Call(seconds, depth, SoundSwitch.Loudness.Sounds);
 
@@ -81,7 +85,7 @@ public sealed partial class MusicPlayer : Node
         AudioBuses.LowerMusic(_dip.Update(delta));
 
         // A rest can end while the game closes.
-        if (Closing.HasBegun)
+        if (Closing.HasBegun || _isHeld)
         {
             return;
         }

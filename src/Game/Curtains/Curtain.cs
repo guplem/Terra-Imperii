@@ -77,6 +77,10 @@ internal sealed partial class Curtain : CanvasLayer
     private int _asked;
     private TaskCompletionSource? _arrival;
     private TaskCompletionSource? _full;
+    private StudioOpening? _studio;
+
+    // The bar and the logo are enough when the city is ready before the logo ends.
+    private bool _hasWords = true;
 
     /// <summary>How much of the loading is done, from 0 to 1.</summary>
     public float Share { get; set; }
@@ -114,7 +118,7 @@ internal sealed partial class Curtain : CanvasLayer
     /// <summary>A new way begins. The curtain knows nothing about the next city yet.</summary>
     public void Begin()
     {
-        (Share, _shown, _covered, _isFilling) = (0, 0, 0, false);
+        (Share, _shown, _covered, _isFilling, _hasWords) = (0, 0, 0, false, true);
         _asked++;
         (_map.Texture, _name.Text, _place.Text) = (null, "", "");
         _lastTip = LoadingTips.Next(_lastTip, Random.Shared.Next());
@@ -133,6 +137,26 @@ internal sealed partial class Curtain : CanvasLayer
         Place();
     }
 
+    /// <summary>The logo of the studio stands on the curtain, and then it goes away. This ends with it.</summary>
+    public Task Studio { get; private set; } = Task.CompletedTask;
+
+    /// <summary>The program starts with the logo of its studio. The bar is there from the first moment, and the words come later.</summary>
+    public void ShowStudio()
+    {
+        var end = new TaskCompletionSource();
+        (_studio, Studio, _hasWords) = (new(), end.Task, false);
+        _studio.Ended += () =>
+        {
+            (_hasWords, _covered) = (!_isFilling, 0);
+            Film.Mark("studio");
+            end.TrySetResult();
+        };
+        _sheet.AddChild(_studio);
+    }
+
+    /// <summary>The player does not want to see the whole logo.</summary>
+    public void SkipStudio() => _studio?.Skip();
+
     /// <summary>Comes in from the left. The task ends when it covers the screen.</summary>
     public Task Close()
     {
@@ -147,6 +171,8 @@ internal sealed partial class Curtain : CanvasLayer
         Visible = false;
         AudioBuses.Cover(0);
         _map.Texture = null;
+        _studio?.QueueFree();
+        _studio = null;
     }
 
     /// <summary>All is ready: the bar goes to its end. The task ends when the player sees it full.</summary>
@@ -208,10 +234,10 @@ internal sealed partial class Curtain : CanvasLayer
         if (_way == 1)
         {
             _covered += step;
-            Appear(_map, 0, _map.Texture is not null, step);
-            Appear(_name, 0, _name.Text.Length > 0, step);
-            Appear(_place, Between, _place.Text.Length > 0, step);
-            Appear(_tip, Between, true, step);
+            Appear(_map, 0, _hasWords && _map.Texture is not null, step);
+            Appear(_name, 0, _hasWords && _name.Text.Length > 0, step);
+            Appear(_place, Between, _hasWords && _place.Text.Length > 0, step);
+            Appear(_tip, Between, _hasWords, step);
             Appear(_bar, 2 * Between, true, step);
         }
         FollowBar(step);
