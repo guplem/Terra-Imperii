@@ -18,7 +18,7 @@ Each part has one meaning, one place, one color rule and one sign. Use these par
 8. **Command** (`CommandRow`). _What I can do._ It is the last row of the panel, below a line: a sign, one verb and its key. The same verb always has the same order and the same key. What takes something away stands alone at the right end. It is red when something is lost.
 9. **Reason.** _Why._ It is a green triangle up or a red triangle down, and at most four words. The strongest one comes first. A panel shows only the bad ones, and at most two.
 10. **Tip and "more".** _The details._ A tip has a fixed order: name and key, one sentence, counts, reasons. A building of the menu has a card, see below. It never covers the panel of the selection. The arrow at the top right of a panel opens the rest.
-11. **Number** (`NumberSlider`). _Exactly so much._ It is for a number that the player chooses freely, such as a pay: the name at the left, then a slider, and at the right a field to write the number. It goes from 0 up to a highest number, which the tip says. The change counts when the player lets go or leaves the field. Never use steps for such a number, and never use this part for a choice between a few things.
+11. **Number** (`NumberSlider`). _Exactly so much._ It is for a number that the player chooses freely, such as a pay: the name at the left, then a slider, and at the right a field to write the number. It goes from 0 up to a highest number, which the tip says. The change counts when the player lets go or leaves the field. A small mark below the line can show the usual number, and the knob stops there. A line below can say what the number would mean while the knob moves. Never use steps for such a number, and never use this part for a choice between a few things.
 
 **The list of a person** (`SelectionPanelSteps.cs`) stands above the card and takes the place of its now line. The first row is the action of now: gold, and larger. What comes next stands below it, and only when the game knows it. A cross stands at each order of the player, and what the person chose alone has none. An order has a number, and the same number stands on the ground where it happens. Only a job at the end has the pin. The list shows four rows and "3 more". It never covers a lesson, and with no room above the card it stands beside it (#341).
 
@@ -86,6 +86,16 @@ A city with coins shows it in the panel of each place with work (`PayLine`), in 
 - **Say the coins for a load or a batch,** and never for one loaf, because one loaf is worth less than one coin.
 - **Who earns little says why** (`LowPay`): in the panel of the person, in the panel of the place, and on the page of the chest. It names a cause and a way out.
 - **A site has this line behind its arrow,** because its panel stays small.
+
+## What a good costs
+
+The prices are a row of counts (`PricePart`) below the word "Prices" with its coin: a picture with a number for each good (#533). Each one has the thin line of a button, because a number alone reads as an amount in stock. The open one is gold.
+
+- **On the page of the chest** they are the general prices in three groups: food, firewood and comforts. Only goods that the city has are there.
+- **In the panel of a place that sells** they are the prices of this place. The pin means that the player chose one here. "General price", or a right click on the count, gives the general one back. Only what lies there, bread when the city has some, and what has its own price are in the row, in the order of the page of the chest.
+- **A click opens the number of this good,** one at a time. Below it stands who can pay it, while the knob moves. The page of the chest says also how the chest and the mood stand in four days, compared with the usual price. So the words stay true after the click. "Usual price" gives that one back, and the knob stops at its mark.
+- **In the panel of a place, the number opens above the prices.** That panel stands on its lower edge, so no price moves below the mouse.
+- **"!" means too dear:** a quarter of the families could pay the usual price for a day, and cannot pay this one. The panel of the place says it in its reasons too.
 
 ## The panel of a site
 

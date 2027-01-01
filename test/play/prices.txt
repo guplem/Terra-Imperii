@@ -1,0 +1,37 @@
+# options: --scene=town --size=1280x720 --quality=low
+# The price of one store: the market shows what families pay, a click opens a price, the player writes one, and the pin shows it. One
+# click gives the general price back. A very high price has a warning.
+wait 1
+speed 30
+until pays:1 60
+until sells:1 280
+until bought:1 280
+speed 1
+look Market
+click Market
+until part:PriceBread 60
+move part:PriceBread
+wait 1
+shot price-tip.png
+click part:PriceBread
+until part:PriceBreadCoins 3
+expect part:PriceFree:0
+click part:PriceBreadCoins
+key Ctrl+A
+key 3
+key Enter
+until own-price:Market:Bread:3 5
+expect price:Bread:4
+until part:PriceFree 3
+shot price-own.png
+click part:PriceFree
+until part:PriceFree:0 5
+expect price:Bread:4
+click part:PriceBreadCoins
+key Ctrl+A
+key 2
+key 0
+key Enter
+until own-price:Market:Bread:20 5
+wait 1
+shot price-dear.png

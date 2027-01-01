@@ -30,6 +30,7 @@ public sealed class CivilizationTests
     // time with the coins, because the chest takes the number of an entity, and each person after it has the next one.
     // It changed again with #599, because a falling tree keeps who cut it and a notice can have several pieces. Without these two components it stayed the same.
     // Both changed with #528, because Rome begins with less.
+    // The second one changed with #533, because the budget, the purses and the near stores have other fields. Without these three it stayed the same.
     [Fact]
     public void Rome_plays_as_before_the_civilizations()
     {
@@ -79,7 +80,7 @@ public sealed class CivilizationTests
         {
             world.Tick();
         }
-        Assert.Equal(5092667322096265006UL, WithoutCulture());
+        Assert.Equal(4169096347519378538UL, WithoutCulture());
     }
 
     [Fact]

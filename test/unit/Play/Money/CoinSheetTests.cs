@@ -31,25 +31,22 @@ public sealed class CoinSheetTests
     }
 
     [Fact]
-    public void Each_control_shows_its_steps_in_coins()
+    public void The_page_shows_the_price_of_each_good_and_the_steps_of_the_tax()
     {
         var sheet = Look(Selling());
-        Assert.Equal(["3", "4", "5"], Steps(CoinLever.Food));
-        Assert.Equal(["6", "8", "10"], Steps(CoinLever.Fuel));
-        Assert.Equal(["None", "2 %", "5 %", "10 %"], Steps(CoinLever.Tax));
-
-        string[] Steps(CoinLever lever) => [.. sheet.Levers.Single(row => row.Lever == lever).Steps];
+        Assert.Equal([(Good.Wood, 8), (Good.Bread, 4)], sheet.Prices.Select(row => (row.Good, row.Coins)));
+        Assert.Equal(["None", "2 %", "5 %", "10 %"], sheet.Tax.Steps);
     }
 
-    // A control for things that nobody makes is only a riddle.
     [Fact]
-    public void The_price_of_comforts_shows_when_the_city_has_a_pot()
+    public void The_page_says_what_the_sale_of_yesterday_brought()
     {
         var town = Selling();
-        Assert.DoesNotContain(Look(town).Levers, row => row.Lever == CoinLever.Comfort);
-        var held = town.World.Get<Stock>(town.Store).Held;
-        town.World.Set(town.Store, new Stock(held.With(Good.Pot, 2)));
-        Assert.Equal(["12", "16", "20"], Look(town).Levers.Single(row => row.Lever == CoinLever.Comfort).Steps);
+        Assert.Equal("", Look(town).Sale.Words);
+        town.Days(2);
+        var (sale, day) = (Look(town).Sale, town.Chest.Yesterday);
+        Assert.Equal($"Yesterday, the sale brought {CoinWords.Whole(day.Sold)} coins", sale.Words);
+        Assert.Contains($"Food: {CoinWords.Whole(day.Food)}", sale.More, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -65,8 +62,8 @@ public sealed class CoinSheetTests
     public void A_click_counts_at_once_also_while_its_order_waits()
     {
         var town = Selling();
-        Assert.Equal(0, Look(town).Levers.Single(row => row.Lever == CoinLever.Tax).Chosen);
-        Assert.Equal(2, Look(town, [new ChooseCoins(CoinLever.Tax, 1), new ChooseCoins(CoinLever.Tax, 2)]).Levers.Single(row => row.Lever == CoinLever.Tax).Chosen);
+        Assert.Equal(0, Look(town).Tax.Chosen);
+        Assert.Equal(2, Look(town, [new ChooseTax(1), new ChooseTax(2)]).Tax.Chosen);
     }
 
     [Theory, Trait("Time", "Long")]
@@ -76,19 +73,16 @@ public sealed class CoinSheetTests
     {
         var town = Selling();
         var texts = Texts.Load(language);
-        Assert.All(Enum.GetValues<CoinLever>(), lever => Assert.Contains(texts["budget.unknown"], CoinSheet.StepMore(town.World, texts, [], lever, 0), StringComparison.Ordinal));
+        Assert.Contains(texts["budget.unknown"], CoinSheet.TaxMore(town.World, texts, [], 0), StringComparison.Ordinal);
         town.Days(2);
-        foreach (var lever in Enum.GetValues<CoinLever>())
+        for (var step = 0; step < Budget.Taxes.Length; step++)
         {
-            for (var step = 0; step < Levers.Percents(lever).Length; step++)
-            {
-                var more = CoinSheet.StepMore(town.World, texts, [], lever, step);
-                Assert.DoesNotContain("budget.", more, StringComparison.Ordinal);
-                Assert.DoesNotContain("{", more, StringComparison.Ordinal);
-                Assert.True(more.Split('\n').Length >= 2, more);
-            }
+            var more = CoinSheet.TaxMore(town.World, texts, [], step);
+            Assert.DoesNotContain("budget.", more, StringComparison.Ordinal);
+            Assert.DoesNotContain("{", more, StringComparison.Ordinal);
+            Assert.True(more.Split('\n').Length >= 2, more);
         }
-        var high = CoinSheet.StepMore(town.World, texts, [], CoinLever.Tax, 3);
+        var high = CoinSheet.TaxMore(town.World, texts, [], 3);
         Assert.Contains(texts["budget.mood.-2"], high, StringComparison.Ordinal);
     }
 
@@ -250,7 +244,8 @@ public sealed class CoinSheetTests
         var texts = Texts.Load(language);
         var sheet = CoinSheet.Of(town.World, texts, []);
         string[] all = [sheet.Now.Words, sheet.Now.More, sheet.Outlook, sheet.Feast.More, sheet.Far.More, sheet.Slow, CoinReasons.Say(town.World, texts),
-            .. sheet.More, .. Enum.GetValues<CoinLever>().Select(lever => CoinSheet.StepMore(town.World, texts, [], lever, 2))];
+            .. sheet.More, CoinSheet.TaxMore(town.World, texts, [], 2), sheet.Sale.Words, sheet.Sale.More,
+            .. sheet.Prices.Select(row => PriceSheet.More(town.World, texts, row)), .. PriceSheet.Meaning(town.World, texts, [], sheet.Prices[0], 30)];
         Assert.All(all, text => Assert.DoesNotContain(coin, text, StringComparison.OrdinalIgnoreCase));
     }
 

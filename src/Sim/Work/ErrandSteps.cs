@@ -161,9 +161,22 @@ internal static class ErrandSteps
             foreach (var good in GoodKinds.All)
             {
                 var more = Left(world, person, errand, basket, good);
-                if (more > 0)
+                if (more <= 0)
                 {
-                    return GoTo(world, ways, person, from) ?? Act.Take(from, good, more);
+                    continue;
+                }
+                if (GoTo(world, ways, person, from) is { } walk)
+                {
+                    return walk;
+                }
+                if (Money.Sales.AtShelf(world, person, from, good, more) is var pays && pays < more)
+                {
+                    // The rest stays on the shelf, and the list forgets it.
+                    world.Set(person, errand = errand with { List = errand.List!.With(good, basket[good] + pays - errand.List[good]) });
+                }
+                if (pays > 0)
+                {
+                    return Act.Take(from, good, pays);
                 }
             }
             if (basket.Total == 0)

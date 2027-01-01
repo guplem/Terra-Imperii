@@ -96,6 +96,29 @@ public static class Shops
         return Refusal.None;
     }
 
+    /// <summary>What the player chose for the sale in this place: that it sells, and its own prices.</summary>
+    internal static (bool Sells, Prices? Prices) Sale(World world, Entity place) => (world.Has<Selling>(place), world.TryGet<Prices>(place, out var own) ? own : null);
+
+    /// <summary>The choices go on with the building that replaces the place, when it can sell too.</summary>
+    internal static void Hand(World world, (bool Sells, Prices? Prices) sale, Entity site)
+    {
+        var kind = world.Get<Building>(site).Kind;
+        var isStore = kind.ShelfLimit > 0 && HasGoodsForHomes(kind);
+        if (sale.Sells && isStore)
+        {
+            world.Set(site, new Selling());
+        }
+        if (sale.Prices is { } own && (isStore || kind.Counter > 0))
+        {
+            world.Set(site, own);
+        }
+    }
+
+    /// <summary>The good costs less there than in the nearest place of this home that has it. So the price is why the family walks farther.</summary>
+    public static bool IsCheaperThanNear(World world, Entity home, Entity from, Good good) =>
+        For(world, home, good) is { } nearest && nearest != from && Ownership.Of(world, home) is var city
+        && PriceRules.At(world, from, good, city).Coins < PriceRules.At(world, nearest, good, city).Coins;
+
     /// <summary>All places of the city that sell, with or without a seller.</summary>
     public static IReadOnlyList<Entity> All(World world, int city)
     {
@@ -124,9 +147,9 @@ public static class Shops
             }
         }
         near.Sort();
-        return new(At(0), At(1), At(2), world.Now);
+        return new(At(0).Shop, At(1).Shop, At(2).Shop, world.Now) { FirstWay = At(0).Way, SecondWay = At(1).Way, ThirdWay = At(2).Way };
 
-        int At(int number) => number < near.Count ? near[number].Shop : 0;
+        (int Way, int Shop) At(int number) => number < near.Count ? near[number] : default;
     }
 
     /// <summary>No walk costs less than this: a straight road.</summary>
@@ -144,7 +167,7 @@ public static class Shops
         bool Is(int shop) => shop != 0 && IsOpen(world, new(shop));
     }
 
-    /// <summary>The nearest open place of this home that has the good now, or null.</summary>
+    /// <summary>The nearest open place of this home that has the good now, or null. <see cref="Terms.ShopFor"/> looks at the price too.</summary>
     public static Entity? For(World world, Entity home, Good good)
     {
         if (!world.TryGet<NearShops>(home, out var near))

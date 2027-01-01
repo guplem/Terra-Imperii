@@ -7,7 +7,7 @@
 // `bun run measure-rules --hours=8 [--lands=20] [--first=1] [--town] [--all]` plays villages with no order, or towns of a good player, and prints their people after each hour. It compares two calendars, because an hour is always the same.
 // `bun run measure-rules --seeds=20 [--first=1] [--years=4] [--all] [--wood=0] [--neighbors=1] [--land=1]` plays 20 cities instead, and prints how their people lived. With `--wood=0` wood has a low importance from the start, and with 2 a high one. With `--materials=2` the materials are scarce, and with 1 endless.
 // With `--coins=1` the good player gets the market early, and with 2 the player also opens each store for families. Then a second table shows the chest and the purses in each year.
-// With coins, the player also chooses the steps of the budget (#354): `--food=2 --fuel=2 --comfort=1 --tax=3`. The words are in `Budget`. `--comforts=0` builds no potter, weaver, sheep or hunters. `--good=1` leaves out the careless player. `--pay=80` pays 80 % of the usual number for each work, and `--day=1` pays all work for the day.
+// With coins, the player also chooses its prices in percent of the usual ones, and the step of the tax (#533): `--food=125 --fuel=125 --comfort=100 --tax=3`. The words are in `Budget`. `--comforts=0` builds no potter, weaver, sheep or hunters. `--good=1` leaves out the careless player. `--pay=80` pays 80 % of the usual number for each work, and `--day=1` pays all work for the day.
 // `bun run measure-rules --reader=20 [--first=1] [--years=3] [--all]` plays villages with a player who only presses the buttons of the notices, and prints what each button was. Do it after a change of the notices about wood and food.
 // `bun run measure-rules --costs=20 [--first=1] [--years=3] [--all]` compares the promised work of each site with the true work.
 // `bun run measure-rules --starts=20 [--years=5]` prints the first two hours of a good player, and how long a neighbor saves for one building.
@@ -18,6 +18,7 @@ using System.Globalization;
 using Terra.Measure;
 using Terra.Play.Sight;
 using Terra.Sim;
+using Terra.Sim.Money;
 using Terra.Sim.Core;
 using Terra.Sim.Saves;
 
@@ -31,7 +32,8 @@ const int OrderPause = 300;
 var ticks = Option("ticks", Terra.Sim.Core.Calendar.TicksPerDay - WarmUp);
 var runs = Option("runs", 1);
 Player.Coins = Option("coins", 0);
-Player.Budget = new(Option("food", 1), Option("fuel", 1), Option("comfort", 1), Option("tax", 0));
+Player.Budget = PriceRules.Sold.Aggregate(new Budget(Option("tax", 0)), (budget, good) =>
+    budget.With(good, PriceRules.Usual(good) * Option($"{PriceRules.GroupOf(good)}".ToLowerInvariant(), 100) / 100));
 Player.Pay = Option("pay", 100);
 Player.HasComforts = Option("comforts", 1) == 1;
 Player.IsForTheDay = Option("day", 0) == 1;

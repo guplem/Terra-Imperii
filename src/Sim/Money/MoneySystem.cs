@@ -90,7 +90,7 @@ public sealed class MoneySystem(Ways ways) : ISystem
         Strike(world, city);
         if (Clock.TimeOfDay(world.Now) == Clock.NightStart && CoinRules.Sells(world, city))
         {
-            TakeTax(world, city, CoinRules.BudgetOf(world, city).Percent(CoinLever.Tax));
+            TakeTax(world, city, CoinRules.BudgetOf(world, city).TaxPercent);
         }
         // The beat does not divide a quarter of a day, so the look comes at the first beat of each quarter.
         if (world.Now % (Calendar.TicksPerDay / LooksPerDay) < Beat)

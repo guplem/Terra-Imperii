@@ -41,16 +41,13 @@ public sealed class ComfortScreenTests
 
     // The first pottery must show on the page what it earned.
     [Theory]
-    [InlineData("en", "Yesterday, families paid 32 coins for comforts")]
-    [InlineData("es", "Ayer, las familias pagaron 32 monedas por comodidades")]
+    [InlineData("en", "Comforts and better homes: 32")]
+    [InlineData("es", "Comodidades y casas mejores: 32")]
     public void The_page_of_the_chest_says_what_comforts_brought_in(string language, string words)
     {
         var (town, texts) = (Selling(), Texts.Load(language));
-        Assert.DoesNotContain(Lines(), line => line.Contains(words[..words.IndexOf("32", StringComparison.Ordinal)], StringComparison.Ordinal));
         CoinRules.Change(town.World, Ownership.FirstCity, chest => chest with { Yesterday = chest.Yesterday with { Comfort = 32 * CoinRules.Hundred } });
-        Assert.StartsWith(words, Lines()[0], StringComparison.Ordinal);
-
-        IReadOnlyList<string> Lines() => CoinSheet.Of(town.World, texts, []).More;
+        Assert.EndsWith(words, CoinSheet.Of(town.World, texts, []).Sale.More, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -2,6 +2,7 @@ using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Families;
+using Terra.Sim.Goods;
 
 namespace Terra.Sim.Money;
 
@@ -43,18 +44,22 @@ public static class Purses
     /// <param name="person">Somebody of the family.</param>
     /// <param name="price">The coins that the city wants.</param>
     /// <param name="usual">The same at the normal price.</param>
-    /// <param name="lever">The price that the player moves.</param>
+    /// <param name="good">What the family buys.</param>
+    /// <param name="isOwn">The store has its own price, so a new price of the city changes nothing here.</param>
     /// <param name="isGiven">The family is too poor to pay, also when its coins are enough for this one load.</param>
-    internal static long Spend(World world, Entity person, long price, long usual, CoinLever lever, bool isGiven)
+    internal static long Spend(World world, Entity person, long price, long usual, Good good, bool isOwn, bool isGiven)
     {
+        var group = PriceRules.GroupOf(good);
         var paid = !isGiven && (Of(world, person)?.Coins ?? 0) >= price ? price : 0;
         Change(world, person, -paid, day => day with
         {
             Spent = day.Spent + paid,
             Given = day.Given + price - paid,
-            Food = day.Food + (lever == CoinLever.Food ? usual : 0),
-            Fuel = day.Fuel + (lever == CoinLever.Fuel ? usual : 0),
-            Comfort = day.Comfort + (lever == CoinLever.Comfort ? usual : 0),
+            Food = day.Food + (group == PriceGroup.Food ? usual : 0),
+            Fuel = day.Fuel + (group == PriceGroup.Fuel ? usual : 0),
+            Comfort = day.Comfort + (group == PriceGroup.Comfort ? usual : 0),
+            AtBase = isOwn ? day.AtBase : day.AtBase.With(good, (int)usual),
+            AtOwn = isOwn ? day.AtOwn.With(good, (int)price) : day.AtOwn,
         });
         return paid;
     }

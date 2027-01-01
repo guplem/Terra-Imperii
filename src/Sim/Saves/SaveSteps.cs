@@ -376,6 +376,8 @@ internal static class SaveSteps
         LongerSeasons.Begin,
         // 56: a guest knows when to go home. With 0, somebody who waits looks at the sun again.
         saved => Add(saved, "Terra.Sim.Diplomacy.Journey", "Until", 0L),
+        // 57: each good has an exact price, and a store can have its own. Before, a price was cheap, normal or dear.
+        ExactPrices.Set,
     ];
 
     // Not each old save has the kind.

@@ -201,6 +201,7 @@ public static class Demolishing
         var age = Borders.Territory.Age(world, entity);
         var people = world.All<Job>().Where(item => item.Component.Workplace == entity.Id).ToArray();
         Crews.Finish(world, entity);
+        var sale = Money.Shops.Sale(world, entity);
         var paid = GoodKinds.All.ToDictionary(good => good, good => Money.LoadPasts.PaidOf(world, entity, good, held[good]));
         world.Destroy(entity);
         if (farm is { } larger && !world.Has<Site>(larger))
@@ -230,6 +231,7 @@ public static class Demolishing
             world.Set(site, new Ordered(since));
             Crews.Hand(world, people, site);
             Homes.Moves.Hand(world, entity, site);
+            Money.Shops.Hand(world, sale, site);
         }
         else if (city == Ownership.FirstCity)
         {

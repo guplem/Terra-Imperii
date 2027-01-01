@@ -14,6 +14,7 @@ using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Lives;
 using Terra.Sim.Living;
+using Terra.Sim.Money;
 using Terra.Sim.Orders;
 using Terra.Sim.Pastimes;
 using Terra.Sim.Terrain;
@@ -108,7 +109,9 @@ public static class PersonWhy
         }
         if (world.Has<Household>(into))
         {
-            return errand.Kind == ErrandKind.Fetch && world.Has<Belongings>(person) ? texts["why.moved"] : OfHome(world, texts, into, errand.Good);
+            return errand.Kind == ErrandKind.Fetch && world.Has<Belongings>(person) ? texts["why.moved"]
+                : errand.Kind == ErrandKind.Fetch && errand.From != 0 && Shops.IsCheaperThanNear(world, into, new(errand.From), errand.Good) ? texts["why.cheaper", texts[$"good.{errand.Good}"]]
+                : OfHome(world, texts, into, errand.Good);
         }
         if (Storage.IsStore(world, into))
         {
