@@ -85,7 +85,8 @@ internal sealed partial class PlayInterface : CanvasLayer
         if (_selection is { } card)
         {
             // The line of the cheats comes below the top bar when it has no room beside the card.
-            card.StepsTop = () => Mathf.Max(_notes.LessonEnd, _line.IsOpen && _line.Position.X < card.Whole.End.X && _line.Position.Y < card.Position.Y ? _line.GetRect().End.Y + 8 : 0);
+            card.StepsEnd = () => _commands.IsOpen ? _commands.Whole.Position.X : float.MaxValue;
+            card.StepsTop = () => Mathf.Max(_notes.LessonEnd, _line.IsOpen && _line.Position.X < card.Whole.End.X && _line.GetRect().End.Y < card.Position.Y ? _line.GetRect().End.Y + 8 : 0);
         }
     }
 

@@ -51,7 +51,7 @@ internal sealed partial class PlayState
     // What the player clicked, at once or after the other orders.
     private void Obey(Response response, Vector2 place)
     {
-        if (!IsAdding || response.Orders.Count == 0)
+        if (!IsAdding || !SmartClick.TakesTime(response))
         {
             Answer(response, place);
             return;

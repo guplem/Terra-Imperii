@@ -139,7 +139,7 @@ public sealed class DeedWords(World world, Texts texts, Ways ways, Territory bor
         var (lasts, row) = Rows[response.Text];
         var (title, result) = row(this, response, target);
         var some = response.Orders.Count < selected && response.Orders.Count > 0 && Doers(response).First() is AssignJob or GoOut ? texts["deed.some", response.Orders.Count, selected] : "";
-        title = IsLater ? texts["then", $"{char.ToLowerInvariant(title[0])}{title[1..]}"] : title;
+        title = IsLater && SmartClick.TakesTime(response) ? texts["then", $"{char.ToLowerInvariant(title[0])}{title[1..]}"] : title;
         return new(response.Answer, title, Sentences(Before(response), result, some), lasts, response.Orders, !IsLater && target == 0 && response.Text == "order.go" && !EndsDuty(response) && Swimmers(response) == 0);
     }
 

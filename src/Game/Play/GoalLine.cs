@@ -92,7 +92,7 @@ internal sealed partial class GoalLine : Node3D
                 _dots.SetInstanceColor(count++, Marks.Selected with { A = 0.75f * part });
             }
         }
-        // The ways between the later orders are thinner, and they begin where the order before ends.
+        // The ways between the later orders are a little thinner, and they begin where the order before ends.
         var eyes = GetViewport().GetCamera3D().GlobalPosition;
         Vector2? from = null;
         foreach (var row in _play.Steps)
@@ -109,9 +109,9 @@ internal sealed partial class GoalLine : Node3D
                 {
                     var on = start.Lerp(to, far / length);
                     var ground = new Vector3(on.X, Mathf.Max(_land.WaterAround(on.X, on.Y), _land.FloorAt(on.X, on.Y)) + Lift, on.Y);
-                    var size = Mathf.Clamp(eyes.DistanceTo(ground) * 0.006f, 0.2f, 0.75f);
+                    var size = Mathf.Clamp(eyes.DistanceTo(ground) * 0.0085f, 0.28f, 1f);
                     _dots.SetInstanceTransform(count, new(Basis.FromScale(new(size, 1, size)), ground));
-                    _dots.SetInstanceColor(count++, Marks.Selected with { A = 0.55f });
+                    _dots.SetInstanceColor(count++, Marks.Selected with { A = 0.75f });
                 }
             }
             from = to;

@@ -22,6 +22,9 @@ public sealed partial class SmartClick
     /// <summary>The clicks that wait for their tick, such as in a pause.</summary>
     public Func<IReadOnlyList<Order>> Waiting { get; init; } = () => [];
 
+    /// <summary>Somebody does it in time. A new home and a new keeper count at once, also with Shift.</summary>
+    public static bool TakesTime(Response response) => response.Orders.Any(order => order is AddStep || Chains.IsStep(order));
+
     /// <summary>The same answer as a step for later. A new home and a new keeper need no time, so they count at once.</summary>
     public static Response AsSteps(Response response)
     {

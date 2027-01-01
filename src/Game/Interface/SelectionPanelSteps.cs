@@ -33,6 +33,9 @@ internal sealed partial class SelectionPanel
     /// <summary>The list must stay below this, such as a lesson or the top bar.</summary>
     public Func<float> StepsTop { get; set; } = () => 0;
 
+    /// <summary>The list ends before this when it stands beside the card.</summary>
+    public Func<float> StepsEnd { get; set; } = () => float.MaxValue;
+
     private void RefreshSteps()
     {
         var rows = _play.Steps;
@@ -45,6 +48,7 @@ internal sealed partial class SelectionPanel
         var person = _play.Selection.Items[0];
         (_showsAllSteps, _stepPerson) = (_showsAllSteps && _stepPerson == person, person);
         var room = Position.Y - StepsGap - StepsTop();
+        _showsAllSteps &= StepsEnd() >= Position.X + Size.X + StepsGap + Steps.Size.X;
         var shape = $"{person}|{room:F0}|{_showsAllSteps}|{rows[0].Number}|{rows[0].Step}|{string.Join('|', rows.Skip(1))}";
         if (shape != _stepShape)
         {
@@ -54,7 +58,7 @@ internal sealed partial class SelectionPanel
         ShowNow(rows[0]);
         Steps.ResetSize();
 
-        // With no room above the card, the action of now stands beside it.
+        // With no room above the card, the list stands beside it: all rows at once, or the action of now.
         var isAbove = Steps.Size.Y <= room;
         Steps.Position = isAbove ? new(Position.X, Position.Y - Steps.Size.Y - StepsGap) : new(Position.X + Size.X + StepsGap, Position.Y + Size.Y - Steps.Size.Y);
     }
@@ -92,18 +96,14 @@ internal sealed partial class SelectionPanel
         }
         var high = later.Max(row => row.GetCombinedMinimumSize().Y);
         var fits = Mathf.Max(0, (int)((left - 2) / high));
-        var few = later.Length <= FewSteps - 1 && later.Length <= fits ? later.Length : Mathf.Max(0, Mathf.Min(FewSteps - 1, fits - 1));
+
+        // "1 more" would take the room of that one.
+        var few = later.Length <= FewSteps && later.Length <= fits ? later.Length : Mathf.Max(0, Mathf.Min(FewSteps - 1, fits - 1));
         if (few == later.Length)
         {
             return;
         }
-        if (_showsAllSteps)
-        {
-            list.RemoveChild(inside);
-            var scroll = new ScrollPart(inside) { Name = "AllSteps", CustomMinimumSize = new(0, high * Mathf.Min(later.Length, Mathf.Max(1, fits - 1))) };
-            list.AddChild(scroll);
-        }
-        else
+        if (!_showsAllSteps)
         {
             foreach (var row in later.Skip(few))
             {
