@@ -6,6 +6,7 @@ using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Orders;
+using Terra.Sim.Terrain;
 using Terra.Sim.Work;
 using Xunit;
 

@@ -77,8 +77,9 @@ public sealed class ShelfRowTests
         Assert.False(ShelfRows.CanTurn(row));
         Assert.True(ShelfRows.CanTurn(Row(store, Good.Stone)));
         Assert.Equal(new FixShelf(store.Id, Good.Clothes, 0, 0), ShelfRows.Fix(_town.World, store, ShelfRows.Next(row, -1)!));
-        Assert.Null(ShelfRows.Next(row with { IsOwn = true }, -1));
-        int[] steps = [.. new[] { 15, 10, 3, 1 }.Select(goal => ShelfRows.Next(row with { Goal = goal }, -1)!.Goal)];
+        Assert.Null(ShelfRows.Next(row with { IsOwn = true, IsNone = true }, -1));
+        int[] starts = [15, 10, 3, 1];
+        int[] steps = [.. starts.Select(goal => ShelfRows.Next(row with { Goal = goal }, -1)!.Goal)];
         Assert.Equal([10, 9, 2, 0], steps);
         Assert.Equal((10, 15), (ShelfRows.Next(row with { Goal = 9 }, 1)!.Goal, ShelfRows.Next(row with { Goal = 10 }, 1)!.Goal));
     }
