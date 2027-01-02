@@ -1,0 +1,16 @@
+# The mouse on a building of the menu marks the same buildings that stand in the city, and only those.
+# options: --scene=hamlet --quality=low
+wait 1
+key Space
+key B
+expect marked:0
+move button:Q
+expect marked:2
+move button:E
+expect marked:1
+move part:MenuClose
+expect marked:0
+move button:Q
+expect marked:2
+key Esc
+expect marked:0
