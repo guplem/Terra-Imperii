@@ -8,15 +8,17 @@ namespace Terra.Sim.Money;
 
 /// <summary>What the money does with one family.</summary>
 /// <param name="Goods">What its prices of today and yesterday add to the mood, or null when it took no goods that have a price.</param>
-/// <param name="Works">Somebody of it got a pay.</param>
+/// <param name="Pay">What it earned, in percent of the usual pay for the same work, or null when nobody of it worked.</param>
+/// <param name="IsChest">The chest is the reason for a low pay, and not the number of the player.</param>
 /// <param name="IsTaxed">At least one coin went to the city in the evening.</param>
 /// <param name="IsFed">The purse could not pay, and the city gave it something for nothing.</param>
-/// <param name="Pay">The numbers of the player for its work, in percent of the usual ones.</param>
-internal readonly record struct FamilyMoney(int? Goods, bool Works, bool IsTaxed, bool IsFed, int Pay = 100);
+/// <param name="IsHard">The person walks far or has a poor home, so a high pay is worth more.</param>
+internal readonly record struct FamilyMoney(int? Goods, int? Pay, bool IsChest, bool IsTaxed, bool IsFed, bool IsHard = false);
 
 /// <summary>
-/// The part of the mood that comes from money. It has a floor, so nobody goes away because of coins alone. It has a
-/// ceiling too, or cheap goods with a high pay would always be the best choice.
+/// The part of the mood that comes from money. It has a floor, so dear goods and a tax alone make nobody leave. Only a family that
+/// earns nearly nothing for days can go: see <see cref="FeltPay.IsUnpaid"/>. It has a ceiling too, or cheap goods with a high pay would
+/// always be the best choice.
 /// </summary>
 public static class CoinMood
 {
@@ -28,9 +30,6 @@ public static class CoinMood
 
     /// <summary>A person sees one coin of tax, and not less.</summary>
     internal const int Seen = CoinRules.Hundred;
-
-    /// <summary>A pay that differs so much from the usual one, in percent, has its whole effect.</summary>
-    private const int FeltPay = 20;
 
     /// <summary>So many percent over the usual price of food take four points, and those of firewood two.</summary>
     private const int FeltPrice = 25;
@@ -49,7 +48,7 @@ public static class CoinMood
 
     /// <summary>
     /// The part of the families that still comes, in percent. People talk of dear bread, of a low pay and of a high tax. It is
-    /// 100 in a city with no coins.
+    /// 100 in a city with no coins. An empty chest does not count here: it passes, and the mood of the people says it already.
     /// </summary>
     internal static int StillCome(World world, int city)
     {
@@ -62,16 +61,18 @@ public static class CoinMood
         return Math.Max(10, 100 + (bad * StayAway / Math.Max(1, all.Count)));
     }
 
-    internal static IReadOnlyList<MoodReason> Of(World world, Entity person)
+    /// <param name="world">The world.</param>
+    /// <param name="person">The person.</param>
+    /// <param name="isHard">The person walks far to the work or has a poor home.</param>
+    internal static IReadOnlyList<MoodReason> Of(World world, Entity person, bool isHard = false)
     {
         if (CoinRules.Of(world, Ownership.Of(world, person)) is not { PaySince: >= 0 } chest || Purses.Of(world, person) is not { } purse)
         {
             return [];
         }
-        var (today, before) = (purse.Now(world.Now), purse.Yesterday(world.Now));
-        return Of(chest.Budget, chest.Percent < 100, new(
-            GoodsOf(chest.Budget, [today, before]), today.Usual + before.Usual > 0, Math.Max(today.Tax, before.Tax) >= Seen, today.Given + before.Given > 0,
-            PercentOf(today.Work + before.Work, today.Usual + before.Usual, chest.Percent)));
+        var (today, before, pay) = (purse.Now(world.Now), purse.Yesterday(world.Now), FeltPay.Of(purse, world.Now));
+        return Of(chest.Budget, new(
+            GoodsOf(chest.Budget, [today, before]), pay?.Percent, pay is { IsChest: true }, Math.Max(today.Tax, before.Tax) >= Seen, today.Given + before.Given > 0, isHard));
     }
 
     /// <summary>
@@ -95,24 +96,20 @@ public static class CoinMood
 
     private static int Weight(PriceGroup group) => group switch { PriceGroup.Food => 4, PriceGroup.Fuel => 2, _ => 1 };
 
-    /// <summary>
-    /// A pay against the usual one, in percent. A very full chest makes good a low number, so nobody complains about a pay that is not
-    /// low. It makes no number better than the usual one: only the player can do that.
-    /// </summary>
-    internal static int PercentOf(long pay, long usual, int part)
-    {
-        var number = usual <= 0 ? PayPart.Usual : (int)Math.Min(1_000, pay * 100 / usual);
-        return number >= PayPart.Usual || part <= PayPart.Usual ? number : Math.Min(PayPart.Usual, number * part / 100);
-    }
-
     /// <summary>The reasons with these choices. The rules and the forecast both ask here.</summary>
     /// <param name="budget">The choices.</param>
-    /// <param name="isShort">The chest is nearly empty, and all earn less.</param>
     /// <param name="family">What the family does.</param>
-    internal static IReadOnlyList<MoodReason> Of(Budget budget, bool isShort, FamilyMoney family)
+    internal static IReadOnlyList<MoodReason> Of(Budget budget, FamilyMoney family)
     {
-        // The strongest one first, because the last ones lose what is over the limit.
         List<MoodReason> all = [];
+        var (pay, most) = (family.Pay is { } percent ? FeltPay.Value(percent, family.IsHard) : 0, Most);
+        if (pay < 0)
+        {
+            all.Add(new(family.IsChest ? MoodCause.LessPay : MoodCause.LowPay, pay));
+
+            // Cheap goods do not hide a low pay: they pay back at most half of it. A pay that is only a little lower takes their joy away slowly.
+            most = Math.Min(Most, Math.Max(-pay / 2, Most + pay));
+        }
         if (family.IsTaxed && budget.Tax > 0)
         {
             all.Add(new(MoodCause.CityTax, TaxMoods[budget.Tax]));
@@ -121,17 +118,18 @@ public static class CoinMood
         {
             all.Add(goods < 0 ? new(MoodCause.DearGoods, goods) : new(MoodCause.CheapGoods, (goods + 1) / 2));
         }
-        if (family.Works)
+        if (pay > 0)
         {
-            // A fifth less takes the most, and a fifth more gives the most. Nobody enjoys a high pay that the chest does not give.
-            var more = Math.Clamp(family.Pay - 100, -FeltPay, FeltPay);
-            all.Add(more < 0 ? new(MoodCause.LowPay, more * 5 / FeltPay) : new(MoodCause.GoodPay, isShort ? 0 : more * 3 / FeltPay));
+            // What the pay gives for a hard life is no joy from money, so it is above the limit.
+            most = Math.Max(Most, pay);
+            all.Add(new(MoodCause.GoodPay, pay));
         }
         all.Add(new(MoodCause.CityBread, family.IsFed ? -4 : 0));
-        all.Add(new(MoodCause.LessPay, isShort ? -3 : 0));
         all.Add(new(MoodCause.NoTax, budget.Tax == 0 ? TaxMoods[0] : 0));
-        var (good, bad) = (Most, Least);
-        for (var i = 0; i < all.Count; i++)
+        var (good, bad) = (most, Least);
+
+        // The strongest bad one first, because the last ones lose what is over the limit.
+        foreach (var i in Enumerable.Range(0, all.Count).OrderBy(i => Math.Min(0, all[i].Value)).ToArray())
         {
             var value = Math.Clamp(all[i].Value, bad, good);
             (good, bad) = (good - Math.Max(0, value), bad - Math.Min(0, value));

@@ -7,6 +7,7 @@ using Terra.Sim.Families;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
+using Terra.Sim.Money;
 using Terra.Sim.Moods;
 using Terra.Sim.Work;
 
@@ -61,7 +62,7 @@ internal static class PeopleProblems
             NoticeKind.LittleFood => IsHungry(needs),
             NoticeKind.Thirsty => IsThirsty(needs),
             NoticeKind.Freezing => IsColdAtHome(world, person, needs),
-            NoticeKind.Unhappy => world.TryGet<Mood>(person, out var mood) && ThinksOfLeaving(world, mood),
+            NoticeKind.Unhappy or NoticeKind.NoPay => world.TryGet<Mood>(person, out var mood) && ThinksOfLeaving(world, mood) && FeltPay.IsUnpaid(world, person) == (kind == NoticeKind.NoPay),
             _ => false,
         };
 
@@ -228,10 +229,12 @@ internal static class PeopleProblems
         var unhappy = Ownership.All<Mood>(world, City).Where(item =>
                 ThinksOfLeaving(world, item.Component) && !world.Has<Leaving>(item.Entity))
             .OrderBy(item => item.Component.LowSince).ThenBy(item => item.Entity.Id).ToArray();
-        if (unhappy.Length > 0)
+
+        // Who earns nearly nothing can be happy with all else, so this notice has other words and another way out.
+        foreach (var (kind, people) in unhappy.ToLookup(item => FeltPay.IsUnpaid(world, item.Entity) ? NoticeKind.NoPay : NoticeKind.Unhappy).Select(group => (group.Key, group.ToArray())))
         {
-            var isUrgent = MigrationSystem.Waited(world.Now, unhappy[0].Component.LowSince) >= MigrationSystem.Patience * 3 / 4;
-            findings.Add(NoticeKind.Unhappy, isUrgent ? Severity.Danger : Severity.Warning, unhappy.Length, [.. unhappy.Select(item => item.Entity.Id)]);
+            var isUrgent = MigrationSystem.Waited(world.Now, people[0].Component.LowSince) >= MigrationSystem.Patience * 3 / 4;
+            findings.Add(kind, isUrgent ? Severity.Danger : Severity.Warning, people.Length, [.. people.Select(item => item.Entity.Id)]);
         }
     }
 }

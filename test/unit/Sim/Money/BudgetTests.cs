@@ -107,19 +107,18 @@ public sealed class BudgetTests
     }
 
     [Fact]
-    public void Money_alone_makes_nobody_leave_and_nobody_very_happy()
+    public void The_mood_from_money_has_a_floor_and_a_ceiling()
     {
         foreach (var budget in All())
         {
             foreach (var goods in (int?[])[null, -28, -7, 0, 14])
-                foreach (var isShort in (bool[])[false, true])
+            {
+                foreach (var pay in (int?[])[null, 0, 10, 90, 100, 500])
                 {
-                    foreach (var pay in (int[])[0, 90, 100, 500])
-                    {
-                        var sum = CoinMood.Of(budget, isShort, new(goods, true, true, true, pay)).Sum(reason => reason.Value);
-                        Assert.InRange(sum, Mood.VeryLow + 1, CoinMood.Most);
-                    }
+                    var sum = CoinMood.Of(budget, new(goods, pay, false, true, true)).Sum(reason => reason.Value);
+                    Assert.InRange(sum, Mood.VeryLow + 1, CoinMood.Most);
                 }
+            }
         }
     }
 
@@ -132,8 +131,11 @@ public sealed class BudgetTests
         low.Days(2);
         high.Days(2);
         Assert.InRange(low.Chest.Yesterday.Paid * 100 / high.Chest.Yesterday.Paid, 25, 60);
-        Assert.Contains(low.World.All<Mood>(), item => item.Component.Reasons.Items.Any(reason => reason is { Cause: MoodCause.LowPay, Value: -5 }));
-        Assert.Contains(high.World.All<Mood>(), item => item.Component.Reasons.Items.Any(reason => reason is { Cause: MoodCause.GoodPay, Value: 3 }));
+        Assert.Contains(high.World.All<Mood>(), item => item.Component.Reasons.Items.Any(reason => reason is { Cause: MoodCause.GoodPay, Value: >= 3 }));
+
+        // People become angry slowly: a low pay has its whole effect after four days.
+        low.Days(2);
+        Assert.Contains(low.World.All<Mood>(), item => item.Component.Reasons.Items.Any(reason => reason is { Cause: MoodCause.LowPay, Value: <= -5 }));
     }
 
     [Fact, Trait("Time", "Long")]
@@ -181,16 +183,6 @@ public sealed class BudgetTests
         Assert.True(town.Chest.Percent > 100);
         Assert.InRange(town.Chest.Coins, year.Chest * 8 / 10, year.Chest * 12 / 10);
     }
-
-    // A low number of the player in a city with a full chest: people get their usual coins, so nobody says that the pay is low.
-    [Theory]
-    [InlineData(70, 100, 70)]
-    [InlineData(70, 120, 84)]
-    [InlineData(70, 200, 100)]
-    [InlineData(100, 200, 100)]
-    [InlineData(120, 200, 120)]
-    [InlineData(100, 50, 100)]
-    public void A_full_chest_makes_good_a_low_number(int pay, int part, int felt) => Assert.Equal(felt, CoinMood.PercentOf(pay, 100, part));
 
     // Else the city would see a year with no work after each wedding.
     [Fact, Trait("Time", "Long")]

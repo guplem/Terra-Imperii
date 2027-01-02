@@ -50,7 +50,7 @@ public sealed class MoodSystem : ISystem
             var idle = IdleSince(world, person, before.IdleSince);
             var reasons = Reasons(world, person, needs, idle);
             var value = reasons.Sum(reason => reason.Value);
-            var isLow = value < (before.ThinksOfLeaving ? Mood.Bearable : Mood.VeryLow);
+            var isLow = value < (before.ThinksOfLeaving ? Mood.Bearable : Mood.VeryLow) || (Body.IsAdult(world.Get<Citizen>(person), world.Now) && FeltPay.IsUnpaid(world, person));
             var low = !isLow ? -1 : before.LowSince >= 0 ? before.LowSince : world.Now;
             world.Set(person, new Mood(value, new(reasons), low, idle));
         }
@@ -88,7 +88,7 @@ public sealed class MoodSystem : ISystem
         AddHome(world, person, needs, Add);
         AddVisits(world, person, Add);
         AddWork(world, person, idle, Add);
-        AddCoins(world, person, Add);
+        AddCoins(world, person, IsHard(world, person, reasons), Add);
         if (Garment.IsNew(world, person))
         {
             Add(MoodCause.NewClothes, NewClothes);
@@ -155,9 +155,13 @@ public sealed class MoodSystem : ISystem
         }
     }
 
-    private static void AddCoins(World world, Entity person, Action<MoodCause, int> add)
+    // A long way to the work, or a home that gives no joy.
+    private static bool IsHard(World world, Entity person, List<MoodReason> reasons) => reasons.Any(reason => reason.Cause is MoodCause.LongWalk or MoodCause.Homeless)
+        || (world.TryGet<Resident>(person, out var resident) && world.TryGet<Building>(new(resident.Home), out var home) && home.Kind.Home is { Comfort: <= 0 });
+
+    private static void AddCoins(World world, Entity person, bool isHard, Action<MoodCause, int> add)
     {
-        foreach (var reason in CoinMood.Of(world, person))
+        foreach (var reason in CoinMood.Of(world, person, isHard))
         {
             add(reason.Cause, reason.Value);
         }

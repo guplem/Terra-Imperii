@@ -1383,6 +1383,7 @@ enum Terra.Sim.Notices.NoticeKind
   NewStage
   NoFamilies
   NoHome
+  NoPay
   NoTrees
   NoWayHome
   NoWayThere
@@ -1804,6 +1805,10 @@ enum Terra.Sim.Work.OwnReason
   NothingInStores
   SavesCoins
   StoreIsFar
+record Terra.Sim.Work.PayWish
+  HasLeft Number
+  Place Number
+  Since Number
 record Terra.Sim.Work.StoreCall
   IsLate Number
   People Number

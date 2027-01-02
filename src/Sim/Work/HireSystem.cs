@@ -24,7 +24,7 @@ public sealed class HireSystem(Ways ways) : ISystem
     internal const int LongPatience = Calendar.TicksPerDay / 8;
 
     /// <summary>The look asks for many ways, so it is not in each tick. A rare look misses the free people, and then families walk far more often.</summary>
-    private const int LookAtWalks = Calendar.TicksPerDay / 45;
+    internal const int LookAtWalks = Calendar.TicksPerDay / 45;
 
     /// <summary>Who carries something now ends that first. So a site rather calls somebody with nothing to do who is so many cells farther away.</summary>
     private const int Busy = 40;
@@ -143,6 +143,12 @@ public sealed class HireSystem(Ways ways) : ISystem
         StoreWork.Watch(world, ways, city);
         var sites = SiteCalls.Of(world, ways, _foraging, _firstLogs, city, free.Count > 0 ? free : [.. Ownership.All<Job>(world, city).Select(item => item.Entity)]);
         var openings = new Openings(world, city, _woods, _foraging, _hunting, sites);
+        if (world.Now % LookAtWalks == 0 && BetterPay.Next(world, city, openings, (person, place) => Nearest(world, [person], place) is not null) is var (who, where))
+        {
+            BetterPay.Leave(world, who);
+            Give(world, who, where);
+            return;
+        }
         var builders = openings.Builders;
         foreach (var (person, place) in openings.TooMany())
         {
@@ -225,7 +231,7 @@ public sealed class HireSystem(Ways ways) : ISystem
     {
         var middle = place.Building.Middle;
         var goal = Actions.Reach.Goal(world, place.Entity);
-        foreach (var person in people.OrderBy(person => Apart(world.Get<Position>(person), middle) + LightWork.Reluctance(world, person, place.IsSite ? Role.Stone : place.Building.Role)
+        foreach (var person in people.Where(person => !BetterPay.Avoids(world, person, place)).OrderBy(person => Apart(world.Get<Position>(person), middle) + LightWork.Reluctance(world, person, place.IsSite ? Role.Stone : place.Building.Role)
             + (place.IsSite && world.Has<Errand>(person) ? Busy : 0) + WorkWalks.Extra(world, person, place.Building)))
         {
             if (ways.CanReach(world, Cell.Of(world.Get<Position>(person)), goal))

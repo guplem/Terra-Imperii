@@ -35,24 +35,49 @@ public sealed class BetterPayTests
 
     private void Pay(Entity place, int coins) => Assert.Equal(Refusal.None, PayRules.ChooseOwn(World, 0, place, new(PayWay.Thing, coins, 0)));
 
+    // The city uses all stones, so the work never ends.
+    private void Run(int ticks)
+    {
+        for (var i = 0; i < ticks; i++)
+        {
+            if (World.Now % 100 == 0)
+            {
+                foreach (var quarry in (Entity[])[_one, _other])
+                {
+                    World.Set(quarry, new Stock(Amounts.Of((Good.StonePick, _town.Stored(quarry, Good.StonePick)))));
+                }
+            }
+            _town.Run(1);
+        }
+    }
+
+    private void Until(Func<bool> isSo, int most)
+    {
+        for (var i = 0; i < most && !isSo(); i++)
+        {
+            Run(1);
+        }
+        Assert.True(isSo());
+    }
+
     [Fact]
     public void Who_earns_badly_goes_to_better_paid_free_work_after_two_days_and_not_back()
     {
         Pay(_one, 3);
-        _town.Run(BetterPay.Patience - HireSystem.LookAtWalks);
+        Run(BetterPay.Patience - HireSystem.LookAtWalks);
         Assert.Equal(_one.Id, WorksAt);
-        _town.Until(() => WorksAt == _other.Id, 3 * HireSystem.LookAtWalks);
+        Until(() => WorksAt == _other.Id, 3 * HireSystem.LookAtWalks);
 
         // The game can say why.
         Assert.Equal(_one.Id, World.Get<PayWish>(_worker).Place);
         Assert.True(World.Get<PayWish>(_worker).HasLeft);
         for (var i = 0; i < 20; i++)
         {
-            _town.Run(50);
+            Run(50);
             Assert.Equal(_other.Id, WorksAt);
         }
         Pay(_one, 7);
-        _town.Run(2 * HireSystem.LookAtWalks);
+        Run(2 * HireSystem.LookAtWalks);
         Assert.False(World.Has<PayWish>(_worker));
     }
 
@@ -63,7 +88,7 @@ public sealed class BetterPayTests
         var second = _town.Person(33, 42);
         World.Set(second, new Job(_one.Id));
         Pay(_other, 14);
-        _town.Until(() => HireSystem.Workers(World, _other).Count == 1, BetterPay.Patience + (3 * HireSystem.LookAtWalks));
+        Until(() => HireSystem.Workers(World, _other).Count == 1, BetterPay.Patience + (3 * HireSystem.LookAtWalks));
         Assert.Single(HireSystem.Workers(World, _one));
     }
 
@@ -72,7 +97,7 @@ public sealed class BetterPayTests
     {
         World.Set(_worker, new Job(_one.Id, true));
         Pay(_one, 1);
-        _town.Run(BetterPay.Patience + (3 * HireSystem.LookAtWalks));
+        Run(BetterPay.Patience + (3 * HireSystem.LookAtWalks));
         Assert.Equal(_one.Id, WorksAt);
     }
 
@@ -80,10 +105,10 @@ public sealed class BetterPayTests
     public void A_good_pay_in_time_keeps_the_person_and_the_usual_pay_leaves_no_trace()
     {
         Pay(_one, 3);
-        _town.Run(BetterPay.Patience / 2);
+        Run(BetterPay.Patience / 2);
         Assert.True(World.Has<PayWish>(_worker));
         Pay(_one, 7);
-        _town.Run(BetterPay.Patience);
+        Run(BetterPay.Patience);
         Assert.Equal(_one.Id, WorksAt);
         Assert.Empty(World.All<PayWish>());
     }

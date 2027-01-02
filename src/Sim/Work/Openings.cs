@@ -197,6 +197,15 @@ internal sealed class Openings
     // The player asked for goods there. Also in a busy city, a free person goes.
     private bool IsAsked(Workplace place) => !_world.Has<Idled>(place.Entity) && AskRules.IsAskedToBring(_world, place.Entity);
 
+    /// <summary>The places with the usual work of the city, and no sites.</summary>
+    public IEnumerable<Workplace> Usual => _all.Where(place => !place.IsSite && !place.IsBench);
+
+    /// <summary>This place has a free job, and the city has a use for it. For a store, its own rules say how many it needs.</summary>
+    public bool IsFree(Workplace place) => place.Workers.Count < place.Jobs && !(Supply.StopsAtPlenty(place.Building.Type) && place.Supply == SupplyLevel.Plenty) && (place.IsStore || HasWork(place));
+
+    /// <summary>The coins that a usual day brings there, in steps. Nearly the same pay is the same.</summary>
+    public int DayOf(Workplace place) => PayOf(place);
+
     /// <summary>Nobody can come to this place now.</summary>
     public void Drop(Workplace place) => _all.Remove(place);
 
@@ -212,7 +221,7 @@ internal sealed class Openings
         return _all.Where(place => place.Workers.Count > 0 && place != needy && (!needy.IsBench || place.IsSite) && (!place.IsStore || IsUrgent(needy) || (needy.IsSite && place.Carriers > 1)) && (!needy.IsStore || (place.Workers.Count > 1 && (place.IsSite || CallsFromJobs(needy))))
                 && (!place.IsSite || (needy.IsSite ? needy.IsFirstSite : withBuilders || needy.IsBench || needy.IsStore || IsUrgent(needy))))
             .Select(place => (Place: place, Rank: RankOf(place, place.Workers.Count - 1)))
-            .Where(item => item.Rank > rank || (needy.IsFirstSite && item.Place.IsSite) || (!needy.IsSite && item.Rank == rank && (item.Place.Importance != Importance.Low || needy.Importance == Importance.Low) && item.Place.Workers.Count - count >= 2))
+            .Where(item => item.Rank > rank || (needy.IsFirstSite && item.Place.IsSite) || (!needy.IsSite && item.Rank == rank && (item.Place.Importance != Importance.Low || needy.Importance == Importance.Low) && item.Place.Workers.Count - count >= 2 && !BetterPay.IsClearlyLess(_world, _city, needy, item.Place)))
             .OrderByDescending(item => item.Rank).ThenByDescending(item => item.Place.Workers.Count).ThenBy(item => item.Place.Entity.Id)
             .Select(item => item.Place);
     }

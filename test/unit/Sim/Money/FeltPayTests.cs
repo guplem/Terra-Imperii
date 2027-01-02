@@ -117,8 +117,10 @@ public sealed class FeltPayTests
     {
         var (town, worker) = Family(Day(10, 100));
         PayRules.Choose(town.World, 0, PaidWork.Place, BuildingType.Quarry, new(PayWay.Thing, 0, 0));
+        var home = town.Building(BuildingType.Hut, 40, 30, goods: [(Good.Bread, 20), (Good.Wood, 20)]);
+        town.World.Set(worker, new Terra.Sim.Homes.Resident(home.Id));
         town.Run(MoodSystem.Interval);
-        Assert.True(Mood.Of(town.World, worker).ThinksOfLeaving);
+        Assert.True(Mood.Of(town.World, worker) is { ThinksOfLeaving: true, Value: > Mood.Bearable });
         Assert.False(Tells());
         town.Until(Tells, PeopleProblems.BadDay + 200);
         Assert.DoesNotContain(town.World.All<Notice>(), item => item.Component.Kind == NoticeKind.Unhappy);
@@ -136,8 +138,8 @@ public sealed class FeltPayTests
         var town = new PayTown().Town;
         var worker = town.Person(30, 30);
         var quarry = town.Building(BuildingType.Quarry, 30, 40);
-        town.World.Set(worker, new Work.Job(quarry.Id));
-        town.World.Set(worker, Living.Needs.Fresh);
+        town.World.Set(worker, new Terra.Sim.Work.Job(quarry.Id, true));
+        town.World.Set(worker, Terra.Sim.Living.Needs.Fresh);
         CoinRules.Change(town.World, 0, chest => chest with { SaleSince = 0 });
         PurseDay[] all = days.Length == 1 ? [.. Enumerable.Repeat(days[0], 4)] : days;
         town.World.Set(worker, Purse([.. all.Select(day => day with { Food = 3_000, AtBase = Amounts.Of((Good.Bread, 3_000)) })]));
