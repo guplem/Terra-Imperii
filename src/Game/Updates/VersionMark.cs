@@ -6,7 +6,7 @@ using Terra.Updates;
 namespace Terra.Game.Updates;
 
 /// <summary>
-/// The version of the game, small and quiet in a corner. When a newer one exists, it becomes light and has the amber "!"
+/// The version of the game, small and quiet, in the start menu and in the menu of the play. When a newer one exists, it becomes light and has the amber "!"
 /// of a thing that waits for the player. A click says more.
 /// </summary>
 internal sealed partial class VersionMark : Button
