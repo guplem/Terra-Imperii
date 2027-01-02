@@ -13,8 +13,17 @@ public sealed class RoadShape
     /// <summary>The farthest way of a cell from its place, in cells. A road at 18 degrees or less needs all of it.</summary>
     public const float Farthest = 0.5f;
 
-    // More turns give a straighter line for a road that is nearly straight. A change is seen so many cells away.
-    private const int Turns = 16;
+    // More turns give a straighter line for a road that is nearly straight. There are two rounds of them.
+    private const int Turns = 12;
+
+    // So far from a crossing, the cells say where its roads go.
+    private const int Arm = 5;
+
+    // Two roads at a crossing are one road when they turn less than 30 degrees.
+    private const float Straight = -0.87f;
+
+    // A cell moves only after a change that is not more cells away.
+    private const int Hears = (2 * Turns) + Arm;
 
     // How much of its own place a cell keeps in each turn.
     private const float Keeps = 0.4f;
@@ -89,17 +98,18 @@ public sealed class RoadShape
             next |= corner && !one && !two ? 1 << (4 + side) : 0;
             isWide |= one && two && corner;
         }
-        return new((byte)next, (byte)taken, isWide || BitOperations.PopCount((uint)next) != 2 || isFixed(cell));
+        var (ways, isHeld) = (BitOperations.PopCount((uint)next), isFixed(cell));
+        return new((byte)next, (byte)taken, isWide || ways != 2 || isHeld, !isHeld && ways > 1 && (isWide || ways > 2));
     }
 
     private static bool Is(int sides, int side) => (sides & (1 << side)) != 0;
 
-    // A cell hears of another one only along the road, one step in each turn.
+    // A cell hears of another one only along the road.
     private static HashSet<Cell> Near(IReadOnlyCollection<Cell> from, Dictionary<Cell, Bend> bends)
     {
         var found = from.ToHashSet();
         var edge = from;
-        for (var turn = 0; turn < Turns && edge.Count > 0; turn++)
+        for (var turn = 0; turn < Hears && edge.Count > 0; turn++)
         {
             edge = [.. edge.SelectMany(cell => NextOf(cell, bends[cell])).Where(found.Add)];
         }
@@ -115,17 +125,58 @@ public sealed class RoadShape
         var free = all.Index().Where(item => !bends[item.Item].IsFixed)
             .Select(item => (At: item.Index, Ends: NextOf(item.Item, bends[item.Item]).ToArray())).Where(item => item.Ends.All(number.ContainsKey))
             .Select(item => (item.At, One: number[item.Ends[0]], Two: number[item.Ends[1]], Middle: (Way(all[item.At], item.Ends[0]) + Way(all[item.At], item.Ends[1])) / 2)).ToArray();
-        for (var turn = 0; turn < Turns; turn++)
+        void Pull()
         {
-            var next = (Vector2[])aside.Clone();
-            foreach (var (at, one, two, middle) in free)
+            for (var turn = 0; turn < Turns; turn++)
             {
-                var wish = (aside[at] * Keeps) + ((middle + ((aside[one] + aside[two]) / 2)) * (1 - Keeps));
-                next[at] = Within(wish, bends[all[at]].Taken);
+                var next = (Vector2[])aside.Clone();
+                foreach (var (at, one, two, middle) in free)
+                {
+                    var wish = (aside[at] * Keeps) + ((middle + ((aside[one] + aside[two]) / 2)) * (1 - Keeps));
+                    next[at] = Within(wish, bends[all[at]].Taken);
+                }
+                aside = next;
             }
-            aside = next;
         }
-        return all.Index().ToDictionary(item => item.Item, item => (new Vector2(item.Item.C + 0.5f, item.Item.R + 0.5f) + aside[item.Index]) * Land.CellSize / 1000);
+        Vector2 Place(Cell cell) => new Vector2(cell.C + 0.5f, cell.R + 0.5f) + aside[number[cell]];
+
+        Pull();
+        // The roads are nearly straight now, so they say where a crossing between them lies. Then the rest follows it.
+        var crossings = all.Where(cell => bends[cell].CanCross).Select(cell => (At: number[cell], Aside: Within(Across(cell, Place, number.Keys, bends), bends[cell].Taken))).ToList();
+        foreach (var (at, way) in crossings)
+        {
+            aside[at] = way;
+        }
+        Pull();
+        return all.ToDictionary(cell => cell, cell => Place(cell) * Land.CellSize / 1000);
+    }
+
+    // The way from a crossing to the road that goes through it. In a wide place there are many, and the nearest one counts.
+    private static Vector2 Across(Cell cell, Func<Cell, Vector2> placeOf, ICollection<Cell> known, Dictionary<Cell, Bend> bends)
+    {
+        var middle = new Vector2(cell.C + 0.5f, cell.R + 0.5f);
+        HashSet<Cell> found = [cell];
+        List<Cell> edge = [cell];
+        for (var step = 0; step < Arm; step++)
+        {
+            edge = [.. edge.SelectMany(at => NextOf(at, bends[at])).Where(known.Contains).Where(found.Add)];
+        }
+        Vector2[] ends = [.. edge.Select(placeOf)];
+        Vector2? best = null;
+        for (var i = 0; i < ends.Length; i++)
+        {
+            for (var j = i + 1; j < ends.Length; j++)
+            {
+                if (Vector2.Dot(Vector2.Normalize(ends[i] - middle), Vector2.Normalize(ends[j] - middle)) < Straight)
+                {
+                    var along = Vector2.Normalize(ends[j] - ends[i]);
+                    var apart = ends[i] - middle;
+                    var way = apart - (along * Vector2.Dot(apart, along));
+                    best = best is { } other && other.Length() <= way.Length() ? best : way;
+                }
+            }
+        }
+        return best ?? Vector2.Zero;
     }
 
     private static Vector2 Way(Cell from, Cell to) => new(to.C - from.C, to.R - from.R);
@@ -146,6 +197,7 @@ public sealed class RoadShape
 
     /// <param name="Next">The sides where the road goes on, one bit for each of <see cref="Sides"/>.</param>
     /// <param name="Taken">The sides with something that the road must not touch.</param>
-    /// <param name="IsFixed">An end, a crossing, a wide place or a place where something meets the road.</param>
-    private readonly record struct Bend(byte Next, byte Taken, bool IsFixed);
+    /// <param name="IsFixed">An end, a crossing, a wide place or a place where something meets the road. Its neighbors do not pull it.</param>
+    /// <param name="CanCross">A crossing or a wide place. It goes to the line of a road that goes through it.</param>
+    private readonly record struct Bend(byte Next, byte Taken, bool IsFixed, bool CanCross);
 }
