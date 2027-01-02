@@ -16,6 +16,7 @@ using Terra.Game.Life;
 using Terra.Game.Moments;
 using Terra.Game.Net;
 using Terra.Game.People;
+using Terra.Game.Reports;
 using Terra.Game.Pets;
 using Terra.Game.Saves;
 using Terra.Game.Shell;
@@ -191,6 +192,7 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
     private IEnumerable<WorkStep> AddCity(Crowd crowd)
     {
         const string part = LoadingBar.City;
+        _clock.Heard = Diary.Note;
         _play = new PlayState(world, _clock, _city, camera, Language.Texts) { Pets = _pets, Imperium = SaveWords.Name(start.Header) };
         yield return part;
         AddChild(_direct = new DirectControl(_play, land, _people, _goods));
@@ -348,13 +350,12 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
     // The rules stopped. The player gets one calm message, and we get a file that says why.
     private void Report(Exception failure)
     {
-        const string name = "user://error.txt";
         GD.PushError($"The rules stopped: {failure}");
-        using (var file = Godot.FileAccess.Open(name, Godot.FileAccess.ModeFlags.Write))
+        using (var file = Godot.FileAccess.Open(Diary.ErrorFile, Godot.FileAccess.ModeFlags.Write))
         {
             file?.StoreString($"Terra Imperii {Hud.Version}\n{Time.GetDatetimeStringFromSystem(true)} UTC, tick {world.Now}\n{failure}\n");
         }
-        _play.Break(ProjectSettings.GlobalizePath(name));
+        _play.Break(ProjectSettings.GlobalizePath(Diary.ErrorFile));
     }
 
     // What the player must know after a tick: an order that the rules refused.

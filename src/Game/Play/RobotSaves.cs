@@ -145,6 +145,9 @@ internal sealed partial class Robot
         "skills" => string.Join(',', play.World.All<City>().Select(item => play.World.Get<Leadership>(item.Entity).Skill)) == key,
         "civilization" => Culture.Of(play.World).ToString() == key,
         "opened" => WebLink.Last == key,
+
+        // `sends:VersionMark`: the last link has these words, such as an answer in a report.
+        "sends" => Uri.UnescapeDataString(WebLink.LastAddress).Contains(key.Replace('_', ' '), StringComparison.Ordinal),
         "menu" => GetTree().Root.FindChildren("*", owned: false).OfType<MenuLayer>().Any(menu => menu.IsOpen) == (number > 0),
         _ => null,
     };

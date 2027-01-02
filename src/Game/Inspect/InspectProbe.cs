@@ -67,6 +67,11 @@ internal sealed class InspectProbe(
             view = new(body.X, body.Y, Mathf.Max(StrategyCamera.NearestZoom, eye.GlobalPosition.DistanceTo(new(body.X, land.FloorAt(body.X, body.Y), body.Y))), Mathf.Atan2(away.X, away.Z), Mathf.Max(0.02f, Mathf.Asin(away.Y)));
         }
         var (fps, slowest, longest) = _frames.Read();
+        if (fps <= 0)
+        {
+            // Nobody measures while F3 is off. The engine still counts.
+            fps = Engine.GetFramesPerSecond();
+        }
         var rid = viewport.GetViewportRid();
         var peopleSteps = new int[PeopleModels.Levels + 1];
         crowd.CountDetails(peopleSteps);

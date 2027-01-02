@@ -147,6 +147,7 @@ internal sealed partial class StartMenu(StrategyCamera camera, GameView game) : 
             Item("menu.load", () => Go(ShowLoad)),
             Item("menu.achievements", () => Go(() => ShowAchievements(null))),
             Item("menu.options", () => Go(ShowOptions)),
+            Item("menu.report", () => Go(ShowReport)),
             Item("menu.credits", () => Go(ShowCredits)),
             Item("menu.quit", () => Closing.Quit(GetTree())),
         ]);

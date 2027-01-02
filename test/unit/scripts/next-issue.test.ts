@@ -1,9 +1,10 @@
 import { expect, test } from "bun:test";
-import { firstClaim, inOrder, stateOf, type Issue, isOfAgent } from "../../../scripts/lib/next-issue.ts";
+import { firstClaim, inOrder, isAccepted, stateOf, type Issue } from "../../../scripts/lib/next-issue.ts";
 
 const issue = (number: number, more: Partial<Issue> = {}): Issue => ({
   number,
   title: `Issue ${number}`,
+  author: "guplem",
   labels: [],
   openBlockers: 0,
   blocks: 0,
@@ -13,8 +14,30 @@ const issue = (number: number, more: Partial<Issue> = {}): Issue => ({
 });
 const hour = 3_600_000;
 
-test("an issue is free when nothing holds it, also when no person looked at it yet", () => {
-  expect(stateOf(issue(1, { labels: ["waiting-for-human-check"] }), hour)).toBe("free");
+test("an issue is free when nothing holds it", () => {
+  expect(stateOf(issue(1), hour)).toBe("free");
+});
+
+test("an issue that waits for the check of the person is never free, also when an agent began it", () => {
+  const waits = ["waiting-for-human-check"];
+  expect(stateOf(issue(1, { labels: waits }), hour)).toBe("unchecked");
+  expect(stateOf(issue(1, { labels: [...waits, "priority: high"] }), hour)).toBe("unchecked");
+  expect(stateOf(issue(1, { labels: [...waits, "auto-developing"] }), 99 * hour)).toBe("unchecked");
+});
+
+test("the issue of a stranger needs the person who took the label away", () => {
+  const event = (kind: string, actor: string, label = "waiting-for-human-check") => ({
+    event: kind,
+    actor: { login: actor },
+    label: { name: label },
+  });
+  const stranger = issue(1, { author: "livia" });
+  expect(isAccepted(issue(1), [])).toBe(true);
+  expect(isAccepted(stranger, [])).toBe(false);
+  expect(isAccepted(stranger, [event("labeled", "guplem")])).toBe(false);
+  expect(isAccepted(stranger, [event("unlabeled", "livia")])).toBe(false);
+  expect(isAccepted(stranger, [event("unlabeled", "guplem", "bug")])).toBe(false);
+  expect(isAccepted(stranger, [event("unlabeled", "guplem")])).toBe(true);
 });
 
 test("a blocked, a taken, a later and a human issue are not free", () => {
@@ -62,9 +85,4 @@ test("the first of two claims at the same moment wins, and an old claim does not
   ];
   expect(firstClaim(claims, 4)).toBe(3);
   expect(firstClaim(claims, 3)).toBe(3);
-});
-
-test("an issue with the label for the human check is the idea of an agent", () => {
-  expect(isOfAgent(issue(1, { labels: ["priority: high", "waiting-for-human-check"] }))).toBe(true);
-  expect(isOfAgent(issue(2, { labels: ["priority: high"] }))).toBe(false);
 });

@@ -1,0 +1,24 @@
+name: Issues
+
+# The forms give the label already. This is for an issue that comes another way, and for a label that somebody else took away.
+on:
+  issues:
+    types: [opened, reopened, unlabeled]
+
+permissions:
+  issues: write
+
+jobs:
+  wait:
+    if: >-
+      (github.event.action == 'opened' && github.event.issue.user.login != github.repository_owner)
+      || (github.event.action == 'reopened' && github.event.sender.login != github.repository_owner)
+      || (github.event.action == 'unlabeled' && github.event.label.name == 'waiting-for-human-check' && github.event.sender.login != github.repository_owner)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: gh api "repos/$REPOSITORY/issues/$NUMBER/labels" -f "labels[]=waiting-for-human-check"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          NUMBER: ${{ github.event.issue.number }}

@@ -11,6 +11,7 @@ using Terra.Game.Life;
 using Terra.Game.Motion;
 using Terra.Game.People;
 using Terra.Game.Play;
+using Terra.Game.Reports;
 using Terra.Game.Saves;
 using Terra.Game.Updates;
 using Terra.Game.World;
@@ -42,6 +43,7 @@ public sealed partial class Main : Node3D
 
     public override void _Ready()
     {
+        Diary.Open();
         if (!MapPictures.Run(GetTree()))
         {
             Passage.Build(this);

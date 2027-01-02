@@ -30,6 +30,8 @@ Each part has one meaning, one place, one color rule and one sign. Use these par
 
 **The version of the game** stands at the lower left corner of the start menu, and at the foot of the menu of the play (`VersionMark`), small and quiet. It is never on the screen during play. [P] A newer one makes it light, with the amber "!" of a thing that waits.
 
+**A place to write** is white with a thin line, and its question stands above it: one line (`Style.Field`) or a few (`Style.Area`). Only a menu has one, such as the form for ideas and problems (`ReportPage`), and the line of the cheats.
+
 **The symbol of the studio** stands at the lower right corner of the start menu (`StudioMark`). It is only the logo, with no plate. [P] Under the mouse, the name "Triunity Studios" comes out from behind it. A click opens the web page. The page of credits has the whole logo.
 
 **The date of the top bar has one mark for each day of the season** (`SeasonPills`). A past day is full, today fills with the day, and the others are empty. A text that names a time to wait for says the day too: "Autumn, day 2, year 1".

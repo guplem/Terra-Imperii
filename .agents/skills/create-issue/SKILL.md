@@ -14,7 +14,7 @@ A request of the person always does. The person wants a short list with only wor
 1. **You can repair it in the change that you make now,** in less than about an hour: repair it there. A failing check always belongs here, also a test that fails by chance.
 2. **A player would not notice it,** or it helps only the tools: leave it. Say it in one line in the PR.
 3. **A small fault that a player sees:** add one line to the open list of small faults (search for "one cleaning round"), with the place and how to see it. When no such list is open, create one.
-4. **It belongs to the goal of an open issue:** add it there.
+4. **It belongs to the goal of an open issue:** add it there, as an assumption of an agent. Never add what comes from a waiting issue.
 5. **Only the rest gets an issue:** it needs some hours or a decision, and a player gains much by it, or the game stops or loses work.
 
 When more than 60 issues are open, join or close one before you create one.
@@ -44,7 +44,7 @@ When more than 60 issues are open, join or close one before you create one.
 
 ## 4. Labels and order
 
-- **Origin:** `waiting-for-human-check` only when an agent creates the issue by its own idea. When the person asked for it, leave the label out, also when an agent wrote the text. `make-change` can then take only the issues of the person.
+- **Origin:** `waiting-for-human-check` on each issue that the person did not ask for, from its first moment. Leave it out only when the person asked for the issue, also when an agent wrote the text. `make-change` never takes an issue with this label, and only the person takes it away. A report of a player from the game gets it by itself.
 - **One priority,** by what the game loses without it:
   - `priority: high`: only what can change how the game plays at its core, such as pay, work, needs and the growth of the city.
     Deals and diplomacy with the neighbors are high too, but later: give them the milestone "Neighbors, after the core".
