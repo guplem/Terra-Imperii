@@ -34,7 +34,7 @@ public sealed class RoadShapeTests
         var inner = cells.Where(cell => Vector2.Distance(Middle(cell), new(21, 21)) > 14 && Vector2.Distance(Middle(cell), Middle(new(c, r))) > 14).Select(shape.At).ToArray();
         var way = new Vector2(c - 10, r - 10);
         Assert.True(inner.Length > 10);
-        Assert.All(inner, place => Assert.InRange(Aside(place, inner[0], way), 0, 0.2f));
+        Assert.All(inner.Zip(inner.Skip(1)), step => Assert.InRange(Aside(step.Second, step.First, way) / Vector2.Distance(step.First, step.Second), 0, 0.1f));
     }
 
     [Fact]
@@ -102,6 +102,6 @@ public sealed class RoadShapeTests
         var (after, fresh) = (RoadShape.Of(cells, _ => false, _ => false, before), Free(cells));
         Assert.All(cells, cell => Assert.Equal(fresh.At(cell), after.At(cell)));
         Assert.Equal(before.At(old.ElementAt(10)), after.At(old.ElementAt(10)));
-        Assert.Same(after, RoadShape.Of([.. cells], _ => false, _ => false, after));
+        Assert.Same(after, RoadShape.Of(new HashSet<Cell>(cells), _ => false, _ => false, after));
     }
 }

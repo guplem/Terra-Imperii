@@ -4,6 +4,7 @@ using Terra.Game.Land;
 using Terra.Game.Life;
 using Terra.Game.Pets;
 using Terra.Game.Transport;
+using Terra.Play.Roads;
 using Terra.Play.Selections;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
@@ -23,7 +24,7 @@ namespace Terra.Game.Play;
 internal readonly record struct Aim(int Target, Vector3 Ground, int Below = 0);
 
 /// <summary>Finds the thing below a pixel. It uses the shapes of the picture, because the rules have no height.</summary>
-internal sealed class Pointer(SimWorld world, LandView land, CityView city, PeopleView people, CartsView carts, PetsView pets, WildHerdsView herds)
+internal sealed class Pointer(SimWorld world, LandView land, CityView city, PeopleView people, CartsView carts, PetsView pets, WildHerdsView herds, RoadCity roads)
 {
     private const float Farthest = 2_500;
 
@@ -135,7 +136,13 @@ internal sealed class Pointer(SimWorld world, LandView land, CityView city, Peop
             _seenFields = world.Revision<Field>() + world.Revision<Building>();
             _flat = FlatPlace.All(world);
         }
-        return _flat.GetValueOrDefault(new(Mathf.FloorToInt(ground.X / 2), Mathf.FloorToInt(ground.Z / 2)));
+        if (_flat.TryGetValue(new(Mathf.FloorToInt(ground.X / 2), Mathf.FloorToInt(ground.Z / 2)), out var flat))
+        {
+            return flat;
+        }
+
+        // The stones of a road at an angle also lie beside its cells.
+        return roads.Line.CellAt(new(ground.X, ground.Z)) is { } road ? _flat.GetValueOrDefault(road) : default;
     }
 
     // The empty paper of the map hides the trees and the rocks, so the pointer does not find them either.

@@ -1,14 +1,14 @@
 using Godot;
 using Terra.Game.Farms;
 using Terra.Game.Land;
-using Terra.Sim.Buildings;
+using Terra.Play.Roads;
 using Terra.Sim.Terrain;
 using SimWorld = Terra.Sim.Core.World;
 
 namespace Terra.Game.Buildings;
 
 /// <summary>
-/// Draws all roads as one soft shape for each square of the map. A road that waits for its stones is a path of earth.
+/// Draws all roads as soft lines, in one piece for each square of the map. A road that waits for its stones is a path of earth.
 /// </summary>
 internal sealed partial class RoadView(SimWorld world, LandView land, Paints paints) : Node3D
 {
@@ -16,57 +16,78 @@ internal sealed partial class RoadView(SimWorld world, LandView land, Paints pai
     private const float Seconds = 0.7f;
     private readonly ShaderMaterial _stone = paints.Make("res://Buildings/road.gdshader");
     private readonly Dictionary<(int, int, bool IsReady), (int Mark, MeshInstance3D Node)> _tiles = [];
-    private (long, long) _seen = (-1, -1);
+    private bool _isLater;
 
     public event Action<Vector2[]>? Covered;
 
+    /// <summary>The roads, with the places where the player sees them.</summary>
+    public RoadCity City { get; } = new(world);
+
     public void Follow()
     {
-        var now = (world.Revision<Building>(), world.Revision<Site>());
-        if (now == _seen)
+        if (!City.Follow())
         {
             return;
         }
-        var isFirst = _seen.Item1 < 0;
-        _seen = now;
-        var all = world.All<Building>().Where(item => item.Component.Role == Role.Road)
-            .Select(item => (Cell: new Cell(item.Component.Column, item.Component.Row), IsReady: !world.Has<Site>(item.Entity)))
-            .ToHashSet();
-        var roads = all.GroupBy(road => (Mathf.FloorToInt(road.Cell.C / (float)Tile), Mathf.FloorToInt(road.Cell.R / (float)Tile), road.IsReady))
-            .ToDictionary(tile => tile.Key, tile => tile.Select(road => road.Cell).ToList());
-        foreach (var key in _tiles.Keys.Union(roads.Keys).ToList())
+        Draw(City.Ready, true);
+        Draw(City.Sites, false);
+        _isLater = true;
+    }
+
+    private void Draw(HashSet<Cell> all, bool isReady)
+    {
+        var line = new RoadLine(City.Shape, all, isReady ? RoadLine.ReadyHalf : RoadLine.SiteHalf);
+        var tiles = all.GroupBy(cell => (Mathf.FloorToInt(cell.C / (float)Tile), Mathf.FloorToInt(cell.R / (float)Tile), isReady)).ToDictionary(tile => tile.Key, tile => tile.ToList());
+        foreach (var key in _tiles.Keys.Where(key => key.IsReady == isReady).Union(tiles.Keys).ToList())
         {
-            var cells = roads.GetValueOrDefault(key, []);
-            var near = cells.SelectMany(Patch.Around).Distinct().Where(cell => all.Contains((cell, key.IsReady))).ToList();
-            var mark = near.Aggregate(cells.Count, HashCode.Combine);
+            var cells = tiles.GetValueOrDefault(key, []);
+            // The line of a cell reaches so far that the cells around it count too. Else two squares meet with a step.
+            var mark = cells.SelectMany(Patch.Around).SelectMany(Patch.Around).Distinct().Where(all.Contains).Aggregate(cells.Count, (sum, cell) => HashCode.Combine(sum, cell, City.Shape.At(cell)));
             if (_tiles.TryGetValue(key, out var old))
             {
                 if (old.Mark == mark)
                 {
                     continue;
                 }
-                // The old piece lies below the new one until that one is whole.
-                var gone = old.Node;
-                gone.Position += Vector3.Down * 0.01f;
-                gone.CreateTween().TweenCallback(Callable.From(gone.QueueFree)).SetDelay(cells.Count == 0 ? 0 : Seconds);
+                Leave(old.Node, cells.Count == 0);
+                _tiles.Remove(key);
+            }
+            if (cells.Count == 0)
+            {
+                continue;
             }
             var node = new MeshInstance3D
             {
-                Mesh = Patch.Over(land, cells, 4, key.IsReady ? 1.18f : 1.02f, key.IsReady ? 0.09f : 0.05f, whole: near),
-                MaterialOverride = key.IsReady ? _stone : paints.Yard,
+                Mesh = Patch.Over(land, cells, 4, 0, isReady ? 0.09f : 0.05f, value: (x, z) => line.Depth(new(x, z))),
+                MaterialOverride = isReady ? _stone : paints.Yard,
                 CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
             };
             AddChild(node);
-            if (!isFirst)
+            if (_isLater)
             {
-                node.SetInstanceShaderParameter("shown", 0f);
-                node.CreateTween().TweenMethod(Callable.From<float>(part => node.SetInstanceShaderParameter("shown", part)), 0f, 1f, Seconds);
+                Fade(node, 0, 1, 0);
             }
             _tiles[key] = (mark, node);
-            foreach (var cell in cells)
+            foreach (var strip in cells.SelectMany(line.Strips))
             {
-                Covered?.Invoke(GroundCover.Outline(cell));
+                Covered?.Invoke([.. strip.Select(corner => new Vector2(corner.X, corner.Y))]);
             }
         }
+    }
+
+    // The old piece lies below the new one until that one is whole. A new road can bend the end of an old one, so the rest of
+    // the old piece goes away softly after that.
+    private static void Leave(MeshInstance3D node, bool isLast)
+    {
+        node.Position += Vector3.Down * 0.01f;
+        Fade(node, 1, 0, isLast ? 0 : Seconds).TweenCallback(Callable.From(node.QueueFree));
+    }
+
+    private static Tween Fade(MeshInstance3D node, float from, float to, float wait)
+    {
+        node.SetInstanceShaderParameter("shown", from);
+        var tween = node.CreateTween();
+        tween.TweenMethod(Callable.From<float>(part => node.SetInstanceShaderParameter("shown", part)), from, to, Seconds).SetDelay(wait);
+        return tween;
     }
 }

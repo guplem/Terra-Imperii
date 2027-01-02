@@ -7,9 +7,11 @@ using Terra.Game.Transport;
 using Terra.Play.Diplomacy;
 using Terra.Play.Fights;
 using Terra.Play.Orders;
+using Terra.Play.Roads;
 using Terra.Play.Selections;
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
+using Terra.Sim.Terrain;
 using Terra.Sim.Work;
 
 namespace Terra.Game.Play;
@@ -51,15 +53,16 @@ internal sealed partial class Marks : Node3D
     private readonly CartsView _carts;
     private readonly PetsView _pets;
     private readonly WildHerdsView _herds;
+    private readonly RoadCity _roads;
     private readonly ShaderMaterial _ring = new() { Shader = GD.Load<Shader>("res://Play/mark.gdshader") };
     private readonly ShaderMaterial _band = new() { Shader = GD.Load<Shader>("res://Play/mark.gdshader") };
     private readonly MultiMesh _rings = new() { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, Mesh = Quad(), InstanceCount = 512 };
     private readonly Dictionary<int, MeshInstance3D> _outlines = [];
     private readonly GoalLine _goal;
 
-    public Marks(PlayState play, LandView land, PeopleView people, CartsView carts, PetsView pets, WildHerdsView herds)
+    public Marks(PlayState play, LandView land, PeopleView people, CartsView carts, PetsView pets, WildHerdsView herds, RoadCity roads)
     {
-        (_play, _land, _people, _carts, _pets, _herds) = (play, land, people, carts, pets, herds);
+        (_play, _land, _people, _carts, _pets, _herds, _roads) = (play, land, people, carts, pets, herds, roads);
         _band.SetShaderParameter("is_band", true);
         AddChild(new MultiMeshInstance3D
         {
@@ -153,7 +156,10 @@ internal sealed partial class Marks : Node3D
             if (kind.Thing is Thing.Tree or Thing.Wild or Thing.Pile or Thing.Stone or Thing.Grave || kind is { IsBuilt: true, Role: Role.Road or Role.Canal })
             {
                 var at = world.Get<Position>(new(id));
-                Ring(new(at.X / 1000f, 0, at.Z / 1000f), 1.25f, Theirs(id)?.SrgbToLinear() ?? (_play.Selection.Has(id) ? Selected : Hovered));
+                var cell = Cell.Of(at);
+                // The mark of a road lies on its stones, and they can be beside the cell.
+                var place = kind is { IsBuilt: true, Role: Role.Road } && _roads.Shape.Has(cell) ? _roads.Shape.At(cell) : new(at.X / 1000f, at.Z / 1000f);
+                Ring(new(place.X, 0, place.Y), 1.25f, Theirs(id)?.SrgbToLinear() ?? (_play.Selection.Has(id) ? Selected : Hovered));
             }
         }
         _rings.VisibleInstanceCount = count;
