@@ -57,5 +57,5 @@ public sealed record ShelfRow(Good Good, string Name, int Held, int Goal, int Ro
     private const int MostParts = 5;
 
     /// <summary>The bar. With no goal, it says how full the place is.</summary>
-    public MeterState Meter => new(Goal > 0 ? Ready : Held, Goal > 0 ? Goal : Math.Max(Room, Held), IsShort: IsMissing, Words: Count, Coming: Goal > 0 ? Coming : 0, HasParts: Goal is > 1 and <= MostParts);
+    public MeterState Meter => new(Ready, Goal > 0 ? Goal : Math.Max(Room, Ready), IsShort: IsMissing, Words: Count, Coming: Goal > 0 ? Coming : 0, HasParts: Goal is > 1 and <= MostParts);
 }

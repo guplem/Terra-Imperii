@@ -204,6 +204,19 @@ public sealed class GoalTests
     }
 
     [Fact]
+    public void Somebody_brings_a_lost_spear_back_also_with_a_goal_of_the_player()
+    {
+        var (town, ground, _) = Yard();
+        town.World.Set(ground, new Stock(Amounts.Of((Good.Spear, 3), (Good.Sling, 4), (Good.Shield, 4), (Good.Sword, 4))));
+        Set(town, ground, Good.Spear, 4);
+        var pile = town.World.Create();
+        town.World.Set(pile, new Pile(Good.Spear, 1, 0));
+        town.World.Set(pile, new Cell(26, 26).Center);
+        town.Until(() => town.Stored(ground, Good.Spear) == 4, Day);
+        Assert.Equal(40, town.Total(Good.Wood));
+    }
+
+    [Fact]
     public void Each_ground_works_for_its_own_goal()
     {
         var (town, ground, _) = Yard();

@@ -1518,7 +1518,7 @@
   "goal.here": "Here: {0}",
   "goal.coming": "Here: {0}, on the way: {1}",
   "goal.ready": "In all: {0}",
-  "goal.soldiers": "Here: {0}. Soldiers have {1}",
+  "goal.away": "Here: {0}, elsewhere: {1}",
   "goal.nowhere": "None to spare",
   "goal.lacks": "You have no {0} to spare",
   "goal.right.free": "You chose this goal. Right click: release.",

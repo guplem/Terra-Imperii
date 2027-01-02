@@ -1518,7 +1518,7 @@
   "goal.here": "Hay {0}",
   "goal.coming": "Hay {0}, llegan {1}",
   "goal.ready": "En total hay {0}",
-  "goal.soldiers": "Hay {0}. Los soldados llevan {1}",
+  "goal.away": "Aquí {0}, fuera {1}",
   "goal.nowhere": "No hay de sobra",
   "goal.lacks": "No hay {0} de sobra",
   "goal.right.free": "Lo elegiste tú. Clic derecho: soltar.",

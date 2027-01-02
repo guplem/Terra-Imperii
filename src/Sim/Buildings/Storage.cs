@@ -140,7 +140,7 @@ public static class Storage
         return kind.ShelfLimit > 0
             ? isOwn && world.Get<Stock>(entity).Held[good] < ShelfRules.OwnLeast(world, entity, good)
             : !IsOutput(kind, good) && Limit(world, entity, good) > 0
-                && (!isOwn || world.Get<Stock>(entity).Held[good] < ShelfRules.OwnLeast(world, entity, good))
+                && (!isOwn || GoodKinds.IsArm(good) || world.Get<Stock>(entity).Held[good] < ShelfRules.OwnLeast(world, entity, good))
                 && (kind.Recipe?.Deed != Deed.Teach || Schools.MayTake(world, entity, good))
                 && !(good == Good.Wood && WorkFire.TakesLogs(kind) && WorkFire.HomesComeFirst(world, Ownership.Of(world, entity)));
     }

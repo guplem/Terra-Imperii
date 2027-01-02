@@ -148,13 +148,13 @@ public static class ShelfRows
         : goal == 0 ? texts["shelf.rule.most", shelf.Most]
         : string.Join(' ', new[] { texts[!isStore ? "goal.rule.brings" : shelf.IsOwn ? "goal.rule.own" : "goal.rule.city", goal], shelf.Most > goal ? texts["goal.rule.room", shelf.Most] : "" }.Where(text => text.Length > 0));
 
-    private static string Count(Texts texts, ShelfRow row) => row.Goal > 0 ? $"{row.Ready}/{row.Goal}" : row.Held > 0 ? $"{row.Held}" : texts["goal.none"];
+    private static string Count(Texts texts, ShelfRow row) => row.Goal > 0 ? $"{row.Ready}/{row.Goal}" : row.Ready > 0 ? $"{row.Ready}" : texts["goal.none"];
 
-    private static string State(Texts texts, ShelfRow row) => row is { Goal: 0, Held: 0, Coming: 0 } ? texts[!row.IsNone ? "goal.no-goal" : row.IsMade ? "goal.make-none" : "goal.keep-none"]
+    private static string State(Texts texts, ShelfRow row) => row is { Goal: 0, Ready: 0, Coming: 0 } ? texts[!row.IsNone ? "goal.no-goal" : row.IsMade ? "goal.make-none" : "goal.keep-none"]
         : row.Coming > 0 ? texts["goal.coming", row.Held, row.Coming]
         : row.Ready == row.Held ? texts["goal.here", row.Held]
         : GoodKinds.IsTool(row.Good) ? texts["goal.ready", row.Ready]
-        : texts["goal.soldiers", row.Held, row.Ready - row.Held];
+        : texts["goal.away", row.Held, row.Ready - row.Held];
 
     // Nobody can get what the goal wants. The start of a town has few goods, so a store warns only of what the player wants there.
     private static string Trouble(World world, Texts texts, Entity place, Shelf shelf, int goal, bool isShort, Lazy<Amounts> free)
