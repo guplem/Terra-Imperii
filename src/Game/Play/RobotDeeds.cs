@@ -27,6 +27,18 @@ internal sealed partial class Robot
                 Send(new InputEventMouseButton { ButtonIndex = MouseButton.Right, Pressed = true }, _mouse);
                 await Seconds(HoldSeconds);
                 return true;
+            case "draw":
+                // `draw ground:0,40 ground:30,60` holds the button at the end, so a picture shows the plan. Then `drawn` lets it go.
+                await Move(Place(words[1]));
+                Send(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true }, _mouse);
+                await Frames(2);
+                await Move(Place(words[2]), true);
+                await Frames(3);
+                return true;
+            case "drawn":
+                Send(new InputEventMouseButton { ButtonIndex = MouseButton.Left }, _mouse);
+                await Frames(3);
+                return true;
             case "shift":
                 // `shift on` holds the key until `shift off`.
                 _isShift = words[1] == "on";

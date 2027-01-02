@@ -7,9 +7,11 @@ using Terra.Game.Transport;
 using Terra.Play.Diplomacy;
 using Terra.Play.Fights;
 using Terra.Play.Orders;
+using Terra.Play.Roads;
 using Terra.Play.Selections;
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
+using Terra.Sim.Terrain;
 using Terra.Sim.Work;
 
 namespace Terra.Game.Play;
@@ -51,15 +53,16 @@ internal sealed partial class Marks : Node3D
     private readonly CartsView _carts;
     private readonly PetsView _pets;
     private readonly WildHerdsView _herds;
+    private readonly RoadCity _roads;
     private readonly ShaderMaterial _ring = new() { Shader = GD.Load<Shader>("res://Play/mark.gdshader") };
     private readonly ShaderMaterial _band = new() { Shader = GD.Load<Shader>("res://Play/mark.gdshader") };
     private readonly MultiMesh _rings = new() { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, Mesh = Quad(), InstanceCount = 512 };
     private readonly Dictionary<int, MeshInstance3D> _outlines = [];
     private readonly GoalLine _goal;
 
-    public Marks(PlayState play, LandView land, PeopleView people, CartsView carts, PetsView pets, WildHerdsView herds)
+    public Marks(PlayState play, LandView land, PeopleView people, CartsView carts, PetsView pets, WildHerdsView herds, RoadCity roads)
     {
-        (_play, _land, _people, _carts, _pets, _herds) = (play, land, people, carts, pets, herds);
+        (_play, _land, _people, _carts, _pets, _herds, _roads) = (play, land, people, carts, pets, herds, roads);
         _band.SetShaderParameter("is_band", true);
         AddChild(new MultiMeshInstance3D
         {
@@ -152,13 +155,19 @@ internal sealed partial class Marks : Node3D
             var kind = Kind.Of(world, id);
             if (kind.Thing is Thing.Tree or Thing.Wild or Thing.Pile or Thing.Stone or Thing.Grave || kind is { IsBuilt: true, Role: Role.Road or Role.Canal })
             {
-                var at = world.Get<Position>(new(id));
-                Ring(new(at.X / 1000f, 0, at.Z / 1000f), 1.25f, Theirs(id)?.SrgbToLinear() ?? (_play.Selection.Has(id) ? Selected : Hovered));
+                Ring(Seen(id, world.Get<Position>(new(id))), 1.25f, Theirs(id)?.SrgbToLinear() ?? (_play.Selection.Has(id) ? Selected : Hovered));
             }
         }
         _rings.VisibleInstanceCount = count;
         var doomed = Terra.Play.Build.Waiting.Demolitions(_play.Clock.Waiting);
         Outlines(active, _play.Selection.Items.Append(Hover).Concat(Touched).Concat(doomed), doomed);
+    }
+
+    // The mark of a road lies on its stones, and they can be beside the cell.
+    private Vector3 Seen(int id, Position at)
+    {
+        var place = Kind.Of(_play.World, id) is { IsBuilt: true, Role: Role.Road } && _roads.Shape.Has(Cell.Of(at)) ? _roads.Shape.At(Cell.Of(at)) : new(at.X / 1000f, at.Z / 1000f);
+        return new(place.X, 0, place.Y);
     }
 
     // A soft line around a building, or a soft ring under another thing. It does not move and does not blink.
@@ -168,7 +177,7 @@ internal sealed partial class Marks : Node3D
         _rings.VisibleInstanceCount = 0;
         if (id != 0 && !isBuilding && _play.World.TryGet<Position>(new(id), out var at))
         {
-            _rings.SetInstanceTransform(0, OnGround(new(at.X / 1000f, 0, at.Z / 1000f), 1));
+            _rings.SetInstanceTransform(0, OnGround(Seen(id, at), 1));
             _rings.SetInstanceColor(0, Selected with { A = Soft });
             _rings.VisibleInstanceCount = 1;
         }
