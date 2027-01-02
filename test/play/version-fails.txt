@@ -1,6 +1,7 @@
 # A download that fails frees the game, says why, and can be tried again.
 # options: --update=9.9.9 --update-fails=yes
 wait 1
+key Esc
 click menu.version
 click menu.update.install
 until says:update.failed 20
@@ -9,6 +10,8 @@ shot version-failed.png
 click menu.try-again
 until says:update.wait 5
 until says:update.failed 20
+key Esc
+expect menu
 key Esc
 expect menu:0
 until speed:1 5
