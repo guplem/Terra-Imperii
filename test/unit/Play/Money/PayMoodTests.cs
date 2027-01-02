@@ -106,7 +106,7 @@ public sealed class PayMoodTests
 
         World.Set(World.Create(), new Terra.Sim.Notices.Notice(NoticeKind.NoPay, Severity.Warning, new(0, 0), _worker.Id, 3, 0, 0));
         var notice = CityWords.AllNotices(World, English).Single(item => item.Key == "notice.NoPay");
-        Assert.Equal("3 live from nearly no pay", notice.Line);
+        Assert.Equal("3 have nearly no pay", notice.Line);
         Assert.Equal(StepKind.Coins, NextSteps.Of(World, English, [notice], _worker.Id)?.Kind);
     }
 

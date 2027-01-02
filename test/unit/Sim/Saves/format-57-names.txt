@@ -1239,6 +1239,8 @@ record Terra.Sim.Money.PayRate
 enum Terra.Sim.Money.PayWay
   Day
   Thing
+record Terra.Sim.Money.PayWorry
+  Since Number
 record Terra.Sim.Money.Prices
   Coins Thing Terra.Sim.Goods.Amounts
   Own Thing Terra.Sim.Goods.Amounts
