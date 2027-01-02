@@ -1,12 +1,16 @@
 // Which issue can an agent take now?
 
 export const claimMark = "<!-- claim -->";
+/** The person. Everybody else can only propose an issue. */
+export const owner = "guplem";
+const waiting = "waiting-for-human-check";
 const quietAfter = 12 * 3_600_000;
 const claimsMeet = 10 * 60_000;
 
 export type Issue = {
   readonly number: number;
   readonly title: string;
+  readonly author: string;
   readonly labels: readonly string[];
   /** The open issues that must close before this one. */
   readonly openBlockers: number;
@@ -16,18 +20,32 @@ export type Issue = {
   readonly lastWork: number;
 };
 
-export type State = "free" | "blocked" | "taken" | "quiet" | "later" | "person";
+export type State = "free" | "blocked" | "taken" | "quiet" | "later" | "person" | "unchecked";
 
 export function stateOf(issue: Issue, now: number): State {
+  // Before all others: no agent works on an issue that the person did not accept.
+  if (issue.labels.includes(waiting)) return "unchecked";
   if (issue.labels.includes("auto-developing")) return now - issue.lastWork > quietAfter ? "quiet" : "taken";
   if (issue.labels.includes("requires-human-intervention")) return "person";
   if (issue.labels.includes("later")) return "later";
   return issue.openBlockers > 0 ? "blocked" : "free";
 }
 
-/** An agent created it alone, and the person did not ask for it. */
-export function isOfAgent(issue: Issue): boolean {
-  return issue.labels.includes("waiting-for-human-check");
+/**
+ * The person wrote it, or took the label away. An issue of a stranger can lack the label for another reason, such as a
+ * workflow that failed, so its history decides.
+ */
+export function isAccepted(
+  issue: Issue,
+  events: readonly { event: string; actor?: { login: string } | null; label?: { name: string } }[],
+): boolean {
+  return (
+    issue.author === owner ||
+    events.some(
+      ({ event, actor, label }) =>
+        event === "unlabeled" && label?.name === waiting && actor?.login === owner,
+    )
+  );
 }
 
 export type Priority = "high" | "medium" | "low";

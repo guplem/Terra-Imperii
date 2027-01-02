@@ -109,6 +109,7 @@ Use `bun run dotnet`, `bun run godot` and `bun run blender`.
 - **Never open a window in front of the person.** `capture`, `motion`, `play-test` and `bun run godot` hide theirs, so never run `play` and never set `TERRA_SHOW`. On a Mac nothing hides them: read "macOS" in `docs/setup.md`. Start an installed game as `<tools>/out-of-sight/OutOfSight.exe <install>/versions/<version>/TerraImperiiGame.exe`, not by its launcher: the game ends with the launcher.
 - **Look at each visual change.** Take a capture and open it. A passed test does not show if a scene looks good. Then run `bun run motion`, because a flicker or a jump shows only in motion.
 - **Name the origin of each decision** in the issue: the person or an agent.
+- **Never work on an issue with the label `waiting-for-human-check`,** and never take this label away. Only the person does.
 - **Free material only:** CC0, or a license that allows a paid game. Add the credit to `docs/credits.md`.
 
 ## Writing style

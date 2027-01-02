@@ -44,7 +44,7 @@ When more than 60 issues are open, join or close one before you create one.
 
 ## 4. Labels and order
 
-- **Origin:** `waiting-for-human-check` only when an agent creates the issue by its own idea. When the person asked for it, leave the label out, also when an agent wrote the text. `make-change` can then take only the issues of the person.
+- **Origin:** `waiting-for-human-check` on each issue that the person did not ask for, from its first moment. Leave it out only when the person asked for the issue, also when an agent wrote the text. `make-change` never takes an issue with this label, and only the person takes it away. A report of a player from the game gets it by itself.
 - **One priority,** by what the game loses without it:
   - `priority: high`: only what can change how the game plays at its core, such as pay, work, needs and the growth of the city.
     Deals and diplomacy with the neighbors are high too, but later: give them the milestone "Neighbors, after the core".
