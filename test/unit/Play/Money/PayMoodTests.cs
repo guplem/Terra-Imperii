@@ -48,12 +48,12 @@ public sealed class PayMoodTests
     public void The_slider_says_what_the_pay_does_before_the_click()
     {
         Assert.Equal("That is about the usual pay, so nobody complains.", Meaning(7));
-        Assert.Equal("That is 57 % of the usual pay. Its people become unhappy, and fewer families come to the city. Who came alone looks for work that pays clearly better after two days.", Meaning(4));
+        Assert.Equal("That is 57 % of the usual pay. Its people become unhappy, and fewer families come here. Who came alone looks for work that pays clearly better after two days.", Meaning(4));
         Assert.StartsWith("That is nearly nothing. Its people become very unhappy, and a family that cannot live from it leaves", Meaning(1), StringComparison.Ordinal);
         Assert.Contains("others can come from work with a lower pay", Meaning(14), StringComparison.Ordinal);
 
         // The number is the usual one, but the chest does not give it. No other work is better then.
-        Assert.Equal("That is half of the usual pay. Its people become unhappy, and fewer families come to the city. The chest is nearly empty and gives only 50 % of each pay.", Meaning(7, 50));
+        Assert.Equal("That is half of the usual pay. Its people become unhappy, and fewer families come here. The chest is nearly empty and gives only 50 % of each pay.", Meaning(7, 50));
     }
 
     [Theory]
