@@ -42,8 +42,7 @@ export function isAccepted(
   return (
     issue.author === owner ||
     events.some(
-      ({ event, actor, label }) =>
-        event === "unlabeled" && label?.name === waiting && actor?.login === owner,
+      ({ event, actor, label }) => event === "unlabeled" && label?.name === waiting && actor?.login === owner,
     )
   );
 }

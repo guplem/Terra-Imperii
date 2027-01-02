@@ -68,9 +68,7 @@ const state = (issue: Issue) => stateOf(issue, Date.now());
 if (words.includes("--list")) {
   for (const kind of ["free", "taken", "quiet", "blocked", "later", "person", "unchecked"] as const)
     for (const issue of issues.filter((one) => state(one) === kind))
-      console.log(
-        `${kind.padEnd(9)} ${priorityOf(issue).padEnd(6)} #${issue.number} ${issue.title}`,
-      );
+      console.log(`${kind.padEnd(9)} ${priorityOf(issue).padEnd(6)} #${issue.number} ${issue.title}`);
   process.exit(0);
 }
 

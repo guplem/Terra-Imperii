@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Game.Reports;
 
 namespace Terra.Game.Interface;
 
@@ -47,6 +48,7 @@ internal sealed partial class StoneButton : Button
         Pad();
         AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
         _ground = new(this, kind, radius);
+        Pressed += () => Diary.Note(key);
         Pressed += press;
         MouseEntered += () => TipLayer.Show(Disabled && Why.Length > 0 ? () => new(Why) : null, this);
         MouseExited += () => TipLayer.Show(null, this);

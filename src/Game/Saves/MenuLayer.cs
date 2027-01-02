@@ -227,7 +227,7 @@ internal abstract partial class MenuLayer : CanvasLayer
         StoneSlider slider => slider.Key,
         WebLink link => link.Key,
         StudioMark mark => mark.Key,
-        LineEdit field when field.HasMeta(RobotKey) => field.GetMeta(RobotKey).AsString(),
+        LineEdit or TextEdit when part.HasMeta(RobotKey) => part.GetMeta(RobotKey).AsString(),
         _ => null,
     };
 

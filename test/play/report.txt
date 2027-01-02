@@ -1,0 +1,65 @@
+# The player reports a fault from the start menu, and then an idea from the menu of the play. No browser opens for a robot.
+# options: --menu=1 --size=1280x720 --quality=low --language=es
+wait 1
+shot report-start.png
+click menu.report
+wait 1
+shot report-question.png
+click report.bug
+wait 1
+expect keyboard:report.title
+key P
+key O
+key Z
+key O
+
+# It is not ready: the second field is empty.
+click report.send
+expect opened:
+click report.what
+key S
+key E
+key C
+key O
+click report.again.yes
+wait 1
+click report.steps
+key U
+key N
+key O
+wait 1
+shot report-bug.png
+click report.send
+expect opened:report.send
+expect sends:template=bug.yml
+expect sends:&what=
+expect sends:&steps=
+expect sends:menu.report
+expect sends:start_menu
+wait 1
+shot report-sent.png
+click report.done
+expect menu
+
+# In a city, the report has the text of F3.
+click menu.continue
+until menu:0 30
+key Esc
+wait 1
+shot report-pause.png
+click menu.report
+click report.idea
+key R
+key I
+key O
+click report.what
+key P
+key E
+key Z
+wait 1
+shot report-idea.png
+click report.send
+expect sends:template=idea.yml
+expect sends:--seed=
+expect sends:in_picture
+key Esc

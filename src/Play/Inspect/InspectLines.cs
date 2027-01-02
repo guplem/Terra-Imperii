@@ -47,8 +47,13 @@ public static partial class InspectLines
         lines.AddRange(
         [
             "",
-            Line($"FPS {facts.Fps:F0} · slowest 1% {facts.SlowestFps:F0} · longest {facts.LongestMs:F0} ms"),
-            Line($"processor {facts.ProcessorMs:F1} ms · card {facts.CardMs:F1} ms · tick {facts.TickMs:F1} ms"),
+            .. facts.SlowestFps > 0
+                ? (string[])
+                [
+                    Line($"FPS {facts.Fps:F0} · slowest 1% {facts.SlowestFps:F0} · longest {facts.LongestMs:F0} ms"),
+                    Line($"processor {facts.ProcessorMs:F1} ms · card {facts.CardMs:F1} ms · tick {facts.TickMs:F1} ms"),
+                ]
+                : [Line($"FPS {facts.Fps:F0} · tick {facts.TickMs:F1} ms · F3 was off, so nothing else is measured")],
             Line($"{facts.Triangles} triangles · {facts.DrawCalls} draw calls · {facts.MemoryMb} MB"),
             Line($"this text costs {facts.OwnMs:F1} ms, 4 times a second"),
             "",

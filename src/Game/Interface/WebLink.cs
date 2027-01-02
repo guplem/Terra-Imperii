@@ -44,6 +44,9 @@ internal sealed partial class WebLink : LinkButton
     /// <summary>The key of the last link that somebody opened, for a robot.</summary>
     public static string Last { get; private set; } = "";
 
+    /// <summary>Its web page or file, for a robot.</summary>
+    public static string LastAddress { get; private set; } = "";
+
     public string Key { get; }
 
     /// <summary>The tip of a link that shows its address.</summary>
@@ -66,7 +69,7 @@ internal sealed partial class WebLink : LinkButton
     /// <param name="address">The page, or the path.</param>
     public static void Open(string key, string address)
     {
-        Last = key;
+        (Last, LastAddress) = (key, address);
 
         // A test must not open a browser or an editor in front of the person.
         if (Arguments.Value("robot") is not null)

@@ -221,6 +221,20 @@ internal static class Style
         return field;
     }
 
+    /// <summary>A place to write some lines in. Tab goes to the next part of the page.</summary>
+    public static TextEdit Area(string text, float width, float high)
+    {
+        var area = new TextEdit { Text = text, CustomMinimumSize = new(width, high), WrapMode = TextEdit.LineWrappingMode.Boundary, TabInputMode = false };
+        area.AddThemeFontSizeOverride("font_size", Lead);
+        area.AddThemeColorOverride("font_color", Ink);
+        area.AddThemeColorOverride("caret_color", Ink);
+        var box = Box(Paper, Line);
+        box.SetContentMarginAll(10);
+        area.AddThemeStyleboxOverride("normal", box);
+        area.AddThemeStyleboxOverride("focus", Box(new Color(1, 1, 1, 0), BronzeDark, Round, 2));
+        return area;
+    }
+
     public static StyleBoxFlat Box(Color fill, Color border, float radius = Round, int width = 1)
     {
         var box = new StyleBoxFlat { BgColor = fill, BorderColor = border, AntiAliasing = true, CornerDetail = 6 };
