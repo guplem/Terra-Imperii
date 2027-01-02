@@ -95,8 +95,6 @@ public sealed class OrderSystem(Ways ways) : ISystem
             ChooseOwnPay own => Has(own.Place),
             FixPrice fix => Has(fix.Store),
             FreePrice free => Has(free.Store),
-            AskFor ask => Has(ask.Place),
-            StopAsking stop => Has(stop.Place),
             Demolish demolish => Has(demolish.Building),
             Replace replace => Has(replace.Building),
             AssignJob assign => Has(assign.Person) && Has(assign.Workplace),
@@ -165,8 +163,6 @@ public sealed class OrderSystem(Ways ways) : ISystem
         FixShelf fix => ShelfRules.Choose(world, new(fix.Place), fix.Good, (fix.Least, fix.Most), fix.IsForAll),
         FreeShelf free => ShelfRules.Choose(world, new(free.Place), free.Good, null, free.IsForAll),
         SellHere or ChooseTax or ChoosePrice or FixPrice or FreePrice or ChoosePay or ChooseOwnPay or HoldFeast => Money.CoinOrders.Do(world, order, city),
-        AskFor ask => AskRules.Ask(world, new(ask.Place), new(ask.Good, ask.Form, ask.Amount, 0)),
-        StopAsking stop => AskRules.Stop(world, new(stop.Place), stop.Good, stop.IsBring),
         Study study => KnowledgeRules.Choose(world, city, study.Statistic),
         _ => throw new NotSupportedException(order.ToString()),
     };

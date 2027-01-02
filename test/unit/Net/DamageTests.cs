@@ -2,7 +2,6 @@ using Terra.Net.Messages;
 using Terra.Net.Sharing;
 using Terra.Net.Wire;
 using Terra.Sim.Actions;
-using Terra.Sim.Asks;
 using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Combat;
@@ -41,7 +40,7 @@ public sealed class DamageTests
         new ProposeDeal(2, new([DealPart.Goods(Good.Wood, 3), DealPart.Land(70)]), new([DealPart.Peace, DealPart.Teach(Piece.Bricks)])), new EndDeal(9), new CloseDeal(9), new MoveHome(4, 5),
         new Remember(4, true), new AddStep(new Send(4, new(ErrandKind.Chop, 9, 0, Good.Wood))), new AddStep(new Perform(4, Act.WalkTo(new Position(5, 6)))), new DropStep(4, 2), new Remember(4, false),
         new GoFirst(5, true), new GoFirst(5, false), new SellHere(5, true), new SellHere(5, false), new ChooseTax(3), new ChoosePrice(Good.Bread, 7), new FixPrice(5, Good.Bread, 0), new FreePrice(5, Good.Bread), new ChoosePay(PaidWork.Place, BuildingType.Quarry, new(PayWay.Thing, 9, 0)), new ChooseOwnPay(5, new(PayWay.Day, 60, 0)), new ChooseOwnPay(5, null), new HoldFeast(),
-        new FixShelf(5, Good.Stone, 40, 80, true), new AskFor(5, Good.Stone, AskForm.Bring, 10), new StopAsking(5, Good.Stone, true), new StopAsking(5, Good.Spear, false), new FreeShelf(5, Good.Stone), new FreeShelf(5, Good.Wood, true),
+        new FixShelf(5, Good.Stone, 40, 80, true), new FreeShelf(5, Good.Stone), new FreeShelf(5, Good.Wood, true),
     ];
 
     private static readonly Message[] Messages =
@@ -194,8 +193,7 @@ public sealed class DamageTests
                 15 => new FixShelf(random.Next(3_000), Kind<Good>(), random.Next(100), random.Next(1_100), random.Next(2) == 0),
                 16 => new FreeShelf(random.Next(3_000), Kind<Good>(), random.Next(2) == 0),
                 17 => new FixJob(random.Next(3_000), random.Next(2) == 0),
-                18 => new AskFor(random.Next(3_000), Kind<Good>(), Kind<AskForm>(), random.Next(1_100)),
-                19 => new StopAsking(random.Next(3_000), Kind<Good>(), random.Next(2) == 0),
+                18 or 19 => new ChooseImportance(Kind<BuildingType>(), Kind<Importance>()),
                 20 => Number() % 2 == 0 ? new ChooseTax(Number()) : new ChoosePrice(Kind<Good>(), Number()),
                 21 => new ChoosePay(Kind<PaidWork>(), Kind<BuildingType>(), new(Kind<PayWay>(), Number(), Number())),
                 22 => new ChooseOwnPay(random.Next(3_000), new(Kind<PayWay>(), Number(), random.Next(30))),

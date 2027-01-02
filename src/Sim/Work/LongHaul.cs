@@ -71,7 +71,7 @@ public static class LongHaul
 
     /// <summary>Nobody walks a long way for less than a load, except for an order of the player and for a store without food.</summary>
     internal static bool IsWorth(World world, Cell from, Cell to, Entity store, Good good, int amount) =>
-        amount >= StoreNeeds.Load(good) || !StoreNeeds.IsLong(from, to) || ShelfRules.IsOwn(world, store, good) || Asks.AskRules.LeftToBring(world, store, good) > 0
+        amount >= StoreNeeds.Load(good) || !StoreNeeds.IsLong(from, to) || ShelfRules.IsOwn(world, store, good)
         || (Needs.FoodIn(good) > 0 && StoreNeeds.IsHungry(world, store));
 
     private static bool CanLeaveInTheMorning(World world, Entity store) => !Clock.IsWinter(world.Now) || StoreNeeds.IsEmpty(world, store);

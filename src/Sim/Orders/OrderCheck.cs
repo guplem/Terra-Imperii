@@ -46,8 +46,6 @@ internal static class OrderCheck
         AnswerMessenger answer => Known(answer.Choice) && answer.Choice != Choice.None ? Refusal.None : Refusal.Malformed,
         Study study => study.Statistic is not { } statistic || Known(statistic) ? Refusal.None : Refusal.Malformed,
         FixShelf fix => IsGood(fix.Good) && fix.Least >= 0 && fix.Least <= fix.Most && fix.Most <= ShelfRules.AsMuchAsFits ? Refusal.None : Refusal.Malformed,
-        AskFor ask => IsGood(ask.Good) && Known(ask.Form) && ask.Amount >= (ask.Form == AskForm.Always ? 0 : 1) && ask.Amount <= AskRules.MostUnits ? Refusal.None : Refusal.Malformed,
-        StopAsking stop => IsGood(stop.Good) ? Refusal.None : Refusal.Malformed,
         FreeShelf free => IsGood(free.Good) ? Refusal.None : Refusal.Malformed,
         ChooseImportance choose => Known(choose.Type) && Known(choose.Importance) ? Refusal.None : Refusal.Malformed,
         ChooseTax tax => Money.Budget.HasTax(tax.Step) ? Refusal.None : Refusal.Malformed,

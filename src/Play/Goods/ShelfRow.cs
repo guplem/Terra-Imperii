@@ -1,43 +1,58 @@
+using Terra.Play.Panels;
 using Terra.Sim.Goods;
 
 namespace Terra.Play.Goods;
 
-/// <summary>One good in one place, as a bar: what is there, the least and the most.</summary>
+/// <summary>One good in one place, as a bar. A full bar means that the goal is there.</summary>
 /// <param name="Good">The good.</param>
 /// <param name="Name">Its name, for a tip and for who cannot see the picture.</param>
 /// <param name="Held">What is there.</param>
-/// <param name="Least">Below it, somebody brings more. It is zero when nobody brings it on purpose.</param>
-/// <param name="Most">The place takes no more.</param>
-/// <param name="Room">What fits, so it is the whole bar.</param>
-public sealed record ShelfRow(Good Good, string Name, int Held, int Least, int Most, int Room)
+/// <param name="Goal">What the player or the city wants to have. It is zero when nobody works for this good here.</param>
+/// <param name="Room">What fits, so it is the largest goal.</param>
+public sealed record ShelfRow(Good Good, string Name, int Held, int Goal, int Room)
 {
-    /// <summary>The work of the place makes it, so it stands behind the arrow.</summary>
+    /// <summary>What counts for the goal. For a tool and an arm, it is more than what lies there.</summary>
+    public int Ready { get; init; } = Held;
+
+    /// <summary>What people bring here now.</summary>
+    public int Coming { get; init; }
+
+    /// <summary>The work of the place makes it, and nobody brings it.</summary>
     public bool IsMade { get; init; }
 
-    /// <summary>The numbers of the player, and not of the city.</summary>
+    /// <summary>The goal of the player, and not of the city.</summary>
     public bool IsOwn { get; init; }
 
-    /// <summary>The player can fix the numbers.</summary>
+    /// <summary>The player can choose the goal.</summary>
     public bool CanChoose { get; init; }
 
-    /// <summary>Nobody brings what a workshop makes itself, so only the most counts.</summary>
-    public bool HasLeast { get; init; } = true;
-
-    /// <summary>The mark moves in steps of so many units.</summary>
+    /// <summary>The goal moves in steps of so many units.</summary>
     public int Step { get; init; } = 1;
 
     /// <summary>A workshop always gets so many, for one piece of work.</summary>
     public int Floor { get; init; }
 
-    /// <summary>It is too little for the next piece of work.</summary>
+    /// <summary>The next piece of work waits for it, or nobody can get it.</summary>
     public bool IsMissing { get; init; }
 
     /// <summary>The good is in use here. The others wait behind the arrow of the panel.</summary>
     public bool IsUsed { get; init; } = true;
 
-    /// <summary>The numbers in words, such as "Below 40, people bring more. It takes no more than 80."</summary>
+    /// <summary>What a goal of zero means, in two words: "Make none".</summary>
+    public string None { get; init; } = "";
+
+    /// <summary>The number beside the bar: "38/60", or only what is there when nobody works for it.</summary>
+    public string Count { get; init; } = "";
+
+    /// <summary>What happens now, in few words: "Here: 38, on the way: 6".</summary>
+    public string State { get; init; } = "";
+
+    /// <summary>What the goal means, in one sentence.</summary>
     public string Rule { get; init; } = "";
 
-    /// <summary>What the player must know about these numbers, such as that the homes always get their wood.</summary>
+    /// <summary>What the player must know about the goal, such as that the homes always get their wood.</summary>
     public string Note { get; init; } = "";
+
+    /// <summary>The bar. With no goal, it says how full the place is.</summary>
+    public MeterState Meter => new(Goal > 0 ? Ready : Held, Goal > 0 ? Goal : Math.Max(Room, Held), IsShort: IsMissing, Words: Count);
 }

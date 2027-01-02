@@ -64,7 +64,7 @@ public sealed class ClearingTests
         town.Person(27, 24);
         town.Until(() => town.Stored(clearing, Good.HardenedSpear) + Ownership.All<Hands>(town.World, 0).Count(item => item.Component.Weapon == Good.HardenedSpear) == 2, 2 * Day);
         Assert.Equal((2, 18), (town.Total(Good.HardenedSpear), town.Total(Good.Wood)));
-        town.Order(new AskFor(clearing.Id, Good.HardenedSpear, AskForm.Once, 2));
+        town.Order(Goals.Order(town.World, clearing, Good.HardenedSpear, 4));
         town.Until(() => town.Total(Good.HardenedSpear) == 4, 2 * Day);
         Assert.Equal(0, AskRules.RoomToMake(town.World, clearing, Good.HardenedSpear));
     }

@@ -86,7 +86,7 @@ public sealed class GoalTests
         town.World.Set(soldier, Hands.Empty.With(Good.Spear, 1));
         town.Run(Day / 2);
         Assert.Equal(1, town.Stored(ground, Good.Spear));
-        Assert.Equal(2, Goals.Ready(town.World, ground, Good.Spear, ShelfRules.Of(town.World, ground, Good.Spear)));
+        Assert.Equal(2, Goals.Ready(town.World, ground, ShelfRules.Of(town.World, ground, Good.Spear)));
     }
 
     [Fact]

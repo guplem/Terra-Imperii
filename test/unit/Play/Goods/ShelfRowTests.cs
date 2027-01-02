@@ -88,9 +88,9 @@ public sealed class ShelfRowTests
     public void A_bench_shows_each_tool_and_counts_the_ones_that_are_ready_in_the_city()
     {
         var bench = _town.Building(BuildingType.ToolBench, 20, 20);
-        _town.Building(BuildingType.Store, 40, 20, 0, (Good.StoneAxe, 1));
+        _town.Building(BuildingType.Store, 40, 20, 0, (Good.StoneAxe, 1), (Good.Stone, 20), (Good.Wood, 20));
         var axe = Row(bench, Good.StoneAxe, new FixShelf(bench.Id, Good.StoneAxe, 0, 3));
-        Assert.Equal((true, "1/3", "Ready in the city: 1"), (axe.IsMade, axe.Count, axe.State));
+        Assert.Equal((true, "1/3", "In all: 1"), (axe.IsMade, axe.Count, axe.State));
         Assert.Equal(("none", "Make none"), (Row(bench, Good.StonePick).Count, Row(bench, Good.StonePick).State));
     }
 
@@ -98,7 +98,9 @@ public sealed class ShelfRowTests
     public void What_nobody_can_bring_or_make_is_a_trouble_and_what_is_on_the_way_is_none()
     {
         var store = _town.Building(BuildingType.Store, 20, 20);
-        Assert.Equal((true, "None to spare"), (Row(store, Good.Stone).IsMissing, Row(store, Good.Stone).State));
+        Assert.Equal((false, "Here: 0"), (Row(store, Good.Stone).IsMissing, Row(store, Good.Stone).State));
+        var metal = Row(store, Good.Metal, new FixShelf(store.Id, Good.Metal, 5, 1_000));
+        Assert.Equal((true, "None to spare"), (metal.IsMissing, metal.State));
 
         var other = _town.Building(BuildingType.Store, 40, 20, 0, (Good.Stone, 30));
         _town.World.Set(_town.Person(24, 24), new Errand(ErrandKind.Haul, store.Id, other.Id, Good.Stone, 2));

@@ -164,11 +164,11 @@ public sealed class FarPlaceReviewTests
     }
 
     [Fact]
-    public void A_store_with_an_open_ask_keeps_what_people_brought()
+    public void A_store_below_its_goal_keeps_what_people_brought()
     {
         var far = new FarPlace(140, (Good.Bread, 200), (Good.Stone, 0));
         far.World.Set(far.FarStore, new Stock(Amounts.Of((Good.Bread, 60), (Good.Stone, 40))));
-        far.Give(new AskFor(far.FarStore.Id, Good.Stone, AskForm.Bring, 30));
+        far.Give(Goals.Order(far.World, far.FarStore, Good.Stone, 70));
         far.Settle(4);
         for (var i = 0; i < 90; i++)
         {

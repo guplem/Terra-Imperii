@@ -220,7 +220,7 @@ public sealed class ActionSystem(Ways ways) : ISystem
         GoodsLog.Use(world, Ownership.Of(world, target), recipe.In);
         GoodsLog.Make(world, Ownership.Of(world, target), recipe.Out, made);
         Statistics.Add(world, Ownership.Of(world, target), act.Deed, recipe.Out, made, person);
-        AskRules.Made(world, target, recipe.Out, made);
+        AskRules.Made(world, target);
         Money.Till.Make(world, target, made);
         if (act.Deed == Deed.Teach)
         {
