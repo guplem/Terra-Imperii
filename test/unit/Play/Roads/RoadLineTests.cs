@@ -52,6 +52,33 @@ public sealed class RoadLineTests
         Assert.DoesNotContain(strips, strip => Inside(strip, new(40.05f, 41.95f)));
     }
 
+    // Two roads side by side, at 45 and 27 degrees.
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void A_wide_road_at_an_angle_has_straight_sides(int flat)
+    {
+        HashSet<Cell> cells = [.. Enumerable.Range(0, 40).SelectMany(i => Enumerable.Range(0, 3).Select(wide => new Cell(10 + i, 10 + (i / flat) + wide)))];
+        var line = Of(cells);
+        // Along the road, the side is always at the same distance from its middle.
+        var way = Vector2.Normalize(new(flat, 1));
+        var aside = new Vector2(-way.Y, way.X);
+        var middle = new Vector2(20 + 40, 20 + (40 / flat) + 3);
+        var sides = Enumerable.Range(-20, 40).Select(i => middle + (way * i * 0.5f))
+            .Select(at => Enumerable.Range(0, 100).Select(i => i * 0.05f).First(far => line.Depth(at + (aside * far)) < RoadLine.Border)).ToList();
+        Assert.InRange(sides.Max() - sides.Min(), 0, 0.2f);
+        Assert.All(cells, cell => Assert.True(line.Depth(line.Shape.At(cell)) > RoadLine.Border, $"{cell}"));
+    }
+
+    [Fact]
+    public void One_ready_cell_of_a_wide_road_has_stones_of_its_own()
+    {
+        HashSet<Cell> cells = [.. Row(10, 12), .. Row(10, 12, 11), .. Row(10, 12, 12)];
+        var line = Of(cells, new HashSet<Cell> { new(15, 11) });
+        Assert.True(line.Depth(new(31, 23)) > RoadLine.Border);
+        Assert.True(line.Depth(new(35, 23)) < RoadLine.Border);
+    }
+
     // The pointer finds the road where the player sees it.
     [Fact]
     public void A_place_on_the_stones_finds_its_cell()

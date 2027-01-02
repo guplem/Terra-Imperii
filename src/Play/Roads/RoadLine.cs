@@ -5,7 +5,7 @@ namespace Terra.Play.Roads;
 
 /// <summary>
 /// The surface of some cells of a road: a line of one width through the places of <see cref="RoadShape"/>, with round ends
-/// and round corners where lines meet. All places are in metres.
+/// and round corners where lines meet. Where roads lie side by side, it is one wide surface. All places are in metres.
 /// </summary>
 public sealed class RoadLine
 {
@@ -28,6 +28,19 @@ public sealed class RoadLine
 
     // A piece begins at most this many cells from a place that it reaches.
     private const int Block = 2;
+
+    // The side of a wide road is the mean of the cells so near, in cells. It hides the steps of a stair.
+    private const float Mean = 2;
+
+    // This mean gives the side of a wide road the same place as the side of a narrow one, for half a width of 0.62.
+    private const float AtSide = 0.44f;
+    private const float Steep = 2.45f;
+
+    // A wide road fills its steps, and this is the farthest place of one from its cell, in cells.
+    private const float Fills = 0.9f;
+
+    // The sum of the weights of a mean over cells that are all there.
+    private const float All = Mean * Mean * MathF.PI / 3;
 
     private static readonly IReadOnlyList<(Vector2, Vector2)> Nothing = [];
 
@@ -54,11 +67,21 @@ public sealed class RoadLine
         var at = place / Cell;
         var here = new Cell((int)MathF.Floor(at.X), (int)MathF.Floor(at.Y));
         var (far, filled) = (float.MaxValue, 0f);
+        var (farBroad, broad) = (float.MaxValue, 0f);
         for (var r = here.R - Block; r <= here.R + Block; r++)
         {
             for (var c = here.C - Block; c <= here.C + Block; c++)
             {
-                foreach (var (from, to) in PiecesOf(new(c, r)))
+                var cell = new Cell(c, r);
+                if (Shape.IsBroad(cell))
+                {
+                    var apart = Vector2.DistanceSquared(at, new(c + 0.5f, r + 0.5f));
+                    var near = Math.Max(0, 1 - (apart / (Mean * Mean)));
+                    broad += near * near;
+                    farBroad = _cells.Contains(cell) ? Math.Min(farBroad, MathF.Sqrt(apart)) : farBroad;
+                    continue;
+                }
+                foreach (var (from, to) in PiecesOf(cell))
                 {
                     var (aside, along, length) = Measure(at, from, to);
                     far = Math.Min(far, Vector2.Distance(at, length == 0 ? from : Vector2.Lerp(from, to, Math.Clamp(along / length, 0, 1))));
@@ -66,12 +89,20 @@ public sealed class RoadLine
                 }
             }
         }
-        return Math.Clamp(Math.Max(Border + ((_half - far) / Soft), filled * _full), 0, 1.2f);
+        var narrow = Math.Max(Border + ((_half - far) / Soft), filled * _full);
+        var wide = Math.Min(Border + (((broad / All) - AtSide) * Steep) - ((ReadyHalf - _half) / Soft), Border + ((Fills - farBroad) / Soft));
+        return Math.Clamp(Math.Max(narrow, wide), 0, 1.2f);
     }
 
     /// <summary>The ground below the stones of this cell, as strips with four corners. The plants leave them.</summary>
     public IEnumerable<Vector2[]> Strips(Cell cell)
     {
+        if (Shape.IsBroad(cell))
+        {
+            var (from, size) = (new Vector2(cell.C, cell.R) * Cell, Cell);
+            yield return [from, from + new Vector2(size, 0), from + new Vector2(size, size), from + new Vector2(0, size)];
+            yield break;
+        }
         foreach (var (from, to) in PiecesOf(cell))
         {
             var way = from == to ? Vector2.UnitX : Vector2.Normalize(to - from);

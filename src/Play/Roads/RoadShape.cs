@@ -36,8 +36,10 @@ public sealed class RoadShape
 
     private readonly Dictionary<Cell, Bend> _bends;
     private readonly Dictionary<Cell, Vector2> _at;
+    private readonly HashSet<Cell> _broad;
 
-    private RoadShape(Dictionary<Cell, Bend> bends, Dictionary<Cell, Vector2> at) => (_bends, _at) = (bends, at);
+    private RoadShape(Dictionary<Cell, Bend> bends, Dictionary<Cell, Vector2> at) =>
+        (_bends, _at, _broad) = (bends, at, [.. bends.Where(item => item.Value.Squares > 1).SelectMany(item => Squares(item.Key).Where(square => square.All(bends.ContainsKey))).SelectMany(square => square)]);
 
     public static RoadShape None { get; } = new([], []);
 
@@ -58,6 +60,9 @@ public sealed class RoadShape
         var places = Relax(Near(moved, bends), bends);
         return new(bends, roads.ToDictionary(cell => cell, cell => moved.Contains(cell) ? places[cell] : old._at[cell]));
     }
+
+    /// <summary>The cell belongs to a place where two or more roads lie side by side. One branch of a road does not count.</summary>
+    public bool IsBroad(Cell cell) => _broad.Contains(cell);
 
     public bool Has(Cell cell) => _at.ContainsKey(cell);
 
@@ -89,18 +94,22 @@ public sealed class RoadShape
             near |= roads.Contains(other) ? 1 << side : 0;
             taken |= !roads.Contains(other) && isTaken(other) ? 1 << side : 0;
         }
-        var isWide = false;
+        var squares = 0;
         for (var side = 0; side < 4; side++)
         {
             // The corner 4 + i lies between the sides i and i + 1.
             var (one, two, corner) = (Is(near, side), Is(near, (side + 1) % 4), Is(near, 4 + side));
             next |= one ? 1 << side : 0;
             next |= corner && !one && !two ? 1 << (4 + side) : 0;
-            isWide |= one && two && corner;
+            squares += one && two && corner ? 1 : 0;
         }
         var (ways, isHeld) = (BitOperations.PopCount((uint)next), isFixed(cell));
-        return new((byte)next, (byte)taken, isWide || ways != 2 || isHeld, !isHeld && ways > 1 && (isWide || ways > 2));
+        return new((byte)next, (byte)taken, (byte)squares, squares > 0 || ways != 2 || isHeld, !isHeld && ways > 1 && squares + ways > 2);
     }
+
+    // The four squares of four cells around a cell.
+    private static IEnumerable<Cell[]> Squares(Cell cell) =>
+        Enumerable.Range(0, 4).Select(side => (Cell[])[cell, Beside(cell, side), Beside(cell, 4 + side), Beside(cell, (side + 1) % 4)]);
 
     private static bool Is(int sides, int side) => (sides & (1 << side)) != 0;
 
@@ -157,15 +166,17 @@ public sealed class RoadShape
         var middle = new Vector2(cell.C + 0.5f, cell.R + 0.5f);
         HashSet<Cell> found = [cell];
         List<Cell> edge = [cell];
+        List<Vector2> ends = [];
         for (var step = 0; step < Arm; step++)
         {
             edge = [.. edge.SelectMany(at => NextOf(at, bends[at])).Where(known.Contains).Where(found.Add)];
+            // A short road ends before, and its last cells count too.
+            ends.AddRange(step < Arm - 2 ? [] : edge.Select(placeOf));
         }
-        Vector2[] ends = [.. edge.Select(placeOf)];
         Vector2? best = null;
-        for (var i = 0; i < ends.Length; i++)
+        for (var i = 0; i < ends.Count; i++)
         {
-            for (var j = i + 1; j < ends.Length; j++)
+            for (var j = i + 1; j < ends.Count; j++)
             {
                 if (Vector2.Dot(Vector2.Normalize(ends[i] - middle), Vector2.Normalize(ends[j] - middle)) < Straight)
                 {
@@ -197,7 +208,8 @@ public sealed class RoadShape
 
     /// <param name="Next">The sides where the road goes on, one bit for each of <see cref="Sides"/>.</param>
     /// <param name="Taken">The sides with something that the road must not touch.</param>
+    /// <param name="Squares">How many squares of four cells with a road it belongs to.</param>
     /// <param name="IsFixed">An end, a crossing, a wide place or a place where something meets the road. Its neighbors do not pull it.</param>
     /// <param name="CanCross">A crossing or a wide place. It goes to the line of a road that goes through it.</param>
-    private readonly record struct Bend(byte Next, byte Taken, bool IsFixed, bool CanCross);
+    private readonly record struct Bend(byte Next, byte Taken, byte Squares, bool IsFixed, bool CanCross);
 }
