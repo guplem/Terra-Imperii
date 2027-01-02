@@ -23,7 +23,7 @@ public static class Goals
         {
             return shelf.IsOwn ? shelf.Most
                 : GoodKinds.IsArm(good) && kind.Drill is { } drill ? drill.Made[good]
-                : GoodKinds.IsTool(good) ? ToolNeeds.Of(world, city, kind).Where(need => need.Good == good && need.Held < need.Least).Sum(need => need.Least)
+                : GoodKinds.IsTool(good) ? ToolNeeds.Of(world, city, place).Where(need => need.Good == good && need.Held < need.Least).Sum(need => need.Least)
                 : shelf.Most;
         }
         if (kind.Drill is not null && GoodKinds.IsArm(good))
@@ -31,7 +31,8 @@ public static class Goals
             // The arms of soldiers who came back. They have room here, and nobody wants more of them.
             return 0;
         }
-        return Racks.Keeps(world, place, good) && !shelf.IsOwn ? Math.Min(shelf.Most, Racks.IsMade(world, city, good) ? Racks.InAnArmory : 0)
+        return Racks.Keeps(world, place, good) && shelf is { IsOwn: true, Least: 0 } ? shelf.Most
+            : Racks.Keeps(world, place, good) && !shelf.IsOwn ? Math.Min(shelf.Most, Racks.IsMade(world, city, good) ? Racks.InAnArmory : 0)
             : Storage.IsOnTable(kind, good) ? shelf.Most
             : shelf.Least;
     }
@@ -44,6 +45,13 @@ public static class Goals
     {
         var (good, held) = (shelf.Good, Storage.Held(world, place, shelf.Good));
         var city = Ownership.Of(world, place);
+        if (Racks.Keeps(world, place, good))
+        {
+            // What the soldiers took from the armory. With several armories, nobody knows from which one.
+            var isOnly = Ownership.All<Building>(world, city).Count(item => Racks.Keeps(world, item.Entity, good)) == 1;
+            var all = Storage.Owned(world, city, good) - Storage.ArmsWanted(world, city, good) + Racks.Wanted(world, city, good);
+            return isOnly ? Math.Max(held, Math.Min(all, Of(world, place, good, shelf))) : held;
+        }
         return !Storage.IsMade(world, place, good) ? held
             : GoodKinds.IsTool(good) ? ToolNeeds.Free(world, city, good)
             : GoodKinds.IsArm(good) ? Math.Max(held, Storage.Owned(world, city, good) - AskRules.Racked(world, city, good) + ShelfRules.Of(world, place, good).Most)

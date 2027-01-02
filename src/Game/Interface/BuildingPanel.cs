@@ -269,7 +269,7 @@ internal sealed partial class SelectionPanel
     {
         // Behind the arrow, the whole part has a scroll already.
         var table = new GoalTable(_play, _studio, building, Wide, hasAll, hasAll ? null : used => GetViewportRect().Size.Y - GetCombinedMinimumSize().Y + used - OverPanel - (_play.Steps.Count > 0 ? StepsRoom : 0), row => new(
-            TopBar.Capital(row.Name), string.Join('\n', new[] { row.State, row.Rule, row.Note, Price(row.Good) }.Where(text => text.Length > 0)))
+            TopBar.Capital(row.Name), string.Join('\n', new[] { row.State, row.Rule, row.Note, Price(row.Good), ShelfRows.CanTurn(row) ? Texts[row.IsOwn ? "goal.right.free" : "goal.right.fix"] : "" }.Where(text => text.Length > 0)))
             {
                 Goods = new(row.IsMade && World.Has<Building>(building) ? ShelfRows.Price(World, Texts, building, row.Good) is { Count: > 0 } price ? price
                     : GoodLines.Recipe(World, Texts, World.Get<Building>(building).Kind) is { } recipe ? [recipe] : [] : []),

@@ -223,8 +223,6 @@ public static class BuildingWords
         var calls = world.TryGet<Making>(bench, out var making) ? making.Calls : Amounts.Empty;
         var missing = GoodKinds.All.Where(good => calls[good] > 0 && Storage.Held(world, bench, good) == 0).Select(good => texts[$"good.{good}"]).ToArray();
         return missing.Length > 0 ? new("state.waits-for", string.Join(texts["and"], missing))
-            : world.Get<Building>(bench).Kind.Recipes.Select(recipe => ShelfRules.Of(world, bench, recipe.Out))
-                .Where(shelf => shelf.IsOwn && Goals.Ready(world, bench, shelf) < shelf.Most && Storage.Room(world, bench, shelf.Good) <= 0).ToArray() is [var full, ..] ? new("state.output-full", texts[$"good.{full.Good}"])
             : new("state.no-tool-missing");
     }
 

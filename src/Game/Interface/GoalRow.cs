@@ -56,6 +56,7 @@ internal sealed partial class GoalRow : PanelContainer
             _number.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             _number.HorizontalAlignment = HorizontalAlignment.Right;
             line.AddChild(_number);
+            line.AddChild(Style.Text(texts["goal.auto"], Style.Small, Style.SoftInk));
             return;
         }
         _slider = new StoneSlider($"Goal{row.Good}", row.Goal, row.Room, 1, SliderWide) { Name = $"Goal{row.Good}Slider" };
@@ -75,8 +76,8 @@ internal sealed partial class GoalRow : PanelContainer
                 return;
             }
             var next = ShelfRows.Move(_row, (int)value);
-            Turn(next.Goal);
-            Write(next.Goal);
+            Move(next.Goal);
+            Write(next);
             if (!IsHeld)
             {
                 Send(next);
@@ -84,7 +85,7 @@ internal sealed partial class GoalRow : PanelContainer
         };
         _number.CustomMinimumSize = new(NumberWide, 0);
         _number.HorizontalAlignment = HorizontalAlignment.Center;
-        _auto = TipLayer.For(new WordButton(Style.Text(texts["goal.auto"], Style.Small), () => _give(_row.IsOwn ? null : _row)) { Name = $"GoalAuto{row.Good}", IsLink = true, SizeFlagsVertical = SizeFlags.ShrinkCenter },
+        _auto = TipLayer.For(new WordButton(Style.Text(texts["goal.auto"], Style.Small), Turn) { Name = $"GoalAuto{row.Good}", IsLink = true, SizeFlagsVertical = SizeFlags.ShrinkCenter },
             () => new(texts["goal.auto"], texts[_row.IsOwn ? "goal.auto.off" : "goal.auto.on"]));
         foreach (var part in (Control[])[_slider, Step("Less", "−", -1), _number, Step("More", "+", 1), _auto])
         {
@@ -113,15 +114,24 @@ internal sealed partial class GoalRow : PanelContainer
             _number.Text = row.Count;
             return;
         }
-        Turn(row.Goal);
+        Move(row.Goal);
         _slider.Filled = row.Ready;
         _auto.IsMain = !row.IsOwn;
-        Write(row.Goal);
+        Write(row);
     }
 
-    private void Write(int goal) => _number.Text = $"{goal}";
+    // With no goal, the good still comes in. Only the player can say "none".
+    private void Write(ShelfRow row) => _number.Text = row is { Goal: 0, IsNone: false } && _row.Goal == 0 ? "–" : $"{row.Goal}";
 
-    private void Turn(int goal)
+    private void Turn()
+    {
+        if (ShelfRows.CanTurn(_row))
+        {
+            _give(_row.IsOwn ? null : _row);
+        }
+    }
+
+    private void Move(int goal)
     {
         if (_slider is null || (int)_slider.Value == goal)
         {
@@ -136,7 +146,13 @@ internal sealed partial class GoalRow : PanelContainer
     {
         var text = Style.Text(word, Style.Body);
         text.HorizontalAlignment = HorizontalAlignment.Center;
-        return new WordButton(text, () => Send(ShelfRows.Move(_row, _row.Goal + (way * _row.Step))))
+        return new WordButton(text, () =>
+        {
+            if (ShelfRows.Next(_row, way) is { } next)
+            {
+                _give(next);
+            }
+        })
         {
             Name = $"Goal{name}{_row.Good}",
             IsLink = true,
@@ -150,8 +166,7 @@ internal sealed partial class GoalRow : PanelContainer
     {
         if (next.Goal != _row.Goal)
         {
-            _row = next;
-            Write(next.Goal);
+            Write(next);
             _give(next);
         }
     }

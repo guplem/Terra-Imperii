@@ -81,8 +81,9 @@ internal sealed partial class GoalTable : VBoxContainer
         _seen.AddRange(ShelfRows.Order(all, _hasAll || IsEditing).Where(good => !_seen.Contains(good)));
         var places = _hasAll || IsEditing ? _seen : [.. _seen.Take(ShelfRows.MostMeters)];
         _rows = [.. places.Select(good => all.FirstOrDefault(row => row.Good == good)).OfType<ShelfRow>()];
-        Visible = _rows.Length > 0;
-        var canEdit = _rows.Any(row => row.CanChoose);
+        var canEdit = all.Any(row => row.CanChoose);
+        Visible = _rows.Length > 0 || canEdit;
+        _box.Visible = _rows.Length > 0;
         IsEditing &= canEdit;
         var shape = $"{IsEditing}{canEdit}|{string.Join(',', _rows.Select(row => $"{row.Good}{row.IsMade}{row.Room}{row.CanChoose}"))}";
         if (shape != _shape)
@@ -200,7 +201,7 @@ internal sealed partial class GoalTable : VBoxContainer
             meter.GuiInput += input =>
             {
                 // As on a face: it keeps the goal of now, or gives it back to the city.
-                if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right } && Row(good) is { } mine)
+                if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right } && Row(good) is { } mine && ShelfRows.CanTurn(mine))
                 {
                     Give(mine.IsOwn ? null : mine, good);
                     meter.AcceptEvent();

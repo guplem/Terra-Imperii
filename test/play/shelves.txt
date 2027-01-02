@@ -33,4 +33,4 @@ click part:GoalEdit
 wait 0.3
 click part:GoalLessBread
 wait 0.3
-expect shelf:Bread:24:own
+expect shelf:Bread:32:own

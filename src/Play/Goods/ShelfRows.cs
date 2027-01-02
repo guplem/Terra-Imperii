@@ -69,19 +69,20 @@ public static class ShelfRows
             var canChoose = ShelfRules.CanChoose(world, place, good);
             var goal = Goals.Of(world, place, good, shelf);
             var isShort = stock.Held[good] < (kind.Recipe ?? now)?.In[good];
-            var trouble = coming[good] > 0 ? "" : Trouble(world, texts, place, shelf, goal, free);
+            var trouble = coming[good] > 0 ? "" : Trouble(world, texts, place, shelf, goal, isShort == true, free);
             var row = new ShelfRow(good, texts[$"good.{good}"], stock.Held[good], goal, room)
             {
                 Ready = Goals.Ready(world, place, shelf),
                 Coming = coming[good],
                 IsMade = isMade,
                 IsOwn = shelf.IsOwn,
+                IsNone = shelf is { IsOwn: true, Most: 0 },
                 CanChoose = canChoose,
                 Step = Math.Max(room <= SmallRoom ? 1 : LargeStep, isMade && kind.RecipeFor(good) is { } recipe ? Gains.Batch(world, Ownership.FirstCity, recipe) : 1),
                 Floor = isMade ? 0 : kind.In[good],
-                IsMissing = isShort || trouble.Length > 0,
+                IsMissing = trouble.Length > 0,
                 IsUsed = !isStore || stock.Held[good] > 0 || goal > 0 || shelf.IsOwn,
-                Rule = Rule(texts, shelf, goal, isMade, isStore),
+                Rule = !isMade && goal > 0 && Storage.IsOnTable(kind, good) ? texts["goal.rule.table", goal] : Rule(texts, shelf, goal, isMade, isStore),
                 Note = isStore && good == Good.Wood && shelf.IsOwn && Supply.IsOnlyForHomes(world, Ownership.FirstCity) ? texts["shelf.homes-first"] : "",
             };
             rows.Add((isNeeded ? 0 : isMade ? 1 : 2, row with { Count = Count(texts, row), State = trouble.Length > 0 ? trouble : State(texts, row) }));
@@ -92,17 +93,32 @@ public static class ShelfRows
     /// <summary>A panel shows at most so many. The arrow opens the rest.</summary>
     public const int MostMeters = 8;
 
-    /// <summary>The order of the meters: first what is missing, then what the player chose, then the fullest. All goods stand in the groups of the top bar.</summary>
+    /// <summary>The order of the meters: first what is missing, then what the player chose, then what is below its goal, then the fullest. All goods stand in the groups of the top bar.</summary>
     public static IReadOnlyList<Good> Order(IReadOnlyList<ShelfRow> rows, bool isAll) => rows.Any(row => row.IsMade)
         ? [.. rows.Select(row => row.Good)]
-        : [.. (isAll ? rows.OrderBy(row => BarGroups.Of(row.Good)) : rows.Where(row => row.IsUsed).OrderByDescending(row => row.IsMissing).ThenByDescending(row => row.IsOwn).ThenByDescending(row => row.Held * 1000L / Math.Max(1, row.Room)))
+        : [.. (isAll ? rows.OrderBy(row => BarGroups.Of(row.Good)) : rows.Where(row => row.IsUsed).OrderByDescending(row => row.IsMissing).ThenByDescending(row => row.IsOwn).ThenByDescending(row => row.Ready < row.Goal).ThenByDescending(row => row.Held * 1000L / Math.Max(1, row.Room)))
             .Select(row => row.Good)];
 
     /// <summary>The good with another goal. The goal stays in steps and in its room.</summary>
     public static ShelfRow Move(ShelfRow row, int goal) => row with
     {
-        Goal = goal >= row.Room ? row.Room : Math.Clamp((int)Math.Round(goal / (double)row.Step) * row.Step, Math.Min(row.Floor, row.Room), row.Room),
+        Goal = goal >= row.Room ? row.Room : Math.Clamp(IsFine(row, goal) ? goal : (int)Math.Round(goal / (double)row.Step) * row.Step, Math.Min(row.Floor, row.Room), row.Room),
     };
+
+    /// <summary>The good after one press of "+" or "-", or null when it changes nothing.</summary>
+    public static ShelfRow? Next(ShelfRow row, int way)
+    {
+        var next = Move(row, row.Goal + (way * (IsFine(row, Math.Min(row.Goal, row.Goal + way)) ? 1 : row.Step)));
+
+        // With no goal, a store takes what comes. One press more says that the player wants none.
+        return next.Goal != row.Goal || (way < 0 && next.Goal == 0 && !row.IsNone) ? next : null;
+    }
+
+    /// <summary>The player can keep the goal of now, or give it back to the city. To keep "no goal" would mean "none", so it does nothing.</summary>
+    public static bool CanTurn(ShelfRow row) => row.CanChoose && (row.IsOwn || row.Goal > 0);
+
+    // What people bring moves by one unit while the number is small. Else one press would jump to "none".
+    private static bool IsFine(ShelfRow row, int goal) => !row.IsMade && goal < 2 * LargeStep;
 
     /// <summary>The order for the goal of this row.</summary>
     public static FixShelf Fix(World world, Entity place, ShelfRow row, bool isForAll = false) => Goals.Order(world, place, row.Good, row.Goal, isForAll);
@@ -134,16 +150,21 @@ public static class ShelfRows
 
     private static string Count(Texts texts, ShelfRow row) => row.Goal > 0 ? $"{row.Ready}/{row.Goal}" : row.Held > 0 ? $"{row.Held}" : texts["goal.none"];
 
-    private static string State(Texts texts, ShelfRow row) => row is { Goal: 0, Held: 0, Coming: 0 } ? texts[!row.IsOwn ? "goal.no-goal" : row.IsMade ? "goal.make-none" : "goal.keep-none"]
+    private static string State(Texts texts, ShelfRow row) => row is { Goal: 0, Held: 0, Coming: 0 } ? texts[!row.IsNone ? "goal.no-goal" : row.IsMade ? "goal.make-none" : "goal.keep-none"]
         : row.Coming > 0 ? texts["goal.coming", row.Held, row.Coming]
         : row.Ready == row.Held ? texts["goal.here", row.Held]
         : GoodKinds.IsTool(row.Good) ? texts["goal.ready", row.Ready]
         : texts["goal.soldiers", row.Held, row.Ready - row.Held];
 
     // Nobody can get what the goal wants. The start of a town has few goods, so a store warns only of what the player wants there.
-    private static string Trouble(World world, Texts texts, Entity place, Shelf shelf, int goal, Lazy<Amounts> free)
+    private static string Trouble(World world, Texts texts, Entity place, Shelf shelf, int goal, bool isShort, Lazy<Amounts> free)
     {
         var kind = world.Get<Building>(place).Kind;
+        if (isShort && shelf.Good != Good.Water && free.Value[shelf.Good] == 0)
+        {
+            // The next piece of work waits for it. Water comes from the land, so nobody runs out of it.
+            return texts["goal.nowhere"];
+        }
         if (goal == 0 || Goals.Ready(world, place, shelf) >= goal)
         {
             return "";

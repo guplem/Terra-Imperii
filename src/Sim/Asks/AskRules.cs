@@ -62,6 +62,11 @@ public static class AskRules
             return room;
         }
         var city = Ownership.Of(world, place);
+        if (ShelfRules.IsOwn(world, place, good) && ShelfRules.Of(world, place, good).Most is var most)
+        {
+            // The goal is for this place. What the armories still want comes on top, and people carry it there.
+            return most == 0 ? 0 : Math.Min(room, Math.Min(most - Storage.Held(world, place, good) + Combat.Racks.Gap(world, city, good), Storage.ArmsWanted(world, city, good) - Storage.Owned(world, city, good)));
+        }
         return Math.Min(ShelfRules.Of(world, place, good).Most - Storage.Held(world, place, good), Racked(world, city, good) - Storage.Owned(world, city, good));
     }
 
@@ -70,6 +75,11 @@ public static class AskRules
     {
         if (world.Get<Building>(place).Kind.HasChoice)
         {
+            // Several people work at the same time, so a little of the next one is done already. The goal of the player still stops them.
+            if (world.TryGet<Making>(place, out var making) && making.Good != Good.None && ShelfRules.IsOwn(world, place, making.Good) && RoomToMake(world, place, making.Good) <= 0)
+            {
+                world.Remove<WorkDone>(place);
+            }
             Choose(world, place);
         }
     }
@@ -121,10 +131,10 @@ public static class AskRules
     {
         var city = Ownership.Of(world, place);
         return kind.Recipes.Select(recipe => recipe.Out).Where(good => !GoodKinds.IsTool(good) || ShelfRules.IsOwn(world, place, good)).Select(good =>
-                ShelfRules.IsOwn(world, place, good) ? Own(ShelfRules.Of(world, place, good))
-                : GoodKinds.IsArm(good) ? (Good: good, Held: Storage.Owned(world, city, good), Least: Storage.ArmsWanted(world, city, good))
+                GoodKinds.IsArm(good) ? (Good: good, Held: Storage.Owned(world, city, good), Least: Storage.ArmsWanted(world, city, good))
+                : ShelfRules.IsOwn(world, place, good) ? Own(ShelfRules.Of(world, place, good))
                 : (Good: good, Held: Storage.Held(world, place, good), Least: Storage.Limit(world, place, good)))
-            .Concat(ToolNeeds.Of(world, city, kind).Where(need => !ShelfRules.IsOwn(world, place, need.Good)))
+            .Concat(ToolNeeds.Of(world, city, place).Where(need => !ShelfRules.IsOwn(world, place, need.Good)))
             .Where(item => item.Held < item.Least).OrderBy(item => item.Held * 1_000L / item.Least).ThenBy(item => item.Good).Select(item => (item.Good, item.Least - item.Held));
 
         (Good Good, int Held, int Least) Own(Shelf shelf) => (shelf.Good, Goals.Ready(world, place, shelf), shelf.Most);

@@ -191,6 +191,40 @@ public sealed class GoalTests
     }
 
     [Fact]
+    public void A_goal_of_the_ground_does_not_starve_the_armory()
+    {
+        var (town, ground, _) = Yard(wool: 0);
+        var armory = town.Building(BuildingType.Armory, 24, 24);
+        town.Carrier(armory, 26, 26);
+        Set(town, ground, Good.Spear, 2);
+        Set(town, armory, Good.Spear, 4);
+        town.Until(() => town.Stored(armory, Good.Spear) == 4 && town.Stored(ground, Good.Spear) == 2, 5 * Day);
+        town.Run(Day);
+        Assert.Equal((2, 4), (town.Stored(ground, Good.Spear), town.Stored(armory, Good.Spear)));
+    }
+
+    [Fact]
+    public void Each_ground_works_for_its_own_goal()
+    {
+        var (town, ground, _) = Yard();
+        town.World.Set(ground, new Stock(Amounts.Of((Good.Spear, 10))));
+        Set(town, ground, Good.Spear, 10);
+        town.Building(BuildingType.TrainingGround, 30, 30);
+        town.Run(1);
+        Assert.Equal((14, 0), (Storage.ArmsWanted(town.World, 0, Good.Spear), AskRules.RoomToMake(town.World, ground, Good.Spear)));
+    }
+
+    [Fact]
+    public void The_arms_that_soldiers_took_from_the_armory_still_count()
+    {
+        var town = new SmallTown();
+        town.Building(BuildingType.TrainingGround, 4, 4, 0, (Good.Spear, 4));
+        var armory = town.Building(BuildingType.Armory, 24, 4, 0, (Good.Spear, 7));
+        town.World.Set(town.Puppet(30, 30), Hands.Empty.With(Good.Spear, 1));
+        Assert.Equal(8, Goals.Ready(town.World, armory, ShelfRules.Of(town.World, armory, Good.Spear)));
+    }
+
+    [Fact]
     public void An_armory_keeps_the_number_of_its_goal()
     {
         var town = new SmallTown();

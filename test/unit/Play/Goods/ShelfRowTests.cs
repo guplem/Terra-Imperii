@@ -62,10 +62,25 @@ public sealed class ShelfRowTests
     {
         var store = _town.Building(BuildingType.Store, 20, 20);
         var row = Row(store, Good.Stone);
-        Assert.Equal(45, ShelfRows.Move(row, 47).Goal);
+        Assert.Equal((45, 7), (ShelfRows.Move(row, 47).Goal, ShelfRows.Move(row, 7).Goal));
         Assert.Equal((0, 80), (ShelfRows.Move(row, -5).Goal, ShelfRows.Move(row, 99).Goal));
         Assert.Equal(new FixShelf(store.Id, Good.Stone, 45, ShelfRules.AsMuchAsFits), ShelfRows.Fix(_town.World, store, ShelfRows.Move(row, 45)));
         Assert.Equal(new FixShelf(store.Id, Good.Stone, 0, 0, true), ShelfRows.Fix(_town.World, store, ShelfRows.Move(row, 0), true));
+    }
+
+    // "Automatic" with no goal means that the good still comes in, so nothing may turn it into "none" by chance.
+    [Fact]
+    public void Only_a_press_on_less_turns_no_goal_into_none()
+    {
+        var store = _town.Building(BuildingType.Store, 20, 20, 0, (Good.Clothes, 12));
+        var row = Row(store, Good.Clothes);
+        Assert.False(ShelfRows.CanTurn(row));
+        Assert.True(ShelfRows.CanTurn(Row(store, Good.Stone)));
+        Assert.Equal(new FixShelf(store.Id, Good.Clothes, 0, 0), ShelfRows.Fix(_town.World, store, ShelfRows.Next(row, -1)!));
+        Assert.Null(ShelfRows.Next(row with { IsOwn = true }, -1));
+        int[] steps = [.. new[] { 15, 10, 3, 1 }.Select(goal => ShelfRows.Next(row with { Goal = goal }, -1)!.Goal)];
+        Assert.Equal([10, 9, 2, 0], steps);
+        Assert.Equal((10, 15), (ShelfRows.Next(row with { Goal = 9 }, 1)!.Goal, ShelfRows.Next(row with { Goal = 10 }, 1)!.Goal));
     }
 
     [Fact]

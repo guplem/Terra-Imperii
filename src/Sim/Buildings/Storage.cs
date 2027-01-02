@@ -28,12 +28,14 @@ public static class Storage
 
     /// <summary>The units of an arm that the city wants for all its places to train and for its armories.</summary>
     internal static int ArmsWanted(World world, int city, Good good) => Racks.Wanted(world, city, good) + Ownership.All<Building>(world, city)
-        .Sum(item => item.Component.Kind.Drill is { } drill && !world.Has<Site>(item.Entity) ? drill.Made[good] : 0);
+        .Sum(item => item.Component.Kind.Drill is { } drill && !world.Has<Site>(item.Entity)
+            ? drill.Made[good] > 0 && ShelfRules.IsOwn(world, item.Entity, good) ? ShelfRules.Of(world, item.Entity, good).Most : drill.Made[good] : 0);
 
-    /// <summary>Every unit of a good that the city has: in its buildings, on the ground and in hands.</summary>
+    /// <summary>Every unit of a good that the city has: in its buildings, on the ground, in hands and on carts.</summary>
     internal static int Owned(World world, int city, Good good) => Ownership.All<Stock>(world, city).Sum(item => item.Component.Held[good])
         + Ownership.All<Pile>(world, city).Sum(item => item.Component.Good == good ? item.Component.Amount : 0)
-        + Ownership.All<Citizens.Hands>(world, city).Sum(item => item.Component.Holds(good));
+        + Ownership.All<Citizens.Hands>(world, city).Sum(item => item.Component.Holds(good))
+        + Ownership.All<Transport.Carrier>(world, city).Sum(item => item.Component.Holds(good));
 
     /// <summary>
     /// The most units of the good that the building or the site takes. The player can set it lower than the room. In a place to
@@ -217,7 +219,7 @@ public static class Storage
     private static bool IsOutput(BuildingKind kind, Good good) => kind.Makes(good) && !GoodKinds.IsArm(good);
 
     // The tables of a market have food that is ready to eat, and what makes a home nicer.
-    internal static bool IsOnTable(BuildingKind kind, Good good) =>
+    public static bool IsOnTable(BuildingKind kind, Good good) =>
         kind.Counter > 0 && GoodKinds.Of(good) is { Home: HomeUse.EachDay or HomeUse.Fresh } or { IsComfort: true };
 
     private static bool IsEmptyHome(World world, Entity entity) =>

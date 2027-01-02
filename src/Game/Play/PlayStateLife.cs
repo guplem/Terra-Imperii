@@ -140,7 +140,7 @@ internal sealed partial class PlayState
     /// <summary>All places of this kind get the goals that the player set here.</summary>
     public void ShareShelves(Entity place)
     {
-        Give([.. ShelvesOf(place).Where(row => row is { IsOwn: true, CanChoose: true }).Select(row => ShelfRows.Fix(world, place, row, true))]);
+        Give([.. ShelvesOf(place).Where(row => row is { IsOwn: true, CanChoose: true } && (row.Goal > 0 || row.IsNone)).Select(row => ShelfRows.Fix(world, place, row, true))]);
         Say(texts["said.shelf.all"]);
     }
 

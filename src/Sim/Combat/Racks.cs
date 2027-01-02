@@ -41,6 +41,10 @@ internal static class Racks
         : Ownership.All<Building>(world, city).Where(item => Keeps(world, item.Entity, arm)).Sum(item => !ShelfRules.IsOwn(world, item.Entity, arm) ? InAnArmory
             : ShelfRules.Of(world, item.Entity, arm) is { Least: > 0 } own ? own.Least : ShelfRules.Of(world, item.Entity, arm).Most);
 
+    /// <summary>What the armories of the city still want of this arm.</summary>
+    public static int Gap(World world, int city, Good arm) =>
+        Math.Max(0, Wanted(world, city, arm) - Ownership.All<Building>(world, city).Where(item => Keeps(world, item.Entity, arm)).Sum(item => Storage.Held(world, item.Entity, arm)));
+
     /// <summary>The best place to train of the city makes this arm.</summary>
     public static bool IsMade(World world, int city, Good arm)
     {

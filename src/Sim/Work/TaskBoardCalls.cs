@@ -164,8 +164,6 @@ internal sealed partial class TaskBoard
         /// <summary>The player asked for the good in this store.</summary>
         public bool IsForStore { get; init; }
 
-        /// <summary>The units that the player asked for, and that did not arrive.</summary>
-
         /// <summary>The store whose own people bring this good up to its goal, or 0. Nobody else sees the offer.</summary>
         public int ForStore { get; init; }
 

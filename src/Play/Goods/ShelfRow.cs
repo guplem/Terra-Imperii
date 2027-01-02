@@ -23,6 +23,9 @@ public sealed record ShelfRow(Good Good, string Name, int Held, int Goal, int Ro
     /// <summary>The goal of the player, and not of the city.</summary>
     public bool IsOwn { get; init; }
 
+    /// <summary>The player wants none of it here. Without a goal, the good still comes in.</summary>
+    public bool IsNone { get; init; }
+
     /// <summary>The player can choose the goal.</summary>
     public bool CanChoose { get; init; }
 
@@ -32,7 +35,7 @@ public sealed record ShelfRow(Good Good, string Name, int Held, int Goal, int Ro
     /// <summary>A workshop always gets so many, for one piece of work.</summary>
     public int Floor { get; init; }
 
-    /// <summary>The next piece of work waits for it, or nobody can get it.</summary>
+    /// <summary>The goal or the next piece of work waits for it, and nobody can get it.</summary>
     public bool IsMissing { get; init; }
 
     /// <summary>The good is in use here. The others wait behind the arrow of the panel.</summary>
