@@ -7,6 +7,9 @@ using Terra.Sim.Work;
 
 namespace Terra.Sim.Money;
 
+/// <summary>The person thinks of leaving because of the pay, since this tick. All else can be good, so the mood alone does not say it.</summary>
+public sealed record PayWorry(long Since);
+
 /// <summary>
 /// What a family really earned, against the usual pay for the same work. The number of the player and a nearly empty chest are one
 /// thing here: a family sees only its coins. Who did little work is not angry with the city, because only the work that got done counts.
@@ -23,6 +26,9 @@ public readonly record struct FeltPay(int Percent, bool IsChest)
 
     /// <summary>A family that wanted to leave stays from this part on, in percent.</summary>
     private const int Enough = 50;
+
+    /// <summary>From this part on, nobody complains, in percent.</summary>
+    private const int Good = 94;
 
     /// <summary>So many days of work with nearly no pay are a reason to leave. One bad day is none.</summary>
     private const int BadDays = 2;
@@ -99,9 +105,9 @@ public readonly record struct FeltPay(int Percent, bool IsChest)
 
     /// <summary>
     /// The family worked for days for nearly nothing, it cannot pay with that what it takes from the stores, and the pay of now is no better.
-    /// Then it thinks of leaving, also when all else is good. While its goods cost nothing, it needs no coins and stays.
+    /// Then it thinks of leaving, also when all else is good. While its goods cost nothing or its savings pay them, it stays.
     /// </summary>
-    public static bool IsUnpaid(World world, Entity person)
+    internal static bool IsUnpaid(World world, Entity person)
     {
         var city = Ownership.Of(world, person);
         if (!CoinRules.Sells(world, city) || Purses.Of(world, person) is not { } purse)
@@ -116,11 +122,17 @@ public readonly record struct FeltPay(int Percent, bool IsChest)
             return false;
         }
         var budget = CoinRules.BudgetOf(world, city);
-        return days.Sum(day => day.Cost(budget)) > days.Sum(day => day.Earned) && !HasGoodPayNow(world, person, city);
+
+        // What it truly had to pay, or less when the goods are cheaper now. So the city can take prices again with no flight at once.
+        var cost = days.Sum(day => Math.Min(day.Due, day.Cost(budget)));
+        return cost > days.Sum(day => day.Earned) && purse.Coins < cost && !PaysNow(world, person, city, Enough);
     }
 
+    /// <summary>The work of this family promises about the usual pay again. What it remembers of the bad days passes soon.</summary>
+    public static bool IsGoodNow(World world, Entity person) => PaysNow(world, person, Ownership.Of(world, person), Good);
+
     // The player repaired it, and nobody has the first coin yet. Who has no job lives from the sites.
-    private static bool HasGoodPayNow(World world, Entity person, int city)
+    private static bool PaysNow(World world, Entity person, int city, int percent)
     {
         var (head, chest, hasJob) = (FamilyUnits.HeadOf(world, person), CoinRules.PayPercent(world, city), false);
         foreach (var (worker, job) in Ownership.All<Job>(world, city))
@@ -128,13 +140,13 @@ public readonly record struct FeltPay(int Percent, bool IsChest)
             if (world.Has<Building>(new(job.Workplace)) && world.Has<Citizen>(worker) && FamilyUnits.HeadOf(world, worker) == head)
             {
                 hasJob = true;
-                if (Promise(NumberOf(world, new(job.Workplace), city), chest) >= Enough)
+                if (Promise(NumberOf(world, new(job.Workplace), city), chest) >= percent)
                 {
                     return true;
                 }
             }
         }
-        return !hasJob && Promise(NumberOf(PayRules.KindOf(PaidWork.Site, default), PayRules.Base(world, city, PaidWork.Site)), chest) >= Enough;
+        return !hasJob && Promise(NumberOf(PayRules.KindOf(PaidWork.Site, default), PayRules.Base(world, city, PaidWork.Site)), chest) >= percent;
     }
 
     private static (long Earned, long Work, long Usual) Sum(IEnumerable<PurseDay> days)

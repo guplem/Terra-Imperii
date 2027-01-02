@@ -81,6 +81,36 @@ public sealed class BetterPayTests
         Assert.False(World.Has<PayWish>(_worker));
     }
 
+    // Else the badly paid place takes the next one at once, and people go to and fro for ever.
+    [Fact]
+    public void Nobody_from_better_paid_work_fills_the_place_that_was_left()
+    {
+        foreach (var c in (int[])[52, 53])
+        {
+            World.Set(_town.Person(c, 42), new Job(_other.Id));
+        }
+        _town.Building(BuildingType.Quarry, 70, 44, 0, (Good.StonePick, 3));
+        Pay(_one, 3);
+        Until(() => WorksAt != _one.Id, BetterPay.Patience + (3 * HireSystem.LookAtWalks));
+        for (var i = 0; i < 40; i++)
+        {
+            Run(100);
+            Assert.Empty(HireSystem.Workers(World, _one));
+        }
+    }
+
+    // Who sells gets the pay of the day, whatever the number for a load is.
+    [Fact]
+    public void A_store_keeps_its_last_person()
+    {
+        var store = World.All<Building>().First(item => item.Component.Type == BuildingType.Store).Entity;
+        World.Set(_worker, new Job(store.Id));
+        World.Set(store, new Selling());
+        Assert.Equal(Refusal.None, PayRules.ChooseOwn(World, 0, store, new(PayWay.Thing, 0, 1)));
+        Run(BetterPay.Patience + (3 * HireSystem.LookAtWalks));
+        Assert.False(World.TryGet<PayWish>(_worker, out var wish) && wish.HasLeft);
+    }
+
     [Fact]
     public void A_high_pay_calls_people_from_other_work()
     {

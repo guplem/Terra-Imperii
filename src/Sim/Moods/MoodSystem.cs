@@ -50,10 +50,34 @@ public sealed class MoodSystem : ISystem
             var idle = IdleSince(world, person, before.IdleSince);
             var reasons = Reasons(world, person, needs, idle);
             var value = reasons.Sum(reason => reason.Value);
-            var isLow = value < (before.ThinksOfLeaving ? Mood.Bearable : Mood.VeryLow) || (Body.IsAdult(world.Get<Citizen>(person), world.Now) && FeltPay.IsUnpaid(world, person));
-            var low = !isLow ? -1 : before.LowSince >= 0 ? before.LowSince : world.Now;
+            var low = LowSince(world, person, before, reasons);
             world.Set(person, new Mood(value, new(reasons), low, idle));
         }
+    }
+
+    // Since when the person wants to go away, or -1. The pay is a reason of its own, and it ends as soon as the pay is good again.
+    private static long LowSince(World world, Entity person, Mood before, List<MoodReason> reasons)
+    {
+        var (value, hadWorry) = (reasons.Sum(reason => reason.Value), world.Has<PayWorry>(person));
+        var isUnpaid = Body.IsAdult(world.Get<Citizen>(person), world.Now) && FeltPay.IsUnpaid(world, person);
+        var wasLow = before.ThinksOfLeaving && !hadWorry;
+        if (value < Mood.Bearable && reasons.Any(reason => reason.Cause is MoodCause.LowPay or MoodCause.LessPay) && FeltPay.IsGoodNow(world, person))
+        {
+            // People still remember the bad days, and the player repaired them already.
+            value -= reasons.Where(reason => reason.Cause is MoodCause.LowPay or MoodCause.LessPay).Sum(reason => reason.Value);
+        }
+        var isLow = value < (wasLow ? Mood.Bearable : Mood.VeryLow);
+        if (isUnpaid && !isLow && !hadWorry)
+        {
+            world.Set(person, new PayWorry(world.Now));
+        }
+        else if (!isUnpaid && hadWorry)
+        {
+            // A mood that is very low without the pay begins its own time now.
+            world.Remove<PayWorry>(person);
+            return isLow ? world.Now : -1;
+        }
+        return !isLow && !isUnpaid ? -1 : before.LowSince >= 0 ? before.LowSince : world.Now;
     }
 
     private static List<MoodReason> Reasons(World world, Entity person, Needs needs, long idle)

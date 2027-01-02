@@ -25,9 +25,12 @@ internal static class BetterPay
     /// <summary>In percent of the usual pay. A fifth less is not much, and rounding alone makes a part of it.</summary>
     private const int Clearly = 100 - FeltPay.Little;
 
-    /// <summary>The pay there is much worse than the other one, each against what is usual for its work.</summary>
+    /// <summary>
+    /// Nobody goes from that place to this one, because the pay is much worse, each against what is usual for its work. Else the place that
+    /// somebody left for its pay would take the next person at once. Food, firewood, a store and what the player called important call people all the same.
+    /// </summary>
     public static bool IsClearlyLess(World world, int city, Workplace place, Workplace than) =>
-        HasChoice(world, city) && !place.IsSite && !than.IsSite && IsClearlyLess(Number(world, city, place), Number(world, city, than));
+        HasChoice(world, city) && !place.IsUrgent && !place.IsStore && place.Importance != Importance.High && !place.IsSite && !than.IsSite && IsClearlyLess(Number(world, city, place), Number(world, city, than));
 
     /// <summary>The person left this place because of its pay. In a hunger and in the cold, people come back all the same.</summary>
     public static bool Avoids(World world, Entity person, Workplace place) =>
@@ -54,7 +57,7 @@ internal static class BetterPay
         (Entity, Workplace)? next = null;
         foreach (var (place, number) in places.Where(item => IsClearlyLess(item.Number, best)))
         {
-            foreach (var person in place.Workers.Where(person => !HireSystem.Stays(world, person)))
+            foreach (var person in place.Workers.Where(person => !HireSystem.Stays(world, person) && !(place.Sellers > 0 && Shops.SellerOf(world, place.Entity) == person)))
             {
                 if (world.TryGet<PayWish>(person, out var wish) && (wish.Place == place.Entity.Id || wish.HasLeft))
                 {
@@ -77,7 +80,9 @@ internal static class BetterPay
         world.Set(person, world.Get<PayWish>(person) with { Since = world.Now, HasLeft = true });
 
     // Food and firewood come before a better pay. A work with about its usual pay keeps its first person.
-    private static bool CanMiss(Workplace place, int number) => !place.IsUrgent && (number < FeltPay.Little || place.Workers.Count > 1);
+    // What the player called important stays too. A store that sells or carries keeps its last person, or no family could buy.
+    private static bool CanMiss(Workplace place, int number) => !place.IsUrgent && place.Importance != Importance.High
+        && place.Workers.Count > (place.IsStore ? place.Sellers + 1 : number < FeltPay.Little ? 0 : 1);
 
     // The pay is good again, the person does other work, or it is long ago.
     private static void Forget(World world, int city, (Workplace Place, int Number)[] places, int best)
@@ -85,8 +90,8 @@ internal static class BetterPay
         foreach (var (person, wish) in Ownership.All<PayWish>(world, city).ToArray())
         {
             var isLow = places.Any(item => item.Place.Entity.Id == wish.Place && IsClearlyLess(item.Number, best));
-            var isOver = wish.HasLeft ? world.Now - wish.Since >= Remembers
-                : !world.TryGet<Job>(person, out var job) || job.Workplace != wish.Place || HireSystem.Stays(world, person);
+            var isHere = world.TryGet<Job>(person, out var job) && job.Workplace == wish.Place;
+            var isOver = wish.HasLeft ? isHere || world.Now - wish.Since >= Remembers : !isHere || HireSystem.Stays(world, person);
             if (!isLow || isOver)
             {
                 world.Remove<PayWish>(person);

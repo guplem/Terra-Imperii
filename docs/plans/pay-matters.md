@@ -8,4 +8,4 @@
 6. The slider of the pay says what it does to the mood. The panels name the cause and the way out.
 7. Compare with `main`: the hash with the usual numbers, and `measure-rules`.
 
-Open decisions, made by an agent: a family never leaves because of the pay while its goods cost less than it earns, so a city with free goods stays possible. Nobody leaves food or wood work for a better pay while the city lacks that good.
+Open decisions, made by an agent: a family never leaves because of the pay while its pay or its savings cover its goods, so a city with free goods stays possible. Nobody leaves food or wood work for a better pay while the city lacks that good.

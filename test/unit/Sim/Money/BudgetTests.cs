@@ -102,7 +102,7 @@ public sealed class BudgetTests
             town.World.Set(town.Store, new Stock(town.World.Get<Stock>(town.Store).Held.With(Good.Wood, 60)));
         }
         Assert.True(MoodFromCoins(hard) <= MoodFromCoins(normal) - 8);
-        Assert.InRange(MigrationSystem.Chance(hard.World, 0), 1, MigrationSystem.Chance(normal.World, 0) / 2);
+        Assert.InRange(MigrationSystem.Chance(hard.World, 0), 1, MigrationSystem.Chance(normal.World, 0) * 2 / 3);
         Assert.True(hard.World.All<Needs>().Count >= 12);
     }
 

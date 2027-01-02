@@ -34,8 +34,8 @@ public sealed class PayMoodTests
 
     private void Earn(int number, int chest)
     {
-        var day = new PurseDay(40L * number * chest / 100, 0, 0) { Work = 40L * number, Usual = 4_000, Food = 3_000, AtBase = Terra.Sim.Goods.Amounts.Of((Terra.Sim.Goods.Good.Bread, 3_000)) };
-        World.Set(_worker, new Purse(10_000, 0, PurseDay.None, day) { Past = new([day, day, day, day]) });
+        var day = new PurseDay(40L * number * chest / 100, 0, 0) { Work = 40L * number, Usual = 4_000, Spent = 3_000, Food = 3_000, AtBase = Terra.Sim.Goods.Amounts.Of((Terra.Sim.Goods.Good.Bread, 3_000)) };
+        World.Set(_worker, new Purse(1_000, 0, PurseDay.None, day) { Past = new([day, day, day, day]) });
     }
 
     private string Meaning(int coins, int chest = 100)
@@ -48,24 +48,31 @@ public sealed class PayMoodTests
     public void The_slider_says_what_the_pay_does_before_the_click()
     {
         Assert.Equal("That is about the usual pay, so nobody complains.", Meaning(7));
-        Assert.Equal("That is 57 % of the usual pay. Its people become unhappy. Who came alone goes to better paid work after two days.", Meaning(4));
+        Assert.Equal("That is 57 % of the usual pay. Its people become unhappy, and fewer families come to the city. Who came alone looks for work that pays clearly better after two days.", Meaning(4));
         Assert.StartsWith("That is nearly nothing. Its people become very unhappy, and a family that cannot live from it leaves", Meaning(1), StringComparison.Ordinal);
-        Assert.Contains("others come from work with a lower pay", Meaning(14), StringComparison.Ordinal);
+        Assert.Contains("others can come from work with a lower pay", Meaning(14), StringComparison.Ordinal);
 
         // The number is the usual one, but the chest does not give it. No other work is better then.
-        Assert.Equal("That is half of the usual pay. Its people become unhappy. The chest is nearly empty and gives only 50 % of each pay.", Meaning(7, 50));
+        Assert.Equal("That is half of the usual pay. Its people become unhappy, and fewer families come to the city. The chest is nearly empty and gives only 50 % of each pay.", Meaning(7, 50));
     }
 
     [Theory]
-    [InlineData(50, 100, "Earns half of the usual pay for this work. Raise the pay of this work.")]
-    [InlineData(100, 50, "Earns half of the usual pay, because the chest is nearly empty. Fill it with a tax or higher prices.")]
+    [InlineData(50, 100, "The family earned half of the usual pay for its work. Raise the pay where it works.")]
+    [InlineData(100, 50, "The family earned half of the usual pay, because the chest was nearly empty. Fill it with a tax or higher prices.")]
     [InlineData(100, 100, "")]
     public void The_panel_of_a_person_names_the_pay_and_the_way_out(int number, int chest, string words)
     {
         Earn(number, chest);
+        PayRules.ChooseOwn(World, 0, _quarry, new(PayWay.Thing, 7 * number / 100, 0));
+        CoinRules.Change(World, 0, now => now with { Percent = chest });
         Assert.Equal(words, PayMood.Felt(World, English, _worker));
         World.Set(_worker, Mood.Neutral with { Reasons = new(CoinMood.Of(World, _worker)) });
         Assert.Equal(words.Length > 0, PersonTroubles.Of(World, English, _worker.Id).Any(trouble => trouble.More == words));
+
+        // After the repair, the panel does not ask for it again.
+        PayRules.ChooseOwn(World, 0, _quarry, null);
+        CoinRules.Change(World, 0, now => now with { Percent = 100 });
+        Assert.Equal(words.Length > 0 ? "The pay is good again, and the family soon forgets the bad days." : "", PayMood.Felt(World, English, _worker));
     }
 
     [Fact]
@@ -74,13 +81,14 @@ public sealed class PayMoodTests
         Earn(10, 100);
         PayRules.ChooseOwn(World, 0, _quarry, new(PayWay.Thing, 0, 0));
         World.Set(_worker, new Mood(40, MoodReasons.None, 0));
+        World.Set(_worker, new PayWorry(0));
         var trouble = PersonTroubles.Of(World, English, _worker.Id)[0];
         Assert.True(trouble.IsDanger);
-        Assert.Contains("if the pay stays like this. Earns nearly nothing for this work. Raise the pay", trouble.More, StringComparison.Ordinal);
+        Assert.Contains("if the pay stays like this. The family earned nearly nothing for its work. Raise the pay", trouble.More, StringComparison.Ordinal);
 
         World.Set(World.Create(), new Terra.Sim.Notices.Notice(NoticeKind.NoPay, Severity.Warning, new(0, 0), _worker.Id, 3, 0, 0));
         var notice = CityWords.AllNotices(World, English).Single(item => item.Key == "notice.NoPay");
-        Assert.Equal("3 earn nearly nothing", notice.Line);
+        Assert.Equal("3 live from nearly no pay", notice.Line);
         Assert.Equal(StepKind.Coins, NextSteps.Of(World, English, [notice], _worker.Id)?.Kind);
     }
 
@@ -89,7 +97,7 @@ public sealed class PayMoodTests
     {
         Assert.Equal(("", null), (PayMood.Moved(World, English, _worker), PayMood.Left(World, English, _quarry)));
         World.Set(_worker, new PayWish(_quarry.Id, 0, true));
-        Assert.StartsWith("Left other work for a better pay: ", PayMood.Moved(World, English, _worker), StringComparison.Ordinal);
+        Assert.StartsWith("Left this work for a better pay: ", PayMood.Moved(World, English, _worker), StringComparison.Ordinal);
         Assert.Equal("1 person left for a better pay", PayMood.Left(World, English, _quarry)?.Words);
     }
 }

@@ -41,7 +41,7 @@ public static class PayMood
 
     /// <summary>What the family of this person earned on its last days, with the way out, or nothing when the pay is good.</summary>
     public static string Felt(World world, Texts texts, Entity person) => FeltPay.Of(world, person) is { } felt && FeltPay.Value(felt.Percent, false) < 0
-        ? texts[felt.IsChest ? "pay.felt.Chest" : "pay.felt.Number", Part(texts, felt.Percent)] : "";
+        ? FeltPay.IsGoodNow(world, person) ? texts["pay.felt.over"] : texts[felt.IsChest ? "pay.felt.Chest" : CoinRules.PayPercent(world) < FeltPay.Little ? "pay.felt.Both" : "pay.felt.Number", Part(texts, felt.Percent)] : "";
 
     /// <summary>The person left a badly paid work some days ago, such as "Left other work for a better pay: Quarry", or nothing.</summary>
     public static string Moved(World world, Texts texts, Entity person) =>

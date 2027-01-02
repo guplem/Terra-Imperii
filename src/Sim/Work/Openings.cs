@@ -221,7 +221,7 @@ internal sealed class Openings
         return _all.Where(place => place.Workers.Count > 0 && place != needy && (!needy.IsBench || place.IsSite) && (!place.IsStore || IsUrgent(needy) || (needy.IsSite && place.Carriers > 1)) && (!needy.IsStore || (place.Workers.Count > 1 && (place.IsSite || CallsFromJobs(needy))))
                 && (!place.IsSite || (needy.IsSite ? needy.IsFirstSite : withBuilders || needy.IsBench || needy.IsStore || IsUrgent(needy))))
             .Select(place => (Place: place, Rank: RankOf(place, place.Workers.Count - 1)))
-            .Where(item => item.Rank > rank || (needy.IsFirstSite && item.Place.IsSite) || (!needy.IsSite && item.Rank == rank && (item.Place.Importance != Importance.Low || needy.Importance == Importance.Low) && item.Place.Workers.Count - count >= 2 && !BetterPay.IsClearlyLess(_world, _city, needy, item.Place)))
+            .Where(item => !BetterPay.IsClearlyLess(_world, _city, needy, item.Place) && (item.Rank > rank || (needy.IsFirstSite && item.Place.IsSite) || (!needy.IsSite && item.Rank == rank && (item.Place.Importance != Importance.Low || needy.Importance == Importance.Low) && item.Place.Workers.Count - count >= 2)))
             .OrderByDescending(item => item.Rank).ThenByDescending(item => item.Place.Workers.Count).ThenBy(item => item.Place.Entity.Id)
             .Select(item => item.Place);
     }

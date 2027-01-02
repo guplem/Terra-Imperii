@@ -80,7 +80,7 @@ public sealed class FeltPayTests
     public void The_reason_names_the_number_or_the_chest(int number, int chest, MoodCause cause)
     {
         var (town, worker) = Family(Day(number, chest));
-        var reasons = CoinMood.Of(town.World, worker).Where(reason => reason.Value < 0);
+        var reasons = CoinMood.Of(town.World, worker).Where(reason => reason.Value < 0 && reason.Cause != MoodCause.CityBread);
         Assert.Equal(cause, Assert.Single(reasons).Cause);
     }
 
@@ -112,6 +112,20 @@ public sealed class FeltPayTests
         Assert.False(FeltPay.IsUnpaid(town.World, worker));
     }
 
+    // The city gave all for nothing and now takes its prices again, as the game advises. Savings are a reason to stay too.
+    [Fact]
+    public void Nobody_leaves_because_the_prices_come_back_or_while_the_savings_last()
+    {
+        var (town, worker) = Family(Day(10, 100));
+        PayRules.Choose(town.World, 0, PaidWork.Place, BuildingType.Quarry, new(PayWay.Thing, 0, 0));
+        Assert.True(FeltPay.IsUnpaid(town.World, worker));
+        var purse = town.World.Get<Purse>(worker);
+        town.World.Set(worker, purse with { Coins = 20_000 });
+        Assert.False(FeltPay.IsUnpaid(town.World, worker));
+        town.World.Set(worker, purse with { Past = new(purse.Past.Items.Select(day => day with { Spent = 0, Given = 0 })) });
+        Assert.False(FeltPay.IsUnpaid(town.World, worker));
+    }
+
     [Fact]
     public void A_happy_family_with_no_pay_thinks_of_leaving_with_a_notice_and_stays_for_a_good_pay()
     {
@@ -129,7 +143,22 @@ public sealed class FeltPayTests
         town.Run(MoodSystem.Interval);
         Assert.False(Mood.Of(town.World, worker).ThinksOfLeaving);
 
+        Assert.False(town.World.Has<PayWorry>(worker));
+
         bool Tells() => town.World.All<Notice>().Any(item => item.Component.Kind == NoticeKind.NoPay);
+    }
+
+    // The repair counts also for somebody who is not happy with the rest: what is left of the bad days sends nobody away.
+    [Fact]
+    public void A_repair_in_time_keeps_also_a_person_with_a_poor_mood()
+    {
+        var (town, worker) = Family(Day(10, 100));
+        PayRules.Choose(town.World, 0, PaidWork.Place, BuildingType.Quarry, new(PayWay.Thing, 0, 0));
+        town.Run(MoodSystem.Interval);
+        Assert.True(Mood.Of(town.World, worker) is { ThinksOfLeaving: true, Value: < Mood.VeryLow });
+        PayRules.Choose(town.World, 0, PaidWork.Place, BuildingType.Quarry, PayRules.KindOf(PaidWork.Place, BuildingType.Quarry).Usual);
+        town.Run(MoodSystem.Interval);
+        Assert.True(Mood.Of(town.World, worker) is { ThinksOfLeaving: false, Value: < Mood.VeryLow }, $"{Mood.Of(town.World, worker)}");
     }
 
     // Somebody of a quarry with these last four whole days. The food of each day cost 30 coins.
@@ -142,12 +171,12 @@ public sealed class FeltPayTests
         town.World.Set(worker, Terra.Sim.Living.Needs.Fresh);
         CoinRules.Change(town.World, 0, chest => chest with { SaleSince = 0 });
         PurseDay[] all = days.Length == 1 ? [.. Enumerable.Repeat(days[0], 4)] : days;
-        town.World.Set(worker, Purse([.. all.Select(day => day with { Food = 3_000, AtBase = Amounts.Of((Good.Bread, 3_000)) })]));
+        town.World.Set(worker, Purse([.. all.Select(day => day with { Spent = 2_000, Given = 1_000, Food = 3_000, AtBase = Amounts.Of((Good.Bread, 3_000)) })]));
         return (town, worker);
     }
 
     private static PurseDay Day(int number, int chest) => new(4_000L * number / 100 * chest / 100, 0, 0) { Work = 4_000L * number / 100, Usual = 4_000 };
 
     // The sun just rose.
-    private static Purse Purse(params PurseDay[] days) => new(10_000, 0, PurseDay.None, days[^1]) { Past = new(days) };
+    private static Purse Purse(params PurseDay[] days) => new(1_000, 0, PurseDay.None, days[^1]) { Past = new(days) };
 }

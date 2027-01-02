@@ -36,7 +36,7 @@ public static class PersonTroubles
         if (MoodWords.ThinksOfLeaving(world, person))
         {
             // With nearly no pay, somebody can be happy with all else and still go. The reasons of the mood would not say it.
-            var help = FeltPay.IsUnpaid(world, entity) ? $"{texts["mood.leaving.pay"]} {PayMood.Felt(world, texts, entity)}" : texts["mood.leaving.help"];
+            var help = world.Has<PayWorry>(entity) ? $"{texts["mood.leaving.pay"]} {PayMood.Felt(world, texts, entity)}" : texts["mood.leaving.help"];
             troubles.Add(new(texts["mood.leaving.brief"], $"{texts["mood.leaving"]}. {help}", true));
         }
         if (FightWords.Wound(world, texts, person) is { } wound)

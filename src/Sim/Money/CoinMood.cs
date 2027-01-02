@@ -47,7 +47,7 @@ public static class CoinMood
     private const int StayAway = 6;
 
     /// <summary>
-    /// The part of the families that still comes, in percent. People talk of dear bread, of a low pay and of a high tax. It is
+    /// The part of the families that still comes, in percent. People talk of dear bread, of a low pay and of a high tax. A low pay counts half here, because its points are many. It is
     /// 100 in a city with no coins. An empty chest does not count here: it passes, and the mood of the people says it already.
     /// </summary>
     internal static int StillCome(World world, int city)
@@ -57,7 +57,7 @@ public static class CoinMood
             return 100;
         }
         var all = Ownership.All<Mood>(world, city);
-        var bad = all.Sum(item => item.Component.Reasons.Items.Where(reason => reason.Cause is MoodCause.DearGoods or MoodCause.LowPay or MoodCause.CityTax).Sum(reason => reason.Value));
+        var bad = all.Sum(item => item.Component.Reasons.Items.Where(reason => reason.Cause is MoodCause.DearGoods or MoodCause.LowPay or MoodCause.CityTax).Sum(reason => reason.Cause == MoodCause.LowPay ? reason.Value / 2 : reason.Value));
         return Math.Max(10, 100 + (bad * StayAway / Math.Max(1, all.Count)));
     }
 

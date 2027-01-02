@@ -62,7 +62,7 @@ internal static class PeopleProblems
             NoticeKind.LittleFood => IsHungry(needs),
             NoticeKind.Thirsty => IsThirsty(needs),
             NoticeKind.Freezing => IsColdAtHome(world, person, needs),
-            NoticeKind.Unhappy or NoticeKind.NoPay => world.TryGet<Mood>(person, out var mood) && ThinksOfLeaving(world, mood) && FeltPay.IsUnpaid(world, person) == (kind == NoticeKind.NoPay),
+            NoticeKind.Unhappy or NoticeKind.NoPay => world.TryGet<Mood>(person, out var mood) && ThinksOfLeaving(world, mood) && world.Has<PayWorry>(person) == (kind == NoticeKind.NoPay),
             _ => false,
         };
 
@@ -231,7 +231,7 @@ internal static class PeopleProblems
             .OrderBy(item => item.Component.LowSince).ThenBy(item => item.Entity.Id).ToArray();
 
         // Who earns nearly nothing can be happy with all else, so this notice has other words and another way out.
-        foreach (var (kind, people) in unhappy.ToLookup(item => FeltPay.IsUnpaid(world, item.Entity) ? NoticeKind.NoPay : NoticeKind.Unhappy).Select(group => (group.Key, group.ToArray())))
+        foreach (var (kind, people) in unhappy.ToLookup(item => world.Has<PayWorry>(item.Entity) ? NoticeKind.NoPay : NoticeKind.Unhappy).Select(group => (group.Key, group.ToArray())))
         {
             var isUrgent = MigrationSystem.Waited(world.Now, people[0].Component.LowSince) >= MigrationSystem.Patience * 3 / 4;
             findings.Add(kind, isUrgent ? Severity.Danger : Severity.Warning, people.Length, [.. people.Select(item => item.Entity.Id)]);
