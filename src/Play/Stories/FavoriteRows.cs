@@ -38,7 +38,7 @@ internal static class FavoriteRows
                     : null;
                 // Not the newest one: the camera goes to where this one died.
                 return (grave, line, isFamily, grave == notice.Place ? null : its.Place);
-            case NoticeKind.FamilyLeft or NoticeKind.LittleFood or NoticeKind.Thirsty or NoticeKind.Freezing or NoticeKind.Unhappy:
+            case NoticeKind.FamilyLeft or NoticeKind.LittleFood or NoticeKind.Thirsty or NoticeKind.Freezing or NoticeKind.Unhappy or NoticeKind.NoPay:
                 var sufferer = favorites.People.FirstOrDefault(person => Suffers(world, notice, new(person)));
                 return sufferer == 0 ? (target, null, own, null)
                     : (sufferer, Several(texts, notice.Kind == NoticeKind.LittleFood ? "Hungry" : $"{notice.Kind}", PersonWords.Name(world, texts, sufferer), notice.Count - 1), true, null);

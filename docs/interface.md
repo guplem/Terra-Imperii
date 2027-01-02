@@ -28,7 +28,7 @@ Each part has one meaning, one place, one color rule and one sign. Use these par
 
 **The bar at the top has three zones** (#628, `BarZones`). "What we have" stands at the left edge: the goods, then the chest. "When" stands in the middle of the screen: the date and the speed. "Who" stands at the right edge: the people, the mood and the pages, and the neighbors. Each zone grows away from its edge, and between two zones there is clearly more room than between two plates. On a narrow screen the time moves first, then there is less air, then the bar gets a little smaller, and then the right zone takes a second row.
 
-**The version of the game** stands at the lower left corner (`VersionMark`), small and quiet. A newer one makes it light, with the amber "!" of a thing that waits. The panel of a selection and the plates of a led body take this corner from it.
+**The version of the game** stands at the lower left corner of the start menu, and at the foot of the menu of the play (`VersionMark`), small and quiet. It is never on the screen during play. [P] A newer one makes it light, with the amber "!" of a thing that waits.
 
 **The symbol of the studio** stands at the lower right corner of the start menu (`StudioMark`). It is only the logo, with no plate. [P] Under the mouse, the name "Triunity Studios" comes out from behind it. A click opens the web page. The page of credits has the whole logo.
 

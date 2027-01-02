@@ -213,7 +213,7 @@ public sealed class GoodPriceTests
     {
         var budget = Budget.Normal.With(Good.Bread, bread).With(Good.Wood, wood);
         var day = PurseDay.None with { Food = 2_000, Fuel = 1_600, AtBase = Amounts.Of((Good.Bread, 2_000), (Good.Wood, 1_600)) };
-        var reasons = CoinMood.Of(budget, false, new(CoinMood.GoodsOf(budget, [day]), false, false, false));
+        var reasons = CoinMood.Of(budget, new(CoinMood.GoodsOf(budget, [day]), null, false, false, false));
         Assert.Equal(cause, reasons.Where(reason => reason.Cause != MoodCause.NoTax).Select(reason => (MoodCause?)reason.Cause).SingleOrDefault());
         Assert.Null(CoinMood.GoodsOf(budget, [PurseDay.None]));
 

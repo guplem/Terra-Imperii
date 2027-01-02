@@ -1,15 +1,15 @@
-# The version in the corner, and a new one: the city stands still while it comes, and the player can stop it.
-# options: --update=9.9.9 --save-every=600
+# The version is only in the menus, and a new one: the city stands still while it comes, and the player can stop it.
+# options: --update=9.9.9 --save-every=600 --size=1280x720 --quality=low
 wait 1
 expect speed:1
-shot version-corner.png
-click person
-wait 1
-shot version-person.png
-key Esc
+expect part:VersionMark:0
+shot version-play.png
 
-# The panel needs the corner, so the version comes back after it.
+# The menu of the play has the version, with the sign of a new one.
+key Esc
 wait 1
+expect part:VersionMark
+shot version-pause.png
 click menu.version
 expect menu
 expect paused
@@ -17,10 +17,9 @@ expect says:update.help
 wait 1
 shot version-ask.png
 
-# "Back" leads to the city, because the player came from there.
+# "Back" leads to the menu, because the player came from there.
 key Esc
-expect menu:0
-until speed:1 5
+expect menu
 click menu.version
 click menu.update.install
 until says:update.wait 5
@@ -37,10 +36,9 @@ expect says:update.wait
 click menu.update.stop
 until says:update.help 5
 key Esc
-expect menu:0
+expect menu
 
-# The choice in the settings, and the way from the menu of the play.
-key Esc
+# The choice in the settings also leads to the new version.
 click menu.options
 click menu.updates
 click menu.update.Fixes
@@ -50,8 +48,6 @@ click menu.update.see
 expect says:update.help
 key Esc
 expect menu
-wait 1
-shot version-pause.png
 click menu.to-start
 reload
 wait 1

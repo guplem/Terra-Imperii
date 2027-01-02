@@ -21,12 +21,6 @@ internal sealed partial class PauseMenu(PlayState play, SaveKeeper keeper) : Men
         base._Ready();
         (IsOpen, Visible) = (false, false);
         play.MenuAsked += Open;
-        play.VersionAsked += () =>
-        {
-            // "Back" leads to the city, because the player came from there.
-            _isFirst = true;
-            Open(ShowVersion);
-        };
         play.Said += text =>
         {
             if (IsOpen)
