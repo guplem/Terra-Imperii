@@ -1,5 +1,5 @@
 # The version is only in the menus, and a new one: the city stands still while it comes, and the player can stop it.
-# options: --update=9.9.9 --save-every=600
+# options: --update=9.9.9 --save-every=600 --size=1280x720 --quality=low
 wait 1
 expect speed:1
 expect part:VersionMark:0

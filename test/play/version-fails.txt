@@ -1,5 +1,5 @@
 # A download that fails frees the game, says why, and can be tried again.
-# options: --update=9.9.9 --update-fails=yes
+# options: --update=9.9.9 --update-fails=yes --size=1280x720 --quality=low
 wait 1
 key Esc
 click menu.version
