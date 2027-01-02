@@ -239,14 +239,16 @@ internal sealed partial class ChestPanel : PageFrame
         var title = TipLayer.For(Style.Row(Style.Near, picture, words), () => new(PayWords.Name(Texts, Now()), $"{PayWords.Line(_play.World, Texts, Now())}.\n{PayWords.More(_play.World, Texts, Now(), false)}"));
         NumberSlider[] numbers = [.. PayNumbers.Of(_play, row, Now, $"Pay{PayWords.Key(row)}", false, title)];
         _numbers.AddRange(numbers);
+        var (meaning, refresh) = PayNumbers.Meaning(_play, numbers, Now, Wide, true);
         _live.Add(_ =>
         {
+            refresh();
             foreach (var number in numbers)
             {
                 number.Set(number.HasMeta("bring") ? Now().Rate.Bring : Now().Rate.Coins);
             }
         });
-        return Style.Column(0, numbers);
+        return Style.Column(0, [.. numbers, meaning]);
     }
 
     private HBoxContainer Shop(ShopRow shop)

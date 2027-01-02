@@ -39,6 +39,10 @@ public readonly record struct FeltPay(int Percent, bool IsChest)
     /// <summary>The good mood of a good pay, and the most that it pays back of a long way or of a poor home.</summary>
     private const int Best = 3;
 
+    /// <summary>What the family of this person felt on its last days, or null in a city with no pay and for who did no work.</summary>
+    public static FeltPay? Of(World world, Entity person) =>
+        CoinRules.Pays(world, Ownership.Of(world, person)) && Purses.Of(world, person) is { } purse ? Of(purse, world.Now) : null;
+
     /// <summary>What the last days of a family were, or null when nobody of it worked for the city today or yesterday.</summary>
     /// <remarks>People become angry slowly and forgive soon. So the better one counts: four days together, or only today and yesterday.</remarks>
     internal static FeltPay? Of(Purse purse, long now)

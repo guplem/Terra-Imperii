@@ -16,6 +16,7 @@ internal sealed partial class PayLine : VBoxContainer
 {
     private const float CoinSide = 18;
     private const float PinSide = 14;
+    private const float MeaningWide = 300;
     private readonly PlayState _play;
     private readonly Entity _place;
     private readonly Label _words = Style.Text("", Style.Body);
@@ -27,6 +28,7 @@ internal sealed partial class PayLine : VBoxContainer
     private bool _isOpen;
     private string _shape = "";
     private PayRow? _row;
+    private Action _meaning = () => { };
 
     public PayLine()
         : this(null!, default, () => false)
@@ -94,6 +96,7 @@ internal sealed partial class PayLine : VBoxContainer
             _shape = shape;
             Style.Clear(_inside);
             _numbers.Clear();
+            _meaning = () => { };
             if (_isOpen)
             {
                 Open(row);
@@ -104,6 +107,7 @@ internal sealed partial class PayLine : VBoxContainer
         {
             number.Set(number.HasMeta("bring") ? row.Rate.Bring : row.Rate.Coins);
         }
+        _meaning();
     }
 
     private void Open(PayRow row)
@@ -113,6 +117,8 @@ internal sealed partial class PayLine : VBoxContainer
         {
             _inside.AddChild(number);
         }
+        (var line, _meaning) = PayNumbers.Meaning(_play, _numbers, () => _play.PayOf(_place) ?? row, MeaningWide, false);
+        _inside.AddChild(line);
         var foot = Style.Row(Style.Near);
         if (row.Kind.HasBothWays)
         {

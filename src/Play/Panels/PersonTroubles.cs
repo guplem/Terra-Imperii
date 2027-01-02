@@ -6,6 +6,7 @@ using Terra.Play.Words;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Living;
+using Terra.Sim.Money;
 using Terra.Sim.Moods;
 using Terra.Sim.Swimming;
 
@@ -34,7 +35,9 @@ public static class PersonTroubles
         var health = NeedWords.Health(world, texts, person);
         if (MoodWords.ThinksOfLeaving(world, person))
         {
-            troubles.Add(new(texts["mood.leaving.brief"], $"{texts["mood.leaving"]}. {texts["mood.leaving.help"]}", true));
+            // With nearly no pay, somebody can be happy with all else and still go. The reasons of the mood would not say it.
+            var help = FeltPay.IsUnpaid(world, entity) ? $"{texts["mood.leaving.pay"]} {PayMood.Felt(world, texts, entity)}" : texts["mood.leaving.help"];
+            troubles.Add(new(texts["mood.leaving.brief"], $"{texts["mood.leaving"]}. {help}", true));
         }
         if (FightWords.Wound(world, texts, person) is { } wound)
         {
@@ -53,13 +56,18 @@ public static class PersonTroubles
         {
             troubles.Add(new(texts["home.none"], texts["home.none"]));
         }
-        if (wood is not null && LowPay.Of(world, entity, wood) is { } cause)
+        var low = wood is null ? null : LowPay.Of(world, entity, wood);
+        if (low is { } cause)
         {
             troubles.Add(new(LowPay.Brief(texts), LowPay.Say(texts, PersonWords.Name(world, texts, person), cause)));
         }
         troubles.AddRange(MoodWords.Reasons(world, person)
-            .Where(reason => reason.Value < 0 && reason.Cause != MoodCause.Homeless && (reason.Cause != MoodCause.Ill || health.Length == 0))
-            .Select(reason => new PersonTrouble(texts[reason.Key], texts[reason.Key])));
+            .Where(reason => reason.Value < 0 && reason.Cause != MoodCause.Homeless && (reason.Cause != MoodCause.Ill || health.Length == 0)
+                // "Earns little" says the same already.
+                && !(IsPay(reason) && low is (LowPayCause.Number or LowPayCause.Chest)))
+            .Select(reason => new PersonTrouble(texts[reason.Key], IsPay(reason) && PayMood.Felt(world, texts, entity) is { Length: > 0 } felt ? felt : texts[reason.Key])));
         return [.. troubles.Take(Most)];
+
+        static bool IsPay(MoodReason reason) => reason.Cause is MoodCause.LowPay or MoodCause.LessPay;
     }
 }
