@@ -679,6 +679,7 @@ The person wants to explore this part. [P] The coins came with #408, #353, #354 
 - A stone bridge does not take the place of a wooden one: the player builds it beside the old one, and then takes the old one down. [A]
 - A bridge crosses a river, a lake or the sea. A road already crosses a canal, so no bridge does. A canal goes around the ends of a bridge. [A]
 - Nobody can take a bridge down while people or goods on the other bank have no other way back. When nobody needs that bank, the player can. [A]
+- A road that the player draws at an angle looks straight at that angle, and its corner is a small curve. Only the look changes, and the road still lies on its cells. [P] A branch and a wide road are smooth too. The road stays at a free end, at a door, at a wall, at a bridge and over a canal. [A] (#595)
 - A path only shows where people walk. Only a road makes a walk faster. [A]
 - The world has small random events: birds leave a tree, a dolphin jumps. [P]
 - Important moments get feedback: camera shake, animation and sound. An achievement feels like a reward. [P]

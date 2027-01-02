@@ -41,8 +41,9 @@ internal sealed partial class RoadView(SimWorld world, LandView land, Paints pai
         foreach (var key in _tiles.Keys.Where(key => key.IsReady == isReady).Union(tiles.Keys).ToList())
         {
             var cells = tiles.GetValueOrDefault(key, []);
-            // The line of a cell reaches so far that the cells around it count too. Else two squares meet with a step.
-            var mark = cells.SelectMany(Patch.Around).SelectMany(Patch.Around).Distinct().Where(all.Contains).Aggregate(cells.Count, (sum, cell) => HashCode.Combine(sum, cell, City.Shape.At(cell)));
+            // The line of a cell reaches so far that the cells around it count too, also those that wait. Else two squares meet with a step.
+            var mark = cells.SelectMany(Patch.Around).SelectMany(Patch.Around).Distinct().Where(City.Shape.Has)
+                .Aggregate(cells.Count, (sum, cell) => HashCode.Combine(sum, cell, all.Contains(cell), City.Shape.IsBroad(cell), City.Shape.At(cell)));
             if (_tiles.TryGetValue(key, out var old))
             {
                 if (old.Mark == mark)

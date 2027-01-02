@@ -196,9 +196,9 @@ internal sealed partial class Placer(PlayState play, LandView land, Paints paint
             return;
         }
         var drafts = Waiting.Drafts(play.World, play.Clock.Waiting);
-        // One waiting road can bend the end of another one.
-        var areNew = drafts.Any(draft => IsRoad(draft) && !_waiting.Keys.Any(other => other.Order == draft.Order)) || _waiting.Keys.Any(draft => IsRoad(draft) && !drafts.Any(other => other.Order == draft.Order));
-        foreach (var gone in _waiting.Keys.Where(draft => areNew && IsRoad(draft) || !drafts.Any(other => other.Order == draft.Order)).ToList())
+        // One waiting road can bend the end of another one, so a change of one draws all of them again.
+        var isNewRoad = !_waiting.Keys.Where(IsRoad).Select(draft => draft.Order).ToHashSet().SetEquals(drafts.Where(IsRoad).Select(draft => draft.Order));
+        foreach (var gone in _waiting.Keys.Where(draft => (isNewRoad && IsRoad(draft)) || !drafts.Any(other => other.Order == draft.Order)).ToList())
         {
             _waiting[gone].QueueFree();
             _waiting.Remove(gone);
