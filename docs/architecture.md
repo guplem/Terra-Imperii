@@ -94,18 +94,16 @@ A coin must come from somewhere and go somewhere. `CoinTests` counts all of them
 
 `Supply.Goal` is the sum of the least numbers of the stores. `StoreNeeds` moves goods between stores: `HomeSystem` writes the nearest store of each home (`NearStore`), and each store with homes near it keeps the least that they need (`StoreNeed`). A far place to live has no object of its own, so ask these two and never make one. `LongHaul` says when a walk from store to store begins and for how much, and why a store with little food gets none now. The warning reads the same answer, so its words stay true. `TaskBoard` makes four kinds of offers from the numbers. A place below its least calls for a good. A store wants each good up to its most, which is its goal: only its own people see this offer (`TaskBoardGoals`). Goods that lie outside go to a store, and one that is far from its goal seems nearer. A store over its most gives the rest away. Goods go from store to store only for a number of the player or for the homes near a store, and never below the number of the other store. So two stores cannot push the same goods back and forth.
 
-A new wish for goods is one of these two numbers, and never a second system. `Play/Goods/ShelfRows` makes the numbers of a panel, and `Game/Interface/ShelfList` draws them: bars in a store and for an open good, and counts in a workshop.
+A new wish for goods is one of these two numbers, and never a second system. `Play/Goods/ShelfRows` makes the numbers of a panel, and `Game/Interface/GoalTable` draws them.
 
 ## What the player asks a place for
 
-`Sim/Asks` holds the list of a place: `AskList`, with at most six lines. A line makes a number once, keeps a number, never stops, or calls people who bring a good. `BuildingKind.Recipes` says what people can make. A building with one recipe has no line to make goods, because its shelf already says when it stops. With several, `Making` holds the good of now and the materials that people bring. Ask `AskRules.Now` for the recipe of a place, and never the row. With no line, `AskRules` takes what the city lacks most.
+`Sim/Asks/Goals` turns the two numbers of a shelf into the one goal of the panel, and a goal into a `FixShelf`. In a store, the goal is the least. In a workshop, it is the most of what people make, and both numbers of what they bring. `BuildingKind.Recipes` says what people can make. With several recipes, `AskRules` takes the good that is farthest from its goal, and `Making` holds the good of now and the materials that people bring. Ask `AskRules.Now` for the recipe of a place, and never the row.
 
-- **Keep** has no number of its own: it is the most of the shelf.
-- **Bring** is an offer of `TaskBoard` for so many units. Each `Put` into the place counts.
 - **The arms** in the hands of soldiers keep their place, so nobody makes others for them (`AskRules.RoomToMake`).
 - **A place to train** has a `Drill` in its row: how many people practice there, the arms that the builders make, the room for each arm, and if its arms can go to another city. `BuildingKind.HasChoice` is true for it also with one recipe, so its people take what the city lacks (`Storage.ArmsWanted`).
 
-`Play/Asks/AskRows` makes the lines of the panel, and `Game/Interface/AskTable` draws them. A new workshop with several goods is only a row with several recipes.
+A new workshop with several goods is only a row with several recipes.
 
 ## Pick-up points and the people of a store
 

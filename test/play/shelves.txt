@@ -1,23 +1,26 @@
 # options: --scene=town --citizens=40 --size=1280x720 --quality=low
-# The least and the most of a good in a store and in a workshop: open a line, move a mark, and give the numbers back.
+# The goal of a good in a store and in a workshop: open all rows, move a knob, and give the number back.
 wait 1
 look Shelter
 click Shelter
 key Space
 expect part:GoodStone
-expect shelf:Stone:80:city
-click part:GoodStone
+expect part:GoalEdit
+click part:GoalEdit
 wait 0.3
-expect part:MostStone
-drag part:LeastStone part:MostStone
+expect part:GoalStone
+click part:GoalMoreStone
 wait 0.3
-expect shelf:Stone:80:80:own
-click part:ShelfFree
+until shelf:Stone:own 2
+click part:GoalAutoStone
 wait 0.3
-expect shelf:Stone:80:city
-drag part:MostStone part:LeastStone
+until shelf:Stone:city 2
+drag part:GoalStoneSlider part:GoalLessStone
 wait 0.3
-expect shelf:Stone:9:10:own
+until shelf:Stone:80:own 2
+click part:GoalDone
+wait 0.3
+expect part:GoalStone:0
 expect part:GoodClothes:0
 click part:More
 wait 0.3
@@ -26,8 +29,8 @@ click part:More
 click Bakery
 expect part:GoodFlour
 expect shelf:Bread:36:city
-click part:GoodBread
+click part:GoalEdit
 wait 0.3
-expect part:MostBread
-# Nobody brings bread to a bakery, so it has only a most.
-expect part:LeastBread:0
+click part:GoalLessBread
+wait 0.3
+expect shelf:Bread:24:own

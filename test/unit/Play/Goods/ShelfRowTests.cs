@@ -91,7 +91,18 @@ public sealed class ShelfRowTests
         _town.Building(BuildingType.Store, 40, 20, 0, (Good.StoneAxe, 1), (Good.Stone, 20), (Good.Wood, 20));
         var axe = Row(bench, Good.StoneAxe, new FixShelf(bench.Id, Good.StoneAxe, 0, 3));
         Assert.Equal((true, "1/3", "In all: 1"), (axe.IsMade, axe.Count, axe.State));
-        Assert.Equal(("none", "Make none"), (Row(bench, Good.StonePick).Count, Row(bench, Good.StonePick).State));
+        Assert.Equal(("none", "No goal"), (Row(bench, Good.StonePick).Count, Row(bench, Good.StonePick).State));
+        Assert.Equal("Make none", Row(bench, Good.StonePick, new FixShelf(bench.Id, Good.StonePick, 0, 0)).State);
+    }
+
+    [Fact]
+    public void A_training_ground_shows_the_arms_of_others_only_while_they_lie_there()
+    {
+        var ground = _town.Building(BuildingType.TrainingGround, 8, 40, 0, (Good.Spear, 4));
+        bool Shows() => ShelfRows.Of(_town.World, English, [], ground).Any(row => row.Good == Good.HardenedSpear);
+        Assert.False(Shows());
+        Storage.Change(_town.World, ground, Good.HardenedSpear, 1);
+        Assert.Equal((0, "1"), (Row(ground, Good.HardenedSpear).Goal, Row(ground, Good.HardenedSpear).Count));
     }
 
     [Fact]

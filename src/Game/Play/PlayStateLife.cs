@@ -1,5 +1,4 @@
 using Godot;
-using Terra.Play.Asks;
 using Terra.Play.Goods;
 using Terra.Play.History;
 using Terra.Play.Orders;
@@ -132,26 +131,20 @@ internal sealed partial class PlayState
     /// <summary>What a store or a workplace holds, wants and takes, with the orders that still wait.</summary>
     public IReadOnlyList<ShelfRow> ShelvesOf(Entity place) => ShelfRows.Of(world, texts, clock.Waiting, place);
 
-    /// <summary>How many places can share the numbers of this one.</summary>
+    /// <summary>How many places can share the goal of this one.</summary>
     public int ShelvesAlike(Entity place, Good good) => ShelfRows.Alike(world, place, good);
 
-    public void FixShelf(Entity place, ShelfRow row, bool isForAll = false)
+    /// <summary>The player sets this goal.</summary>
+    public void FixShelf(Entity place, ShelfRow row) => Give([ShelfRows.Fix(world, place, row)]);
+
+    /// <summary>All places of this kind get the goals that the player set here.</summary>
+    public void ShareShelves(Entity place)
     {
-        Give([ShelfRows.Fix(place, row, isForAll)]);
-        if (isForAll)
-        {
-            Say(texts["said.shelf.all", Interface.TopBar.Capital(row.Name)]);
-        }
+        Give([.. ShelvesOf(place).Where(row => row is { IsOwn: true, CanChoose: true }).Select(row => ShelfRows.Fix(world, place, row, true))]);
+        Say(texts["said.shelf.all"]);
     }
 
-    /// <summary>What the player asked a place for, with the orders that still wait.</summary>
-    public IReadOnlyList<AskRow> AsksOf(Entity place) => AskRows.Of(world, texts, clock.Waiting, place);
-
-    public void Ask(AskFor ask) => Give([ask]);
-
-    public void StopAsking(Entity place, AskRow row) => Give([new StopAsking(place.Id, row.Good, row.IsBring)]);
-
-    /// <summary>The city sets the numbers of this good again.</summary>
+    /// <summary>The city sets the goal of this good again.</summary>
     public void FreeShelf(Entity place, Good good) => Give([new FreeShelf(place.Id, good)]);
 
     /// <summary>A click on a line of the page: it goes to the place, or selects the people.</summary>

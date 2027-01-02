@@ -46,9 +46,9 @@ key H
 wait 1
 click Store
 until lesson:Shelf 5
-click part:GoodWood
+click part:GoalEdit
 wait 0.3
-drag part:MostWood part:LeastWood
+click part:GoalMoreWood
 until lesson:0 5
 key Esc
 

@@ -42,6 +42,9 @@ internal sealed partial class TaskBoard
     /// <summary>A store below a number of the player calls for goods, but after the homes.</summary>
     private const int OwnShelf = 400;
 
+    /// <summary>The player set a goal for what a place needs. It is louder than another workshop, and not as loud as a hungry or a cold home.</summary>
+    private const int OwnGoal = 500;
+
     /// <summary>Goods go to the store that is farthest from its goal, when it is not much farther than the nearest one.</summary>
     internal const int LowShelf = 300;
 
@@ -255,7 +258,7 @@ internal sealed partial class TaskBoard
 
         // The length of the delivery hardly counts: else a far place loses against each small chore, for ever.
         offer.Base = (best / 10) - (offer.IsForStore ? OwnShelf + (LowShelf * Room(offer) / Math.Max(1, StoreNeeds.Least(_world, offer.To, offer.Good)))
-            : NeedFirst + Pantry.Hurry(_world, offer.To, offer.Good));
+            : NeedFirst + Math.Max(ShelfRules.IsOwn(_world, offer.To, offer.Good) ? OwnGoal : 0, Pantry.Hurry(_world, offer.To, offer.Good)));
         return best != int.MaxValue;
     }
 

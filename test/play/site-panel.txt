@@ -17,7 +17,7 @@ expect now:site-both
 expect part:Work0
 expect part:GoodWood
 expect part:GoodStraw
-expect part:AskNew:0
+expect part:GoalEdit:0
 expect part:SiteCoins:0
 expect part:FreeJob3
 shot site-nothing.png

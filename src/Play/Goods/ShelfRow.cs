@@ -38,9 +38,6 @@ public sealed record ShelfRow(Good Good, string Name, int Held, int Goal, int Ro
     /// <summary>The good is in use here. The others wait behind the arrow of the panel.</summary>
     public bool IsUsed { get; init; } = true;
 
-    /// <summary>What a goal of zero means, in two words: "Make none".</summary>
-    public string None { get; init; } = "";
-
     /// <summary>The number beside the bar: "38/60", or only what is there when nobody works for it.</summary>
     public string Count { get; init; } = "";
 
@@ -53,6 +50,9 @@ public sealed record ShelfRow(Good Good, string Name, int Held, int Goal, int Ro
     /// <summary>What the player must know about the goal, such as that the homes always get their wood.</summary>
     public string Note { get; init; } = "";
 
+    /// <summary>More parts of a bar than this are hard to count.</summary>
+    private const int MostParts = 5;
+
     /// <summary>The bar. With no goal, it says how full the place is.</summary>
-    public MeterState Meter => new(Goal > 0 ? Ready : Held, Goal > 0 ? Goal : Math.Max(Room, Held), IsShort: IsMissing, Words: Count);
+    public MeterState Meter => new(Goal > 0 ? Ready : Held, Goal > 0 ? Goal : Math.Max(Room, Held), IsShort: IsMissing, Words: Count, Coming: Goal > 0 ? Coming : 0, HasParts: Goal is > 1 and <= MostParts);
 }

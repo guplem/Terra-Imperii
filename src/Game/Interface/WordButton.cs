@@ -73,7 +73,7 @@ internal sealed partial class WordButton : PanelContainer
     public bool IsMain
     {
         get;
-        init
+        set
         {
             field = value;
             Paint();

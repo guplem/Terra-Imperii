@@ -123,6 +123,9 @@ internal enum Sign
     /// <summary>A pin: the player decided this, so it stays. A person at a work, a number, a good in the top bar.</summary>
     Pin,
 
+    /// <summary>A pencil: the player can change these numbers.</summary>
+    Edit,
+
     /// <summary>A pin with a line through it: the city decides again.</summary>
     Release,
 }

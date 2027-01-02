@@ -58,7 +58,12 @@ public static class ShelfRows
             var (isNeeded, isMade) = (kind.In[good] > 0, Storage.IsMade(world, place, good));
             if (isNeeded && kind.HasChoice && !shelf.IsOwn && shelf.Most == 0 && stock.Held[good] == 0)
             {
-                // A material for something that nobody asked for.
+                // A material for something that nobody makes now.
+                continue;
+            }
+            if (kind.Drill is not null && !isNeeded && !isMade && stock.Held[good] == 0)
+            {
+                // There is only room for it, when soldiers bring it back.
                 continue;
             }
             var canChoose = ShelfRules.CanChoose(world, place, good);
@@ -76,7 +81,6 @@ public static class ShelfRows
                 Floor = isMade ? 0 : kind.In[good],
                 IsMissing = isShort || trouble.Length > 0,
                 IsUsed = !isStore || stock.Held[good] > 0 || goal > 0 || shelf.IsOwn,
-                None = texts[isMade ? "goal.make-none" : "goal.keep-none"],
                 Rule = Rule(texts, shelf, goal, isMade, isStore),
                 Note = isStore && good == Good.Wood && shelf.IsOwn && Supply.IsOnlyForHomes(world, Ownership.FirstCity) ? texts["shelf.homes-first"] : "",
             };
@@ -130,7 +134,7 @@ public static class ShelfRows
 
     private static string Count(Texts texts, ShelfRow row) => row.Goal > 0 ? $"{row.Ready}/{row.Goal}" : row.Held > 0 ? $"{row.Held}" : texts["goal.none"];
 
-    private static string State(Texts texts, ShelfRow row) => row is { Goal: 0, Held: 0, Coming: 0 } ? row.None
+    private static string State(Texts texts, ShelfRow row) => row is { Goal: 0, Held: 0, Coming: 0 } ? texts[!row.IsOwn ? "goal.no-goal" : row.IsMade ? "goal.make-none" : "goal.keep-none"]
         : row.Coming > 0 ? texts["goal.coming", row.Held, row.Coming]
         : row.Ready == row.Held ? texts["goal.here", row.Held]
         : GoodKinds.IsTool(row.Good) ? texts["goal.ready", row.Ready]

@@ -1,7 +1,6 @@
 using Godot;
 using Terra.Game.Knowledge;
 using Terra.Game.Money;
-using Terra.Play.Asks;
 using Terra.Play.Diplomacy;
 using Terra.Play.Goods;
 using Terra.Play.Money;
@@ -41,15 +40,13 @@ internal sealed partial class SelectionPanel
         }
         else
         {
-            ShelfList? shelves = null;
+            GoalTable? shelves = null;
 
             // Behind the arrow, a store shows all of its goods. They take the place of the fullest ones.
             if (_play.ShelvesOf(entity).Count > 0 && !(ShowsMore(id) && Storage.IsStore(World, entity)))
             {
-                // An open order hides the column, and an open price the list in it.
-                parts.Add(Style.Column(0, shelves = Shelves(entity, false)));
+                parts.Add(shelves = Shelves(entity, false));
             }
-            var order = Asks(parts, entity, PlaceParts.WorkPlaces(World, entity) > 0);
             parts.Add(Reasons(() => Problems(entity)));
             parts.Add(Pay(entity));
             parts.Add(Coins(entity));
@@ -59,12 +56,12 @@ internal sealed partial class SelectionPanel
                 var importance = new ImportancePicker(_play, kind.Type);
                 _live.Add(importance.Refresh);
                 var title = TipLayer.For(Style.Text(Texts["importance.title"], Style.Small, Style.TerracottaDark), () => new(Texts["importance.title"], $"{Texts["importance.help"]} {(CoinWords.HasCoins(World) ? $"{Texts["pay.order"]} " : "")}{Texts["importance.everywhere"]}"));
-                parts.Add(People(entity, PeoplePart.Work, Wide - StepsWide, order, Push(), Style.Column(1, title, importance)));
+                parts.Add(People(entity, PeoplePart.Work, Wide - StepsWide, null, Push(), Style.Column(1, title, importance)));
             }
             else if (PlaceParts.WorkPlaces(World, entity) > 0)
             {
                 // A market needs only its seller. A bench opens only for a missing tool, and a square for an order. So their importance is no choice.
-                parts.Add(People(entity, PeoplePart.Work, Wide, order));
+                parts.Add(People(entity, PeoplePart.Work, Wide));
             }
             if (PlaceParts.UsePlaces(World, entity) > 0)
             {
@@ -147,7 +144,7 @@ internal sealed partial class SelectionPanel
     }
 
     // What families pay here. A place that does not sell shows nothing.
-    private PricePart Prices(Entity place, ShelfList? shelves)
+    private PricePart Prices(Entity place, GoalTable? shelves)
     {
         var prices = new PricePart(_play, _studio, Wide, opensAbove: true);
         _live.Add(() =>
@@ -161,31 +158,6 @@ internal sealed partial class SelectionPanel
             }
         });
         return prices;
-    }
-
-    // What the player asked this place for. The panel stands on its lower edge, so the lines stay under the mouse when the
-    // meters above them go away. The way to a new order stands beside the title of the workers, or alone when nobody works here.
-    private WordButton? Asks(List<Control> parts, Entity place, bool hasWorkers)
-    {
-        if (AskRows.Choices(World, [], place).Count == 0)
-        {
-            return null;
-        }
-        var asks = new AskTable(_play, _studio, place, Wide);
-        Control[] meters = [.. parts];
-        _live.Add(() =>
-        {
-            asks.Refresh();
-
-            // A city with no coins has nothing to say about them.
-            Array.ForEach(meters, meter => meter.Visible = !asks.IsWide && meter is not CoinRow { IsEmpty: true });
-        });
-        parts.Add(asks);
-        if (!hasWorkers)
-        {
-            parts.Add(Style.Row(0, asks.New));
-        }
-        return asks.New;
     }
 
     // The only bar of a site: how far the work is. The time stands on the card of the menu, before the click.
@@ -292,16 +264,18 @@ internal sealed partial class SelectionPanel
         return parts;
     }
 
-    // What it needs, makes and keeps, as meters with a least and a most.
-    private ShelfList Shelves(Entity building, bool hasAll)
+    // What it needs, makes and keeps, and the goal of each good.
+    private GoalTable Shelves(Entity building, bool hasAll)
     {
-        var list = new ShelfList(_play, _studio, building, hasAll, row => new(TopBar.Capital(row.Name), row.CanChoose
-            ? string.Join('\n', new[] { row.Rule, row.Note, Price(row.Good), $"{Texts["shelf.click"]} {Texts[row.IsOwn ? "shelf.right.free" : "shelf.right.fix"]}" }.Where(text => text.Length > 0)) : row.Note)
-        {
-            Goods = new(World.TryGet<Building>(building, out var place) && GoodLines.Recipe(World, Texts, place.Kind) is { } recipe ? [recipe] : []),
-        });
-        _live.Add(list.Refresh);
-        return list;
+        // Behind the arrow, the whole part has a scroll already.
+        var table = new GoalTable(_play, _studio, building, Wide, hasAll, hasAll ? null : used => GetViewportRect().Size.Y - GetCombinedMinimumSize().Y + used - OverPanel - (_play.Steps.Count > 0 ? StepsRoom : 0), row => new(
+            TopBar.Capital(row.Name), string.Join('\n', new[] { row.State, row.Rule, row.Note, Price(row.Good) }.Where(text => text.Length > 0)))
+            {
+                Goods = new(row.IsMade && World.Has<Building>(building) ? ShelfRows.Price(World, Texts, building, row.Good) is { Count: > 0 } price ? price
+                    : GoodLines.Recipe(World, Texts, World.Get<Building>(building).Kind) is { } recipe ? [recipe] : [] : []),
+            });
+        _live.Add(table.Refresh);
+        return table;
 
         string Price(Good good) => Sim.Money.Shops.Sells(World, building) ? CoinWords.Price(World, Texts, good, building) : "";
     }

@@ -26,6 +26,11 @@ public static class Goals
                 : GoodKinds.IsTool(good) ? ToolNeeds.Of(world, city, kind).Where(need => need.Good == good && need.Held < need.Least).Sum(need => need.Least)
                 : shelf.Most;
         }
+        if (kind.Drill is not null && GoodKinds.IsArm(good))
+        {
+            // The arms of soldiers who came back. They have room here, and nobody wants more of them.
+            return 0;
+        }
         return Racks.Keeps(world, place, good) && !shelf.IsOwn ? Math.Min(shelf.Most, Racks.IsMade(world, city, good) ? Racks.InAnArmory : 0)
             : Storage.IsOnTable(kind, good) ? shelf.Most
             : shelf.Least;
