@@ -4,6 +4,7 @@ using Terra.Game.Land;
 using Terra.Game.Life;
 using Terra.Game.Pets;
 using Terra.Game.Transport;
+using Terra.Play.Build;
 using Terra.Play.Diplomacy;
 using Terra.Play.Fights;
 using Terra.Play.Orders;
@@ -76,6 +77,9 @@ internal sealed partial class Marks : Node3D
 
     /// <summary>What a right click would touch, such as the other trees of a group.</summary>
     public IReadOnlyList<int> Touched { get; set; } = [];
+
+    /// <summary>So many buildings have a line around them.</summary>
+    public int Outlined => _outlines.Count;
 
     public override void _Process(double delta)
     {
@@ -157,8 +161,11 @@ internal sealed partial class Marks : Node3D
             }
         }
         _rings.VisibleInstanceCount = count;
-        var doomed = Terra.Play.Build.Waiting.Demolitions(_play.Clock.Waiting);
-        Outlines(active, _play.Selection.Items.Append(Hover).Concat(Touched).Concat(doomed), doomed);
+        var doomed = Waiting.Demolitions(_play.Clock.Waiting);
+
+        // A building of the menu below the mouse shows where the same ones stand.
+        var same = _play.Pointed is { } design ? BuildMenu.Same(world, design) : [];
+        Outlines(active, _play.Selection.Items.Append(Hover).Concat(Touched).Concat(doomed).Concat(same), doomed);
     }
 
     // A soft line around a building, or a soft ring under another thing. It does not move and does not blink.

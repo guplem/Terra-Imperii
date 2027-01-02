@@ -1,4 +1,5 @@
 using Terra.Play.Build;
+using Terra.Play.Cities;
 using Terra.Play.Civilizations;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
@@ -30,6 +31,25 @@ public sealed class BuildingCardTests
     internal static string UseOf(World world, Texts texts, BuildingType type) => Read(BuildingCards.Of(world, texts, new(type)).Rows.Single(row => row.Part == CardPart.Use));
 
     private string[] Rows(Texts texts, BuildingType type) => [.. BuildingCards.Of(World, texts, new(type)).Rows.Select(Read)];
+
+    // The same number as the lines around the buildings in the city. A site is not ready, so the card says it.
+    [Fact]
+    public void The_card_says_how_many_of_them_the_player_has()
+    {
+        string Have(Texts texts, BuildingType type = BuildingType.Hut) => BuildingCards.Of(World, texts, type).Have;
+        void Found(int column, bool isReady) => Construction.Found(World, Culture.Plan(World, BuildingType.Hut, column, 20, 0), isReady);
+        Assert.Equal("", Have(English));
+        Found(5, false);
+        Assert.Equal(("1 being built", "1 en obra"), (Have(English), Have(Spanish)));
+        Found(15, true);
+        Assert.Equal(("You have 2 (1 being built)", "Tienes 2 (1 en obra)"), (Have(English), Have(Spanish)));
+        World.Set(World.Ours<Building>().First(item => World.Has<Site>(item.Entity)).Entity, new Owner(World.Create().Id));
+        Assert.Equal(("You have 1", "Tienes 1"), (Have(English), Have(Spanish)));
+
+        // The player draws a road, and its number of pieces says nothing.
+        Construction.Found(World, Culture.Plan(World, BuildingType.Road, 30, 30, 0), true);
+        Assert.Equal("", Have(English, BuildingType.Road));
+    }
 
     [Fact]
     public void The_card_of_a_well_says_all_of_it_with_simple_words()

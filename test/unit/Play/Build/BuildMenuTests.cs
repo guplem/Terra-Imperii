@@ -2,12 +2,13 @@ using Terra.Play.Build;
 using Terra.Play.Civilizations;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
-using Terra.Sim.Tests;
 using Terra.Sim.Tests.Civilizations;
+using Terra.Sim.Tests;
 using Xunit;
 
 namespace Terra.Play.Tests.Build;
@@ -301,5 +302,22 @@ public sealed class BuildMenuTests
         Assert.Equal("Q:Hut W:Store E:Well", Page(world, MenuType.Essentials, Village));
         Assert.Equal(("", "E:Market"), (Page(world, MenuType.Community, Village), Page(world, MenuType.Community, Town)));
         Assert.Equal(Good.Bread, MenuSigns.Of(world, BuildingType.Market).Good);
+    }
+
+    // The mouse on a button marks them in the city.
+    [Fact]
+    public void The_menu_finds_the_same_buildings_of_the_player()
+    {
+        var town = new SmallTown();
+        var world = town.World;
+        Culture.Settle(world, Civilization.Rome);
+        Entity Found(Design design, int column, bool isReady = true, int city = Ownership.FirstCity) => Construction.Found(world, Culture.Plan(world, design, column, 10, 0), isReady, city);
+        var villa = new Design(BuildingType.BrickHouse, Civilization.Egypt);
+        var (ready, site, own, learned) = (Found(BuildingType.Hut, 5), Found(BuildingType.Hut, 15, false), Found(BuildingType.BrickHouse, 25), Found(villa, 35));
+        Found(BuildingType.Hut, 45, city: world.Create().Id);
+        Assert.Equal([ready.Id, site.Id], BuildMenu.Same(world, BuildingType.Hut).Order());
+        Assert.Equal([own.Id], BuildMenu.Same(world, BuildingType.BrickHouse));
+        Assert.Equal([learned.Id], BuildMenu.Same(world, villa));
+        Assert.Empty(BuildMenu.Same(world, BuildingType.Mill));
     }
 }

@@ -187,6 +187,13 @@ internal sealed partial class TipLayer : Control
         {
             head.AddChild(Style.KeyChip(tip.Key));
         }
+        Label? have = null;
+        if (tip.Card is { Have.Length: > 0 } counted)
+        {
+            have = Style.Text(counted.Have, Style.Body, Style.SoftInk);
+            (have.SizeFlagsHorizontal, have.HorizontalAlignment) = (SizeFlags.ExpandFill, HorizontalAlignment.Right);
+            head.AddChild(have);
+        }
         lines.AddChild(head);
         void Add(string text, Color color)
         {
@@ -234,5 +241,12 @@ internal sealed partial class TipLayer : Control
         Add(tip.Price, Style.SoftInk);
         Add(tip.Missing, Style.Bad);
         _plate.AddChild(lines);
+        if (have is not null && head.GetCombinedMinimumSize().X > _width)
+        {
+            // Beside a long name there is no room, so the number goes below it.
+            head.RemoveChild(have);
+            lines.AddChild(have);
+            lines.MoveChild(have, 1);
+        }
     }
 }

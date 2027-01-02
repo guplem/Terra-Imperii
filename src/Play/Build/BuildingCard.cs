@@ -88,8 +88,11 @@ public sealed record BuildingCard(string Name, string Block, string About, IRead
     /// <summary>The city must learn something first. It has the same sign as the button.</summary>
     public bool IsLocked { get; init; }
 
+    /// <summary>How many of them the city has, such as "You have 3", or nothing. It stands at the top right.</summary>
+    public string Have { get; init; } = "";
+
     public bool Equals(BuildingCard? other) =>
-        other is not null && (Name, Block, About, Note, IsLocked) == (other.Name, other.Block, other.About, other.Note, other.IsLocked) && Rows.SequenceEqual(other.Rows);
+        other is not null && (Name, Have, Block, About, Note, IsLocked) == (other.Name, other.Have, other.Block, other.About, other.Note, other.IsLocked) && Rows.SequenceEqual(other.Rows);
 
     public override int GetHashCode() => HashCode.Combine(Name, Block, About, Rows.Count, Note);
 }

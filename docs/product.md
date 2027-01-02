@@ -203,6 +203,7 @@ A job has a target. The target is a place or another entity. [P]
 - One job has one key in each stage, so the timber house has the key of the hut. The brick house stands beside it and has its own key. A key that a player changed moves with its building. When it cannot stay, the start menu says it one time. [A]
 - A type with nothing in the open stage keeps its tab, but pale. So no tab ever moves. [A]
 - A building that the city learned from another people stands in its own type, with the flag of its people. [A]
+- The mouse over a building of the menu puts the line of a building below the mouse around each one of the same kind that the player has, also around the sites. Its card says at the top right "You have 3". [P] It says how many of them are still being built, and nothing when there is none. Roads and canals have neither, because their pieces are no buildings. [A]
 - The replace tool opens at the next better building for the same job, with a green sign on it, also when it is locked. [A]
 - The bridge of wood stays beside the bridge of stone, because a small stream needs no arch. [A]
 

@@ -186,6 +186,10 @@ public static class BuildMenu
     /// <summary>All buildings that the menu can show in this city.</summary>
     public static IEnumerable<Design> All(World world) => Cells.SelectMany(cell => cell.Designs).Where(design => IsHere(world, design));
 
+    /// <summary>The same buildings that the player has now, also those that are not ready.</summary>
+    public static IEnumerable<int> Same(World world, Design design) => world.Ours<Building>()
+        .Where(item => item.Component.Type == design.Type && item.Component.Builders == (design.People ?? Culture.Of(world))).Select(item => item.Entity.Id);
+
     /// <summary>The numbers of a building as this city makes it.</summary>
     public static BuildingKind KindOf(World world, Design design) => OpenDesigns.KindOf(world, design);
 
