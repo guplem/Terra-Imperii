@@ -48,21 +48,42 @@ public sealed class ReportTests
         var words = new string('ñ', Report.LongestText);
         var link = ReportLink.Of(
             new(true, "x", words),
-            [new("Game", ["v1.2.3"]), new("Last actions", [.. Enumerable.Range(0, 500).Select(number => $"line {number}.")])]);
+            [
+                new("Game", ["v1.2.3", .. Enumerable.Range(0, 500).Select(number => $"fact {number}.")]),
+                new("Last actions", [.. Enumerable.Range(0, 500).Select(number => $"line {number}.")], true),
+            ]);
         Assert.InRange(link.Length, ReportLink.Longest - 100, ReportLink.Longest);
         var fields = Fields(link);
         Assert.Equal(words, fields["what"]);
         Assert.Contains("v1.2.3", fields["details"], StringComparison.Ordinal);
         Assert.Contains("line 499.", fields["details"], StringComparison.Ordinal);
         Assert.DoesNotContain("line 0.", fields["details"], StringComparison.Ordinal);
+        Assert.Contains("fact 0.", fields["details"], StringComparison.Ordinal);
+        Assert.DoesNotContain("fact 499.", fields["details"], StringComparison.Ordinal);
     }
 
     [Fact]
     public void The_details_have_no_path_and_cannot_open_the_closed_part()
     {
-        var details = Fields(ReportLink.Of(Bug, [new("Errors", ["in /home/livia/game.cs", @"in C:\Users\Livia\game.cs", "```"])]))["details"];
+        var details = Fields(ReportLink.Of(Bug, [new("Errors", ["in /home/livia/game.cs", @"in C:\Users\Livia\game.cs", "in C:/Users/Livia Drusa/game.cs", "access to '/home/livia/x y' denied", "(/Users/livia/a)", "path=/home/livia/x", "see https://godotengine.org, people 6/6", "```"])]))["details"];
         Assert.DoesNotContain("livia", details, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Drusa", details, StringComparison.Ordinal);
+        Assert.Contains("https://godotengine.org, people 6/6", details, StringComparison.Ordinal);
         Assert.Equal(3, details.Split("```").Length);
+    }
+
+    [Fact]
+    public void An_alphabet_with_long_signs_still_fits()
+    {
+        var words = new string('水', Report.LongestText);
+        Assert.InRange(ReportLink.Of(new(true, words[..Report.LongestTitle], words, words), []).Length, 4000, ReportLink.Longest);
+    }
+
+    [Fact]
+    public void A_small_page_leads_to_a_long_address()
+    {
+        var door = ReportLink.Door("https://x.org/?a=1&b=%22");
+        Assert.Contains("content=\"0;url=https://x.org/?a=1&amp;b=%22\"", door, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -29,11 +29,19 @@ key N
 key O
 wait 1
 shot report-bug.png
+
+# A "no" by mistake and one step back lose no words.
+click report.again.no
+click report.again.yes
+key Esc
+expect says:report.question
+click report.bug
+wait 1
 click report.send
 expect opened:report.send
 expect sends:template=bug.yml
 expect sends:&what=
-expect sends:&steps=
+expect sends:&steps=UNO
 expect sends:menu.report
 expect sends:start_menu
 wait 1

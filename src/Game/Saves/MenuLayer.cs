@@ -90,7 +90,10 @@ internal abstract partial class MenuLayer : CanvasLayer
     }
 
     /// <summary>Esc: one page back.</summary>
-    protected virtual void Back() => Go(ShowFirst);
+    protected virtual void Back() => Go(_before ?? ShowFirst);
+
+    // The page before this one, when it is not the first page. A page sets it after it is there.
+    private Action? _before;
 
     protected Control Root => _all;
 
@@ -131,6 +134,7 @@ internal abstract partial class MenuLayer : CanvasLayer
     {
         _page = page;
         _waiting = _asked = null;
+        _before = null;
         Say("");
         page();
     }

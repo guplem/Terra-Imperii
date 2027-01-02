@@ -17,6 +17,7 @@ internal abstract partial class MenuLayer
 
     // The words stay when the player looks something up in the city and comes back.
     private static Report _report = new(true, "", "");
+    private static bool _hasSteps;
 
     /// <summary>What the game knows about its city, for a report.</summary>
     protected virtual IReadOnlyList<string> Facts => [];
@@ -51,11 +52,12 @@ internal abstract partial class MenuLayer
         var title = Style.Field(_report.Title, Report.LongestTitle, ReportWidth);
         title.SetMeta(RobotKey, "report.title");
         title.TextChanged += text => Write(_report with { Title = text });
+        title.TextChangeRejected += _ => Say(Texts["report.full"]);
         var steps = Style.Column(
             Style.Tight,
             Style.Text(Texts["report.steps"], Style.Lead),
             Area("report.steps", _report.Steps, text => Write(_report with { Steps = text })));
-        steps.Visible = isBug && _report.Steps.Length > 0;
+        steps.Visible = isBug && _hasSteps;
         List<Control> parts =
         [
             Style.Column(Style.Tight, Style.Text(Texts["report.title"], Style.Lead), title),
@@ -71,29 +73,25 @@ internal abstract partial class MenuLayer
         }
         parts.Add(Style.Paragraph(Texts["report.help"], ReportWidth, Style.Body, Style.SoftInk));
         Page(Texts[isBug ? "report.bug.title" : "report.idea.title"], [.. parts, Footer(send)]);
+        _before = ShowReport;
         title.CallDeferred(Control.MethodName.GrabFocus);
     }
 
-    // The steps come only after a yes, so the form is small for who does not know them.
+    // The steps come only after a yes, so the form is small for who does not know them. A "no" by mistake keeps their words.
     private static ChoiceStrip YesOrNo(Control steps)
     {
         StoneButton? yes = null, no = null;
         void Take(bool isKnown)
         {
             steps.Visible = isKnown;
-            (yes!.IsActive, no!.IsActive) = (isKnown, !isKnown);
-            if (!isKnown)
-            {
-                _report = _report with { Steps = "" };
-                steps.FindChildren("*", owned: false).OfType<TextEdit>().Single().Text = "";
-            }
+            (_hasSteps, yes!.IsActive, no!.IsActive) = (isKnown, isKnown, !isKnown);
         }
         yes = ChoiceStrip.Step("report.again.yes", Texts["report.again.yes"], () => Take(true), steps.Visible);
         no = ChoiceStrip.Step("report.again.no", Texts["report.again.no"], () => Take(false), !steps.Visible);
         return new([yes, no]);
     }
 
-    private static TextEdit Area(string key, string text, Action<string> write)
+    private TextEdit Area(string key, string text, Action<string> write)
     {
         var area = Style.Area(text, ReportWidth, ReportHigh);
         area.SetMeta(RobotKey, key);
@@ -105,6 +103,7 @@ internal abstract partial class MenuLayer
                 area.Text = area.Text[..Report.LongestText];
                 area.SetCaretLine(line);
                 area.SetCaretColumn(column);
+                Say(Texts["report.full"]);
             }
             write(area.Text);
         };
@@ -117,15 +116,18 @@ internal abstract partial class MenuLayer
         {
             return;
         }
-        var link = ReportLink.Of(_report, Diary.Parts(Facts));
-        void Show() => WebLink.Open("report.send", link);
-        Show();
-        Go(() => Page(
-            Texts["report.sent.title"],
-            Style.Paragraph(Texts["report.sent"], ReportWidth, Style.Lead),
+        var link = ReportLink.Of(_hasSteps ? _report : _report with { Steps = "" }, Diary.Parts(Facts));
+        Go(() => ShowSent(link, WebLink.OpenLong("report.send", link)));
+    }
+
+    private void ShowSent(string link, bool isOpen)
+    {
+        Page(
+            Texts[isOpen ? "report.sent.title" : "report.closed.title"],
+            Style.Paragraph(Texts[isOpen ? "report.sent" : "report.closed"], ReportWidth, Style.Lead),
             Style.Row(
                 Style.Near,
-                Choice("report.open", Show, Style.Name),
+                Choice("report.open", () => Go(() => ShowSent(link, WebLink.OpenLong("report.open", link))), Style.Name),
                 Choice("report.copy", () =>
                 {
                     DisplayServer.ClipboardSet(link);
@@ -133,8 +135,9 @@ internal abstract partial class MenuLayer
                 }, Style.Name)),
             Footer(Choice("report.done", () =>
             {
-                _report = new(true, "", "");
+                (_report, _hasSteps) = (new(true, "", ""), false);
                 Go(ShowFirst);
-            }, Style.Name, true))));
+            }, Style.Name, true)));
+        _before = ShowReportForm;
     }
 }

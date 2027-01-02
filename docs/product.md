@@ -790,17 +790,17 @@ Falling trees, stones and bodies use physics near the camera. Physics is only vi
 - After two crashes in a row, the launcher opens the version before. [A]
 - The button for a check on request is in the settings, and a click on the version leads there. [A]
 - The game does not start with Windows. [A, approved by the person]
+- The installer in the terminal shows moving drawings of the ancient world, a loading bar, and what it does now. [P] The bar never invents progress. [A] All drawings move on one slow common beat of 200 ms, because other movement makes a person dizzy. [P] (#311)
+- The game has one mark in a classical style, also in the Windows search and on the web page. [P] It is an old gold coin with a temple and a wreath on terracotta. Below 64 pixels it is a simpler drawing with three columns. [A] (#320)
+- The web page says what the game is, and it is a showcase of the features that make this game special, new or curious, or that make somebody want to play. Each has a film from the real game, made by one command. A change that makes something on the page false repairs it. From time to time, an important new feature gets a place. Small changes stay out. [P]
+- Windows can show a blue SmartScreen warning. The person accepts it. The README explains it. [P]
 
 ## Reports of the players
 
 - The start menu and the menu of the play have a way to send an idea or a problem. Few simple questions make an issue on GitHub: is it an idea or a fault, what happens, and how somebody can see the fault again. [P]
 - The issue has a closed part with what helps to find a fault: the version, the computer, the last actions, the last errors, the saves, and in a city the text of F3. [P] It never has a name that the player wrote, a path or an address, because the issue is public. [A]
 - The game has no key of GitHub, because a key in a public program is a published secret. So it opens the browser with the form already full, and the player sends it there with an own account. The player sees each word before. [A]
-- Each issue that the person did not create gets the label `waiting-for-human-check`. No agent works on it before the person takes the label away. [P]
-- The installer in the terminal shows moving drawings of the ancient world, a loading bar, and what it does now. [P] The bar never invents progress. [A] All drawings move on one slow common beat of 200 ms, because other movement makes a person dizzy. [P] (#311)
-- The game has one mark in a classical style, also in the Windows search and on the web page. [P] It is an old gold coin with a temple and a wreath on terracotta. Below 64 pixels it is a simpler drawing with three columns. [A] (#320)
-- The web page says what the game is, and it is a showcase of the features that make this game special, new or curious, or that make somebody want to play. Each has a film from the real game, made by one command. A change that makes something on the page false repairs it. From time to time, an important new feature gets a place. Small changes stay out. [P]
-- Windows can show a blue SmartScreen warning. The person accepts it. The README explains it. [P]
+- Each issue that the person did not create gets the label `waiting-for-human-check`. No agent works on it before the person takes the label away. [P] A report from the game always gets it, also one of the person, because the form cannot know who writes. An idea of an agent waits too, although agents write with the account of the person. [A]
 
 ## Order of work
 

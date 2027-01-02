@@ -1,5 +1,6 @@
 using Godot;
 using Terra.Game.Shell;
+using Terra.Play.Reports;
 using Terra.Play.Words;
 
 namespace Terra.Game.Interface;
@@ -67,7 +68,8 @@ internal sealed partial class WebLink : LinkButton
     /// <summary>Opens a web page or a file.</summary>
     /// <param name="key">The name for a robot.</param>
     /// <param name="address">The page, or the path.</param>
-    public static void Open(string key, string address)
+    /// <returns>False when no program took it.</returns>
+    public static bool Open(string key, string address)
     {
         (Last, LastAddress) = (key, address);
 
@@ -75,11 +77,32 @@ internal sealed partial class WebLink : LinkButton
         if (Arguments.Value("robot") is not null)
         {
             GD.Print($"ROBOT   the link is {System.Uri.UnescapeDataString(address)}");
-            return;
+            return true;
         }
         if (OS.ShellOpen(address) is not Error.Ok and var error)
         {
-            GD.PushWarning($"{address} did not open: {error}");
+            GD.PushWarning($"{address[..Math.Min(address.Length, 80)]} did not open: {error}");
+            return false;
         }
+        return true;
+    }
+
+    /// <summary>Opens a web page with a very long address. Windows can cut one of more than 2000 letters, so a small file leads there.</summary>
+    public static bool OpenLong(string key, string address)
+    {
+        if (OS.GetName() != "Windows" || Arguments.Value("robot") is not null)
+        {
+            return Open(key, address);
+        }
+        const string name = "user://report.html";
+        using (var file = Godot.FileAccess.Open(name, Godot.FileAccess.ModeFlags.Write))
+        {
+            if (file is null)
+            {
+                return Open(key, address);
+            }
+            file.StoreString(ReportLink.Door(address));
+        }
+        return Open(key, ProjectSettings.GlobalizePath(name));
     }
 }

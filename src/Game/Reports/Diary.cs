@@ -47,8 +47,8 @@ internal static partial class Diary
     [
         new("Game", city.Count > 0 ? [Computer(), .. city.Where(line => line.Length > 0)] : [$"v{Hud.Version}, start menu", Computer(), Screen()]),
         new("Saves", SaveLines.Of(Session.Folder.List())),
-        new("Last actions, in minutes and seconds since the start", Actions.Lines),
-        new("Last errors", Errors.Lines),
+        new("Last actions, in minutes and seconds since the start", Actions.Lines, true),
+        new("Last errors", Errors.Lines, true),
         new("Last stop of the rules, maybe of an older day", LastStop()),
     ];
 

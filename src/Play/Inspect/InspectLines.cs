@@ -77,8 +77,8 @@ public static partial class InspectLines
     /// <summary>A text of the computer, with no path and no address of a network.</summary>
     public static string Clean(string text) => Secret().Replace(text, "?").Trim();
 
-    // A path of Windows or of Unix, and an address of four or of many parts.
-    [GeneratedRegex(@"[A-Za-z]:\\[^·]*|(?<!\S)[~/\\]\S+|\b\d{1,3}(\.\d{1,3}){3}\b|\b([0-9a-fA-F]{0,4}:){3,}[0-9a-fA-F]{0,4}")]
+    // A path of Windows or of Unix, also one in quotes or with a space, and an address of four or of many parts.
+    [GeneratedRegex(@"\b[A-Za-z]:[\\/](?!/)[^·]*|(?<![\w:/])(~/|/(home|Users|root|tmp|var|private|mnt|media|opt|usr|run)/)[^·'""()]*|(?<!\S)[~/\\]\S+|\b\d{1,3}(\.\d{1,3}){3}\b|\b([0-9a-fA-F]{0,4}:){3,}[0-9a-fA-F]{0,4}")]
     private static partial Regex Secret();
 
     internal static string Line(FormattableString text) => text.ToString(CultureInfo.InvariantCulture);

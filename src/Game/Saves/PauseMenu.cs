@@ -32,7 +32,21 @@ internal sealed partial class PauseMenu(PlayState play, SaveKeeper keeper) : Men
 
     protected override Start? Current() => keeper.Now();
 
-    protected override IReadOnlyList<string> Facts => play.Describe?.Invoke() ?? [];
+    protected override IReadOnlyList<string> Facts
+    {
+        get
+        {
+            try
+            {
+                return play.Describe?.Invoke() ?? [];
+            }
+            catch (Exception error)
+            {
+                // After an error of the rules the city can be half changed. Then a report matters most, so it goes on without this part.
+                return [$"v{Hud.Version}, in a city. Its text failed: {error.GetType().Name}"];
+            }
+        }
+    }
 
     protected override async Task<bool> CanLeave(Action leave)
     {

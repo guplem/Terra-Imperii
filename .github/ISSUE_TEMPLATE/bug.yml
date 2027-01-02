@@ -19,4 +19,4 @@ body:
     id: details
     attributes:
       label: Details from the game
-      description: The game writes them. They say nothing about you. You can delete them.
+      description: The game writes them. Everybody can read them. You can delete them.

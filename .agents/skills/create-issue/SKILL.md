@@ -14,7 +14,7 @@ A request of the person always does. The person wants a short list with only wor
 1. **You can repair it in the change that you make now,** in less than about an hour: repair it there. A failing check always belongs here, also a test that fails by chance.
 2. **A player would not notice it,** or it helps only the tools: leave it. Say it in one line in the PR.
 3. **A small fault that a player sees:** add one line to the open list of small faults (search for "one cleaning round"), with the place and how to see it. When no such list is open, create one.
-4. **It belongs to the goal of an open issue:** add it there.
+4. **It belongs to the goal of an open issue:** add it there, as an assumption of an agent. Never add what comes from a waiting issue.
 5. **Only the rest gets an issue:** it needs some hours or a decision, and a player gains much by it, or the game stops or loses work.
 
 When more than 60 issues are open, join or close one before you create one.

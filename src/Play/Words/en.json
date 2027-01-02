@@ -4345,13 +4345,16 @@
   "report.again.yes": "Yes",
   "report.again.no": "No",
   "report.steps": "What do you do, step by step?",
-  "report.help": "Your browser opens GitHub with your words and some details that help to find the cause. Everybody can read them there. You need a free account, and nothing goes out before you send it.",
+  "report.help": "Your browser opens GitHub with your words and details of the game, your computer, your saves and your last actions. There you can read and delete them before you send. Then everybody can read them. You need a free account.",
   "report.send": "Go on in the browser",
   "report.empty": "Write a few words in both fields first",
   "report.sent.title": "One step is left",
-  "report.sent": "Your browser shows your report. Look at it, and press the green button there to send it. Thank you for your help.",
+  "report.sent": "Your browser opens now. If it asks you to sign in, do it or make a free account. Look at your report and press \"Create\" there. Your words stay here until you press \"I have sent it\".",
   "report.open": "Open it again",
   "report.copy": "Copy the link",
   "report.copied": "The link is copied. Paste it into a browser",
-  "report.done": "Done"
+  "report.closed.title": "The browser did not open",
+  "report.closed": "Copy the link and paste it into a browser. Your words stay here.",
+  "report.full": "There is no room for more letters here",
+  "report.done": "I have sent it"
 }

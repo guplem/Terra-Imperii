@@ -3,8 +3,11 @@ using Terra.Play.Inspect;
 
 namespace Terra.Play.Reports;
 
-/// <summary>One part of the details, such as the last actions. The lines go from old to new, because the oldest ones leave first.</summary>
-public sealed record ReportPart(string Title, IReadOnlyList<string> Lines);
+/// <summary>One part of the details, such as the last actions.</summary>
+/// <param name="Title">The line above it.</param>
+/// <param name="Lines">What it says.</param>
+/// <param name="IsOldFirst">The first line is the oldest, so it leaves first when there is no room. Else the last line leaves first.</param>
+public sealed record ReportPart(string Title, IReadOnlyList<string> Lines, bool IsOldFirst = false);
 
 /// <summary>What the player wants to say.</summary>
 /// <param name="IsBug">Something is broken. Else it is an idea.</param>
@@ -26,25 +29,41 @@ public sealed record Report(bool IsBug, string Title, string What, string Steps 
 /// </summary>
 public static class ReportLink
 {
-    /// <summary>GitHub refuses an address of about 8000 letters. A player who must sign in first needs some room too.</summary>
-    public const int Longest = 6500;
+    /// <summary>GitHub refuses an address of about 8000 letters. A player who signs in first has each sign of it written longer.</summary>
+    public const int Longest = 5500;
 
     private const string Page = "https://github.com/guplem/Terra-Imperii/issues/new";
 
     /// <param name="report">The words of the player.</param>
-    /// <param name="parts">The details. When they are too long, the longest part loses its oldest line, again and again.</param>
+    /// <param name="parts">The details. When they are too long, the longest part loses its least useful line, again and again.</param>
     public static string Of(Report report, IReadOnlyList<ReportPart> parts)
     {
         var lines = parts.Select(part => part.Lines.Select(Clean).ToList()).ToArray();
         while (true)
         {
             var link = Link(report, Details(parts, lines));
-            if (link.Length <= Longest || lines.Sum(part => part.Count) == 0)
+            if (link.Length <= Longest)
             {
                 return link;
             }
-            lines.MaxBy(part => part.Sum(line => line.Length + 1))!.RemoveAt(0);
+            if (lines.Sum(part => part.Count) == 0)
+            {
+                // Some alphabets need nine letters of an address for each of their own. The player sees the cut before sending.
+                report = report.What.Length >= report.Steps.Length ? report with { What = Shorter(report.What) } : report with { Steps = Shorter(report.Steps) };
+                continue;
+            }
+            var longest = Enumerable.Range(0, lines.Length).MaxBy(part => lines[part].Sum(line => line.Length + 1));
+            lines[longest].RemoveAt(parts[longest].IsOldFirst ? 0 : lines[longest].Count - 1);
         }
+    }
+
+    private static string Shorter(string text) => $"{text[..Math.Max(0, text.Length - 20)]}…";
+
+    /// <summary>A small web page that leads to this address at once.</summary>
+    public static string Door(string link)
+    {
+        var safe = System.Net.WebUtility.HtmlEncode(link);
+        return $"<!DOCTYPE html>\n<meta charset=\"utf-8\">\n<title>Terra Imperii</title>\n<meta http-equiv=\"refresh\" content=\"0;url={safe}\">\n<a href=\"{safe}\">GitHub</a>\n";
     }
 
     // A line can have a path with the name of a person. A fence in it would open the closed part.
