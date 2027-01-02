@@ -22,6 +22,10 @@ internal sealed partial class PayLine : VBoxContainer
     private readonly Label _words = Style.Text("", Style.Body);
     private readonly Glyph _pin = new(Sign.Pin, PinSide) { SizeFlagsVertical = SizeFlags.ShrinkCenter };
     private readonly Label _yesterday = Style.Text("", Style.Small, Style.SoftInk);
+
+    // It stands above the numbers, because the panel grows up from its bottom: below them it would push the knob away from the finger.
+    // It stays when the numbers are made again, because a new line needs some pictures to find its height, and the panel jumps.
+    private readonly Label _line = PayNumbers.Line(MeaningWide);
     private readonly VBoxContainer _inside = Style.Column(2);
     private readonly List<NumberSlider> _numbers = [];
     private readonly Func<bool> _isFar;
@@ -67,6 +71,7 @@ internal sealed partial class PayLine : VBoxContainer
         _yesterday.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         TipLayer.For(_yesterday, () => new(Texts["till.title"], Past?.More ?? ""));
         AddChild(Style.Row(Style.Near, line, Style.Quiet(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill }), _yesterday));
+        AddChild(_line);
         AddChild(_inside);
     }
 
@@ -96,7 +101,7 @@ internal sealed partial class PayLine : VBoxContainer
             _shape = shape;
             Style.Clear(_inside);
             _numbers.Clear();
-            _meaning = () => { };
+            _meaning = () => _line.Visible = false;
             if (_isOpen)
             {
                 Open(row);
@@ -113,12 +118,11 @@ internal sealed partial class PayLine : VBoxContainer
     private void Open(PayRow row)
     {
         _numbers.AddRange(PayNumbers.Of(_play, row, () => _play.PayOf(_place) ?? row, "Pay", true));
+        _meaning = PayNumbers.Meaning(_play, _line, _numbers, () => _play.PayOf(_place) ?? row, false);
         foreach (var number in _numbers)
         {
             _inside.AddChild(number);
         }
-        (var line, _meaning) = PayNumbers.Meaning(_play, _numbers, () => _play.PayOf(_place) ?? row, MeaningWide, false);
-        _inside.AddChild(line);
         var foot = Style.Row(Style.Near);
         if (row.Kind.HasBothWays)
         {

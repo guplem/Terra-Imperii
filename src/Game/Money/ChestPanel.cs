@@ -239,7 +239,8 @@ internal sealed partial class ChestPanel : PageFrame
         var title = TipLayer.For(Style.Row(Style.Near, picture, words), () => new(PayWords.Name(Texts, Now()), $"{PayWords.Line(_play.World, Texts, Now())}.\n{PayWords.More(_play.World, Texts, Now(), false)}"));
         NumberSlider[] numbers = [.. PayNumbers.Of(_play, row, Now, $"Pay{PayWords.Key(row)}", false, title)];
         _numbers.AddRange(numbers);
-        var (meaning, refresh) = PayNumbers.Meaning(_play, numbers, Now, Wide, true);
+        var meaning = PayNumbers.Line(Wide);
+        var refresh = PayNumbers.Meaning(_play, meaning, numbers, Now, true);
         _live.Add(_ =>
         {
             refresh();
