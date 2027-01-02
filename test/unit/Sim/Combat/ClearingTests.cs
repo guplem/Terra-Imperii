@@ -64,9 +64,24 @@ public sealed class ClearingTests
         town.Person(27, 24);
         town.Until(() => town.Stored(clearing, Good.HardenedSpear) + Ownership.All<Hands>(town.World, 0).Count(item => item.Component.Weapon == Good.HardenedSpear) == 2, 2 * Day);
         Assert.Equal((2, 18), (town.Total(Good.HardenedSpear), town.Total(Good.Wood)));
-        town.Order(new AskFor(clearing.Id, Good.HardenedSpear, AskForm.Once, 2));
+        town.Order(Goals.Order(town.World, clearing, Good.HardenedSpear, 4));
         town.Until(() => town.Total(Good.HardenedSpear) == 4, 2 * Day);
         Assert.Equal(0, AskRules.RoomToMake(town.World, clearing, Good.HardenedSpear));
+    }
+
+    [Fact]
+    public void One_more_spear_than_the_first_ones_gets_ready()
+    {
+        var town = new SmallTown(stage: 0);
+        var clearing = town.Building(BuildingType.TrainingClearing, 20, 20, 0, (Good.HardenedSpear, 2));
+        town.Building(BuildingType.Shelter, 30, 20, 0, (Good.Wood, 20));
+        town.Person(26, 24);
+        town.Person(27, 24);
+        town.Run(600);
+        town.Order(Goals.Order(town.World, clearing, Good.HardenedSpear, 3));
+        town.Until(() => town.Total(Good.HardenedSpear) == 3, 2 * Day);
+        town.Run(Day);
+        Assert.Equal(3, town.Total(Good.HardenedSpear));
     }
 
     // The spear of the exercise is one of the rack, so nobody has a spear that is not there.

@@ -15,9 +15,9 @@ internal sealed partial class TaskBoard
     /// <summary>To take a load and to put it down, in the cost of a way.</summary>
     private const int Handling = 100;
 
-    /// <summary>The place asks for the good, or the player asked for it there, and nobody brings all of it yet.</summary>
+    /// <summary>The place asks for the good, and nobody brings all of it yet.</summary>
     public static bool Lacks(World world, Ledger ledger, Entity place, Good good) =>
-        (Storage.Wants(world, place, good) || AskRules.LeftToBring(world, place, good) > 0) && ledger.Room(place, good) > 0;
+        Storage.Wants(world, place, good) && ledger.Room(place, good) > 0;
 
     /// <summary>
     /// The next load for the own workplace, or null. The good that stops the next batch comes first, and then the one that is

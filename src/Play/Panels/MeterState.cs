@@ -10,7 +10,9 @@ namespace Terra.Play.Panels;
 /// <param name="Need">The state of a need of a person. Goods and work have none, and their bar has the color of clay.</param>
 /// <param name="Words">Words in place of the two numbers, such as "4.5 days".</param>
 /// <param name="Zero">Where the bar begins, for a value that can be below zero.</param>
-public sealed record MeterState(int Held, int Most, int Least = 0, bool IsShort = false, Level? Need = null, string? Words = null, int Zero = 0)
+/// <param name="Coming">What is on the way. It has a paler color behind what is there.</param>
+/// <param name="HasParts">Each unit has its own part of the bar, when there are only a few.</param>
+public sealed record MeterState(int Held, int Most, int Least = 0, bool IsShort = false, Level? Need = null, string? Words = null, int Zero = 0, int Coming = 0, bool HasParts = false)
 {
     /// <summary>From 0 to 1.</summary>
     public float Share => PartOf(Held);

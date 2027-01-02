@@ -141,12 +141,6 @@ internal static class OrderFormat
             case FixJob fix:
                 Start(to, 31, fix.Person, fix.IsFixed ? 1 : 0);
                 break;
-            case AskFor ask:
-                Start(to, 34, ask.Place, (int)ask.Good, (int)ask.Form, ask.Amount);
-                break;
-            case StopAsking stop:
-                Start(to, 35, stop.Place, (int)stop.Good, stop.IsBring ? 1 : 0);
-                break;
             case ChooseKeeper keeper:
                 Start(to, 36, keeper.Home, keeper.Person);
                 break;
@@ -232,8 +226,6 @@ internal static class OrderFormat
             31 => new FixJob(from.Int(), from.Count(1) == 1),
             32 => new PlaceBuilding(Known<BuildingType>(from), from.Int(), from.Int(), from.Int(), People(from), SlantOf(from)),
             33 => new PlaceFarm(Type: Known<BuildingType>(from), Column: from.Int(), Row: from.Int(), Turn: from.Int(), Slant: SlantOf(from), Field: Cells(from)),
-            34 => new AskFor(from.Int(), Known<Good>(from), Known<AskForm>(from), from.Int()),
-            35 => new StopAsking(from.Int(), Known<Good>(from), from.Count(1) == 1),
             36 => new ChooseKeeper(from.Int(), from.Int()),
             37 => new SellHere(from.Int(), from.Count(1) == 1),
             38 => new ChooseTax(from.Int()),

@@ -24,12 +24,14 @@ internal sealed partial class ScrollPart : MarginContainer
     private readonly Control _inside;
     private readonly MarginContainer _room;
 
-    public ScrollPart(Control inside)
+    /// <param name="inside">What can be longer than its room.</param>
+    /// <param name="beside">The margin at each side that the bar can use. It is smaller in a box.</param>
+    public ScrollPart(Control inside, int beside = Beside)
     {
         Style.Quiet(this);
         SizeFlagsVertical = SizeFlags.ExpandFill;
-        AddThemeConstantOverride("margin_left", -Beside);
-        AddThemeConstantOverride("margin_right", -Beside);
+        AddThemeConstantOverride("margin_left", -beside);
+        AddThemeConstantOverride("margin_right", -beside);
         var scroll = _scroll = new ScrollContainer
         {
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
@@ -49,8 +51,8 @@ internal sealed partial class ScrollPart : MarginContainer
             bar.AddThemeStyleboxOverride(name, box);
         }
         var room = _room = Style.Quiet(new MarginContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill });
-        room.AddThemeConstantOverride("margin_left", Beside);
-        room.AddThemeConstantOverride("margin_right", Beside - Bar);
+        room.AddThemeConstantOverride("margin_left", beside);
+        room.AddThemeConstantOverride("margin_right", beside - Bar);
         _inside = inside;
         inside.MinimumSizeChanged += () => LeaveAtEnd(0);
         room.AddChild(inside);

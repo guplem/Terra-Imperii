@@ -121,7 +121,7 @@ internal sealed class StoreLook
         return false;
     }
 
-    // Goods go from store to store when the player asked for it, or when the homes near a store need them.
+    // Goods go from store to store when the player set a goal for it, or when the homes near a store need them.
     private void AddAsked()
     {
         foreach (var (store, door) in _stores)
@@ -134,7 +134,7 @@ internal sealed class StoreLook
                 {
                     continue;
                 }
-                var missing = Math.Min(Storage.Room(_world, store, good), Math.Max(AskRules.LeftToBring(_world, store, good), StoreNeeds.Least(_world, store, good) - Storage.Held(_world, store, good)));
+                var missing = Math.Min(Storage.Room(_world, store, good), StoreNeeds.Least(_world, store, good) - Storage.Held(_world, store, good));
                 var isCut = false;
                 for (var i = 0; i < _stores.Count && missing > 0; i++)
                 {

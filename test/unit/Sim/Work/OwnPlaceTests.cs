@@ -196,7 +196,7 @@ public sealed class OwnPlaceTests
                 _town.World.Set(person, new Job(ground.Id, true));
             }
         }
-        _town.Order(new AskFor(potter.Id, Good.Clay, Terra.Sim.Asks.AskForm.Bring, 2));
+        _town.Order(Terra.Sim.Asks.Goals.Order(_town.World, potter, Good.Clay, 2));
         _town.Until(() => _town.Stored(potter, Good.Clay) >= 2, Day);
     }
 

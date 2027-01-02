@@ -1,7 +1,6 @@
 using Terra.Play.Orders;
 using Terra.Play.Words;
 using Terra.Sim.Actions;
-using Terra.Sim.Asks;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Civilizations;
@@ -103,12 +102,12 @@ public sealed class CityWordTests
         town.World.Set(maker, new Job(bench.Id, true));
         Assert.Equal("No tool is missing", PersonWhy.Of(town.World, English, maker.Id));
 
-        // The bench looks only at the list, so it knows nothing of the other tools.
+        // The goal of the player is there already.
         town.World.Set(bench, new Stock(Amounts.Of((Good.StonePick, 1))));
-        town.Order(new AskFor(bench.Id, Good.StonePick, AskForm.Keep, 1));
+        town.Order(new FixShelf(bench.Id, Good.StonePick, 0, 1));
         town.Run(2);
-        Assert.Equal("Nothing of your list is missing", BuildingWords.State(town.World, English, bench.Id));
-        town.Order(new StopAsking(bench.Id, Good.StonePick, false));
+        Assert.Equal("No tool is missing", BuildingWords.State(town.World, English, bench.Id));
+        town.Order(new FreeShelf(bench.Id, Good.StonePick));
 
         // A tool is missing here, and the city has nothing to make it from.
         town.World.Set(town.Settler(12, 15), new Job(town.Building(BuildingType.WoodCamp, 10, 10).Id, true));

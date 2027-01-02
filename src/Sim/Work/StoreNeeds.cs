@@ -43,18 +43,12 @@ internal static class StoreNeeds
     public static bool Calls(World world, Entity store, Good good) => Held(world, store, good) < Least(world, store, good);
 
     /// <summary>
-    /// What stays at the source when this store calls. For a number of the player, or an order, it is only what the player fixed there.
-    /// While people still bring a good to the source because the player asked, nobody takes it away again. After that, it is like all
-    /// other goods, and a least keeps it there.
+    /// What stays at the source when this store calls. For a number of the player, it is only what the player fixed there.
     /// </summary>
     public static int Keeps(World world, Entity source, Entity store, Good good)
     {
         var own = ShelfRules.OwnLeast(world, source, good);
-        if (AskRules.LeftToBring(world, source, good) > 0)
-        {
-            return Math.Max(Held(world, source, good), own);
-        }
-        if (ShelfRules.IsOwn(world, store, good) || AskRules.LeftToBring(world, store, good) > 0)
+        if (ShelfRules.IsOwn(world, store, good))
         {
             return own;
         }
@@ -108,7 +102,7 @@ internal static class StoreNeeds
             return;
         }
         AddComing(world, shelves);
-        ShareFood(world, shelves);
+        ShareFood(shelves);
         foreach (var shelf in shelves)
         {
             var day = (long)shelf.People * Needs.FoodPerDay;
@@ -168,7 +162,7 @@ internal static class StoreNeeds
 
     // Each food can fill the place of another one, so all of them share one gap, and all share what a store can give. The grain is for
     // the time without bread. When the food is short, each store gets its fair part, and none keeps all of it.
-    private static void ShareFood(World world, Shelf[] shelves)
+    private static void ShareFood(Shelf[] shelves)
     {
         var hasBread = Array.Exists(shelves, shelf => GoodKinds.Foods.Any(food => GoodKinds.Of(food).Home == HomeUse.EachDay && shelf.Held[food] > 0));
         Good[] foods = [.. GoodKinds.Foods.Where(food => !hasBread || GoodKinds.Of(food).Home is HomeUse.EachDay or HomeUse.Fresh).OrderBy(food => GoodKinds.Of(food).Home == HomeUse.EachDay ? 0 : 1)];
@@ -179,7 +173,7 @@ internal static class StoreNeeds
             shelf.Target = sum > all ? shelf.Wanted * all / Math.Max(1, sum) : shelf.Wanted;
             shelf.Least = GoodKinds.Foods.Aggregate(Amounts.Empty, (least, food) => least.With(food, shelf.Held[food]));
             var over = Math.Max(0, shelf.Food - shelf.Target);
-            foreach (var food in foods.Where(food => AskRules.LeftToBring(world, shelf.Store, food) == 0))
+            foreach (var food in foods)
             {
                 // Some of each food, so the homes here keep the same variety.
                 var units = (int)(shelf.Held[food] * over / Math.Max(1, shelf.Food));

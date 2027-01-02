@@ -80,17 +80,16 @@ internal sealed partial class TaskBoard
     // How much nearer a store seems for goods with no owner, because its shelf is far from the goal.
     private int Call(Entity store, Good good)
     {
-        if (AskRules.LeftToBring(_world, store, good) > _ledger.Coming(store, good)
-            || ShelfRules.OwnLeast(_world, store, good) > _world.Get<Stock>(store).Held[good] + _ledger.Coming(store, good))
+        if (ShelfRules.OwnLeast(_world, store, good) > _world.Get<Stock>(store).Held[good] + _ledger.Coming(store, good))
         {
             return OwnShelfFar;
         }
         return LowShelf * Math.Max(0, _ledger.Room(store, good)) / Math.Max(1, Storage.Limit(_world, store, good));
     }
 
-    // A store asks only for its least or for what the player asked, so two stores never fill each other to the top.
+    // A store asks only for its least, so two stores never fill each other to the top.
     private int Room(Offer offer) => offer.IsForStore
-        ? Math.Min(_ledger.Room(offer.To, offer.Good), Math.Max(offer.Asked, StoreNeeds.Least(_world, offer.To, offer.Good) - _world.Get<Stock>(offer.To).Held[offer.Good]) - _ledger.Coming(offer.To, offer.Good))
+        ? Math.Min(_ledger.Room(offer.To, offer.Good), StoreNeeds.Least(_world, offer.To, offer.Good) - _world.Get<Stock>(offer.To).Held[offer.Good] - _ledger.Coming(offer.To, offer.Good))
         : Math.Min(_ledger.Room(offer.To, offer.Good), offer.Share);
 
     // The most that a site may take, because the older ones come first. A house whose family is out already counts as one of them.
@@ -164,9 +163,6 @@ internal sealed partial class TaskBoard
 
         /// <summary>The player asked for the good in this store.</summary>
         public bool IsForStore { get; init; }
-
-        /// <summary>The units that the player asked for, and that did not arrive.</summary>
-        public int Asked { get; init; }
 
         /// <summary>The store whose own people bring this good up to its goal, or 0. Nobody else sees the offer.</summary>
         public int ForStore { get; init; }

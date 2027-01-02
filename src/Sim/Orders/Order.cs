@@ -131,16 +131,6 @@ public sealed record ChooseOwnPay(int Place, Money.PayRate? Rate) : Order;
 /// <summary>Pays a feast for the whole city from the chest.</summary>
 public sealed record HoldFeast : Order;
 
-/// <summary>Asks a place to make or to bring goods. A second one for the same good changes the line that is there.</summary>
-/// <param name="Place">A workplace with several recipes, or any place that carriers can fill.</param>
-/// <param name="Good">The good.</param>
-/// <param name="Form">How long the place works for it.</param>
-/// <param name="Amount">The units. For <see cref="AskForm.Always"/> it means nothing.</param>
-public sealed record AskFor(int Place, Good Good, AskForm Form, int Amount) : Order;
-
-/// <summary>Takes a line of the place away.</summary>
-public sealed record StopAsking(int Place, Good Good, bool IsBring) : Order;
-
 /// <summary>Sends a person to one errand, such as this tree or this site. The automatic plan goes on after it.</summary>
 public sealed record Send(int Person, Errand Errand) : Order;
 

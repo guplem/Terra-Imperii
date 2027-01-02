@@ -30,9 +30,11 @@ public static class ToolWords
         // The picture is the best tool that is here. With none, it is the one that people can make at once.
         var shown = tools.FirstOrDefault(tool => ToolNeeds.Of(world, place, tool).Has > 0, tools.First(tool => GoodKinds.Of(tool).Tool!.IsByHand));
         var room = Math.Max(kind.Jobs, rack.Has);
-        return new(shown, texts[$"good.{shown}"], rack.Has, 0, room, room)
+        return new(shown, texts[$"good.{shown}"], rack.Has, room, room)
         {
             IsMissing = rack.Lacks > 0,
+            Count = $"{rack.Has}/{room}",
+            State = texts["goal.here", rack.Has],
             Note = string.Join('\n', new[] { Next(world, texts, place, rack), Better(texts, kind.Tool, rack.Has == 0 ? Good.None : shown, tool => CanCome(world, tool)) }.Where(text => text.Length > 0)),
         };
     }

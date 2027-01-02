@@ -52,11 +52,11 @@ speed 1
 look place:School:4,14
 click School
 wait 1
-click part:AskNew
+click part:GoalEdit
 wait 0.3
-click part:NewBringBread
+click part:GoalAutoBread
 wait 0.3
-expect part:AskBringBread
+until shelf:Bread:own 2
 key Esc
 speed 30
 until knows:Bricks 280

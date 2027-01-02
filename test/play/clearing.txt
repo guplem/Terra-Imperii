@@ -20,12 +20,12 @@ until ready:TrainingClearing 300
 # Two spears come from the wood of the building.
 expect arms:HardenedSpear:2
 speed 1
-expect part:AskNew
-click part:AskNew
+click part:GoalEdit
 wait 0.3
-click part:NewMakeHardenedSpear
+click part:GoalMoreHardenedSpear
 wait 0.3
-expect part:AskMakeHardenedSpear
+expect shelf:HardenedSpear:3:own
+click part:GoalDone
 speed 12
 until doing:Carve 300
 until arms:HardenedSpear:3 300

@@ -19,7 +19,7 @@ click Yard
 wait 0.5
 expect part:GoodWood
 expect part:GoodBread:0
-expect shelf:Wood:150:city
+expect shelf:Wood:city
 shot stores-yard.png
 look Granary
 click Granary
@@ -27,7 +27,7 @@ wait 0.5
 shot stores-granary.png
 expect part:GoodBread
 expect part:GoodWood:0
-expect shelf:Bread:200:city
+expect shelf:Bread:city
 shot stores-granary.png
 look Armory
 click Armory

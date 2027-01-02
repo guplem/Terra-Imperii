@@ -24,12 +24,15 @@ public sealed record Shelves(Amounts Own, Amounts Least, Amounts Most)
 }
 
 /// <summary>The two numbers of one good in one place. Every place has them: a store, a workshop, a site and a home.</summary>
+/// <param name="good">The good.</param>
 /// <param name="least">Below it, somebody brings the good. It is zero when nobody brings it on purpose.</param>
 /// <param name="most">The place takes no more.</param>
 /// <param name="room">What fits in the place.</param>
 /// <param name="isOwn">The player chose the numbers.</param>
-public readonly struct Shelf(int least, int most, int room, bool isOwn)
+public readonly struct Shelf(Good good, int least, int most, int room, bool isOwn)
 {
+    public Good Good => good;
+
     public int Least => least;
 
     public int Most => most;
@@ -104,7 +107,7 @@ public static class ShelfRules
         var room = Storage.Capacity(world, place, good);
         if (world.TryGet<Household>(place, out var household))
         {
-            return new(Pantry.Least(household, good, world.Now), room, room, false);
+            return new(good, Pantry.Least(household, good, world.Now), room, room, false);
         }
         var isOwn = own is not null && own.Has(good);
         var need = Need(world, place, good);
@@ -114,7 +117,7 @@ public static class ShelfRules
             : Storage.IsStore(world, place) ? Supply.Part(world, place, good)
             : Storage.IsOnTable(world.Get<Building>(place).Kind, good) ? most / 2
             : most;
-        return new(Math.Min(least, most), most, room, isOwn);
+        return new(good, Math.Min(least, most), most, room, isOwn);
     }
 
     /// <summary>
@@ -163,10 +166,7 @@ public static class ShelfRules
             {
                 world.Remove<Shelves>(one);
             }
-            if (numbers is null)
-            {
-                AskRules.Free(world, one, good);
-            }
+            AskRules.Choose(world, one);
         }
         return Refusal.None;
     }

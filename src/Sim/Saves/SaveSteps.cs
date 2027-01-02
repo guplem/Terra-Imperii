@@ -378,6 +378,8 @@ internal static class SaveSteps
         saved => Add(saved, "Terra.Sim.Diplomacy.Journey", "Until", 0L),
         // 57: each good has an exact price, and a store can have its own. Before, a price was cheap, normal or dear.
         ExactPrices.Set,
+        // 58: each good of a place has one goal. Before, a list of orders stood beside the shelves. A number that the player kept is on its shelf already.
+        OldAsks.End,
     ];
 
     // Not each old save has the kind.

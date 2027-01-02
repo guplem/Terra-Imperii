@@ -192,17 +192,17 @@ public sealed class ToolMakingTests
         var bench = _town.Building(BuildingType.ToolBench, 36, 20);
         _town.Building(BuildingType.Store, 30, 30, 0, (Good.Stone, 60), (Good.Wood, 60));
         _town.Person(34, 26);
-        _town.Order(new AskFor(bench.Id, Good.StonePick, AskForm.Once, 2));
-        _town.Until(() => _town.Total(Good.StonePick) == 2 && AskRules.Of(_town.World, bench).Count == 0, 6_000);
+        _town.Order(Goals.Order(_town.World, bench, Good.StonePick, 2));
+        _town.Until(() => _town.Total(Good.StonePick) == 2, 6_000);
     }
 
     [Fact]
-    public void Always_ready_counts_the_tools_that_the_carriers_brought_to_the_store()
+    public void A_goal_counts_the_tools_that_the_carriers_brought_to_the_store()
     {
         var bench = _town.Building(BuildingType.ToolBench, 36, 20);
         var store = _town.Building(BuildingType.Store, 30, 30, 0, (Good.Stone, 60), (Good.Wood, 60));
         _town.Person(34, 26);
-        _town.Order(new AskFor(bench.Id, Good.StonePick, AskForm.Keep, 2));
+        _town.Order(Goals.Order(_town.World, bench, Good.StonePick, 2));
         _town.Until(() => _town.Stored(store, Good.StonePick) == 2, 6_000);
         _town.Run(3_000);
         Assert.Equal(2, _town.Total(Good.StonePick));

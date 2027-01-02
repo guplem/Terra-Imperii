@@ -37,9 +37,9 @@ click part:PracticeTreesCut
 until study:TreesCut 3
 
 # The homes of a hamlet eat nearly all bread, so the player asks for some loaves for the school.
-click part:AskNew
+click part:GoalEdit
 wait 0.3
-click part:NewBringBread
+click part:GoalAutoBread
 wait 0.3
 key Esc
 speed 30

@@ -116,7 +116,7 @@ public sealed partial class PersonNowTests
         Assert.Equal("You gave this order", Now(me).Why);
         _town.Until(() => _town.Stored(store, Good.Stone) == 1, 2_000);
         _town.Until(() => World.TryGet<Errand>(me, out var errand) && errand.From == piles[0].Id, 100);
-        Assert.Equal("The goal of the store is 80 stones. It has 1", Now(me).Why);
+        Assert.Equal("The store has room for 80 stones. It has 1", Now(me).Why);
     }
 
     [Fact]

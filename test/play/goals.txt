@@ -1,0 +1,55 @@
+# options: --scene=town --also=TrainingGround --citizens=40 --size=1280x720 --quality=low
+# The goals of a place: one button opens a knob for each good, the city gives a number back, and people work until a goal is there.
+wait 1
+look TrainingGround
+click TrainingGround
+key Space
+expect part:GoodSpear
+expect part:GoalMoreSpear:0
+shot goals-ground.png
+click part:GoalEdit
+wait 0.3
+expect shelf:Spear:4:city
+click part:GoalMoreSpear
+click part:GoalMoreSpear
+wait 0.3
+expect shelf:Spear:6:own
+expect shelf:Sling:4:city
+shot goals-ground-edit.png
+click part:GoalAutoSpear
+wait 0.3
+expect shelf:Spear:4:city
+click part:GoalMoreSpear
+wait 0.3
+click part:GoalDone
+wait 0.3
+expect part:GoalMoreSpear:0
+expect shelf:Spear:5:own
+# The right button gives the goal back, and keeps the one of now.
+right part:GoodSpear
+wait 0.3
+expect shelf:Spear:4:city
+right part:GoodSpear
+wait 0.3
+expect shelf:Spear:4:own
+look Store
+click Store
+wait 0.3
+shot goals-store.png
+click part:GoalEdit
+wait 0.5
+shot goals-store-edit.png
+look Bakery
+click Bakery
+wait 0.3
+shot goals-bakery.png
+click part:GoalEdit
+wait 0.3
+shot goals-bakery-edit.png
+# The people come and make the spears.
+look TrainingGround
+wait 1
+click TrainingGround
+key Space
+speed 8
+until doing:Carve 200

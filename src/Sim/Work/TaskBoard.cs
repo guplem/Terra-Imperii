@@ -42,8 +42,8 @@ internal sealed partial class TaskBoard
     /// <summary>A store below a number of the player calls for goods, but after the homes.</summary>
     private const int OwnShelf = 400;
 
-    /// <summary>The player asked for these goods. It is louder than a workshop, and not as loud as a hungry or a cold home.</summary>
-    private const int Asked = 500;
+    /// <summary>The player set a goal for what a place needs. It is louder than another workshop, and not as loud as a hungry or a cold home.</summary>
+    private const int OwnGoal = 500;
 
     /// <summary>Goods go to the store that is farthest from its goal, when it is not much farther than the nearest one.</summary>
     internal const int LowShelf = 300;
@@ -116,7 +116,7 @@ internal sealed partial class TaskBoard
         }
         foreach (var (into, good) in needs)
         {
-            _offers.Add(new(ErrandKind.Haul, good) { To = into, Site = world.Has<Site>(into) ? into.Id : 0, IsNeed = true, IsForStore = Storage.IsStore(world, into), Asked = AskRules.LeftToBring(world, into, good) });
+            _offers.Add(new(ErrandKind.Haul, good) { To = into, Site = world.Has<Site>(into) ? into.Id : 0, IsNeed = true, IsForStore = Storage.IsStore(world, into) });
         }
         FromTheLand(needs);
         foreach (var (from, good) in extras)
@@ -257,9 +257,8 @@ internal sealed partial class TaskBoard
         offer.IsForMorning = offer.IsForStore && best != int.MaxValue && !LongHaul.IsTime(_world, offer.Start, goal, offer.To);
 
         // The length of the delivery hardly counts: else a far place loses against each small chore, for ever.
-        offer.Base = (best / 10) - (offer.Asked > 0 ? NeedFirst + Asked
-            : offer.IsForStore ? OwnShelf + (LowShelf * Room(offer) / Math.Max(1, StoreNeeds.Least(_world, offer.To, offer.Good)))
-            : NeedFirst + Pantry.Hurry(_world, offer.To, offer.Good));
+        offer.Base = (best / 10) - (offer.IsForStore ? OwnShelf + (LowShelf * Room(offer) / Math.Max(1, StoreNeeds.Least(_world, offer.To, offer.Good)))
+            : NeedFirst + Math.Max(ShelfRules.IsOwn(_world, offer.To, offer.Good) ? OwnGoal : 0, Pantry.Hurry(_world, offer.To, offer.Good)));
         return best != int.MaxValue;
     }
 
@@ -326,7 +325,6 @@ internal sealed partial class TaskBoard
         {
             _offers.Add(new(ErrandKind.Haul, old.Tool) { From = building, Keeps = _ledger.Available(building, old.Tool) - old.Amount });
         }
-        var hasAsks = _world.Has<AskList>(building);
 
         // Who works at a place brings what it needs (`ForOwn`). A home in need and the animals of a stable have nobody else.
         var isSite = _world.Has<Site>(building);
@@ -338,7 +336,7 @@ internal sealed partial class TaskBoard
             {
                 _wants[(int)good].Add(building);
             }
-            if (isForOthers && ((isNeeded && !Keepers.Brings(_world, building, good)) || (hasAsks && AskRules.LeftToBring(_world, building, good) > 0)))
+            if (isForOthers && isNeeded && !Keepers.Brings(_world, building, good))
             {
                 needs.Add((building, good));
             }

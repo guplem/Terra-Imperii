@@ -163,7 +163,7 @@ public class WildTests
         town.Run(5_500);
         Assert.InRange(town.Stored(store, Good.Greens), 10, ShelfRules.FreshFood);
         Assert.Equal(town.Stored(store, Good.Greens), town.Total(Good.Greens));
-        Assert.Equal(new Shelf(0, ShelfRules.FreshFood, 80, false), ShelfRules.Of(town.World, store, Good.Greens));
+        Assert.Equal(new Shelf(Good.Greens, 0, ShelfRules.FreshFood, 80, false), ShelfRules.Of(town.World, store, Good.Greens));
     }
 
     [Fact]

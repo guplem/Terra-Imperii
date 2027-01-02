@@ -10,10 +10,10 @@ Each part has one meaning, one place, one color rule and one sign. Use these par
 
 1. **Head.** _Who is it._ It stands at the top left: the picture, the name, and the age as a number. A click on the picture goes there. A thing of another city has a thin band in the color of that city over its head, and its flag in the head.
 2. **Now line** (`StateLine`). _What happens, and is something wrong._ It stands below the name, on one line, with at most five words. Only a site has six, which are the words of the person. After it comes a link to the place that can help. Dark is normal. Amber with "!" waits. Red with a triangle is a danger. When there is nothing to say, there is no line.
-3. **Meter** (`Meter`). _How far, or how full._ It has fixed columns: picture, bar, "!", numbers. Only a work, a need, an order, a dream, the shelves of a store and a good that the player opened have a bar. Goods and work have the color of clay. Only the needs of people are green, amber or red. The marks below and above the bar are the least and the most. In a store, the upper mark is the goal. The bar of a piece of knowledge (`CountBar`) has a part for each source: clay for the work, blue with stripes for the school, and bronze for what an old game had. Below it, each part has a sample and its number (#599).
+3. **Meter** (`Meter`). _How far, or how full._ It has fixed columns: picture, bar, "!", numbers. Only a work, a need, a dream and the goal of a good have a bar. Goods and work have the color of clay. Only the needs of people are green, amber or red. A bar of a good is full when its goal is there. A paler part is on the way, and a goal of up to five has one part for each unit. The bar of a piece of knowledge (`CountBar`) has a part for each source: clay for the work, blue with stripes for the school, and bronze for what an old game had. Below it, each part has a sample and its number (#599).
 4. **Count** (`CountPart`). _An amount or a price._ It is a picture and a number. In a panel, its name stands between them, and a limit is words: "Wood 0 of 2". More than six counts together have no names, and the tips say them. A check mark says that all of it is there. The hammer is the time of a work, and the coin is money. Amber with "!" is missing.
 5. **Tile** (`Tile`). _A person, a place or a thing in the hands._ The line around it says: click me, I lead there. An empty tile is a free place, a free bed or an empty hand. With a plus, a click sends the nearest free person to work there. A plus means nothing else in a panel. The name and the kin are in its tip.
-6. **Pin** (`Tile.HasPin`, `Sign.Pin`). _I decided this._ It is a small pin on the corner of a tile, or at the number of a good. The player sent this person, chose this keeper, set this number or wants this always. No sign means that the city decides. A right click on a face, on the tile of the work or on the number of a shelf gives the choice back, or takes it. The tip says it. Below a person with work stands one row: the pin, why the person is there, and "Release" or "Pin". For several people and for the people of a place, it is a command. A flag means only a city, and a lock means only "not possible yet".
+6. **Pin** (`Tile.HasPin`, `Sign.Pin`). _I decided this._ It is a small pin on the corner of a tile, or at the number of a good. The player sent this person, chose this keeper, set this number or wants this always. No sign means that the city decides. A right click on a face, on the tile of the work or on the bar of a good gives the choice back, or takes it. The tip says it. Below a person with work stands one row: the pin, why the person is there, and "Release" or "Pin". For several people and for the people of a place, it is a command. A flag means only a city, and a lock means only "not possible yet".
 7. **Steps** (`Steps`). _One of a few._ It is one strip, and the chosen step is gold. It has at most five steps. A step that is not possible yet has a lock and takes no click. Its tip must say what is missing (#505). A longer choice is a list. When the words of the steps do not say what they choose, a name stands above them, such as "Priority".
 8. **Command** (`CommandRow`). _What I can do._ It is the last row of the panel, below a line: a sign, one verb and its key. The same verb always has the same order and the same key. What takes something away stands alone at the right end. It is red when something is lost.
 9. **Reason.** _Why._ It is a green triangle up or a red triangle down, and at most four words. The strongest one comes first. A panel shows only the bad ones, and at most two.
@@ -75,12 +75,21 @@ Each panel of a building has at most two rows about people, in this order (`Plac
 Each row has the same form: the word, how many of how many ("2 of 4"), a tile for each person, and an empty tile for each free place. A row that has no places is not there: nobody works in a temple, and to drink at a well has no limit.
 
 - **Each free place of work has a plus.** A place of use has none, because people choose their free time alone.
-- **A new order for goods has words** ("New order") at the end of the title. A plus beside the people would look like one more place.
 - **A site is a place of work** while people build it. The same people bring its goods, so they stand in one row. A small picture on the tile says who brings something now.
 - **Who works at a site reads so everywhere,** such as "Builder at the farm", also on the way with a log. Whom the player sent has the pin until the site is ready.
 - **Who works somewhere for some hours reads so too,** such as a person whom the player leads to a site. The own job comes behind it, and as a small picture on the corner of the tile.
 - **Never decide alone if something is work.** `PlaceParts` in `src/Sim/Work` says it, from the same rule that pays the coins.
 - **A home has no such row.** Its tiles are the people who live there.
+
+## The goals of a place
+
+Each building with goods has the same part (`GoalTable`): the title "Goals", the button "Edit", and below both a box with the bars. [P] The box holds them together, because without it the title and the button did not seem to belong to the bars.
+
+- **They bring** and **They make** are its two groups. With both, they stand beside each other.
+- **"Edit" opens all goods at once.** Each has one row: what happens now, a line with the goal as its knob and with what is there as its color, the number with "-" and "+", and "Automatic". [P]
+- **"Automatic" is gold while the city chooses.** Another number turns it off, and a click gives the good back.
+- **A change counts at once.** "Done" only closes the rows. A row that the player changed has a warm ground until then.
+- **"!" means that nobody can get it,** and the row says why. A pin means that the player chose it.
 
 ## What a place pays
 

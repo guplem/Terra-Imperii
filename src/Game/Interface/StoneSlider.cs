@@ -54,6 +54,20 @@ internal sealed partial class StoneSlider : HSlider
     /// <summary>A number with a mark below the line, such as the usual price.</summary>
     public int? Mark { get; init; }
 
+    /// <summary>The color shows this number and not the one of the knob. So the knob is a goal, and the color what is there.</summary>
+    public int? Filled
+    {
+        get;
+        set
+        {
+            if (field != value)
+            {
+                field = value;
+                QueueRedraw();
+            }
+        }
+    }
+
     /// <summary>A knob beside the mark goes to it. The answer is the number of now.</summary>
     public double Snap()
     {
@@ -70,7 +84,11 @@ internal sealed partial class StoneSlider : HSlider
         var middle = Size.Y / 2;
         var at = Knob + ((Size.X - (Knob * 2)) * (float)(Value / MaxValue));
         DrawStyleBox(Style.Box(Style.HollowDark, Style.HollowDark, 2, 0), new Rect2(0, middle - 2, Size.X, 4));
-        DrawStyleBox(Style.Box(Style.Terracotta, Style.Terracotta, 2, 0), new Rect2(0, middle - 2, Mathf.Max(at, 4), 4));
+        var full = Filled is { } filled ? Size.X * (float)Mathf.Clamp(filled / MaxValue, 0, 1) : Mathf.Max(at, 4);
+        if (full > 0)
+        {
+            DrawStyleBox(Style.Box(Style.Terracotta, Style.Terracotta, 2, 0), new Rect2(0, middle - 2, full, 4));
+        }
         if (Mark is { } mark)
         {
             var there = Knob + ((Size.X - (Knob * 2)) * (float)(mark / MaxValue));

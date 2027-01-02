@@ -57,7 +57,9 @@ internal sealed partial class Meter : HBoxContainer
     /// <summary>The small meter of a need: its sign takes the color of the state too.</summary>
     public static Meter Of(Sign need) => new(new Glyph(need, NeedSign) { SizeFlagsVertical = SizeFlags.ShrinkCenter });
 
-    public void Set(MeterState state)
+    /// <param name="state">The numbers.</param>
+    /// <param name="hasPin">The player decided this. What is missing is more important.</param>
+    public void Set(MeterState state, bool hasPin = false)
     {
         _bar.Set(state);
         if (_need is not null && state.Need is { } level)
@@ -67,7 +69,8 @@ internal sealed partial class Meter : HBoxContainer
         if (_warning is not null)
         {
             // The room stays when there is nothing to warn of.
-            _warning.Modulate = state.IsShort ? Colors.White : Colors.Transparent;
+            _warning.Modulate = state.IsShort || hasPin ? Colors.White : Colors.Transparent;
+            (_warning.Sign, _warning.Color) = state.IsShort || !hasPin ? (Sign.Warning, Style.Care) : (Sign.Pin, Style.TerracottaDark);
         }
         if (_number is not null && (_number.Text != state.Text || state.IsShort != _isShort))
         {
@@ -85,7 +88,10 @@ internal sealed partial class MeterBar : Control
 {
     public const float High = 7;
     private const float MarkSize = 5;
+    private const float Gap = 3;
     private MeterState _state = new(0, 1);
+
+    private static Color OnTheWay => Style.HollowDark.Lerp(Style.Terracotta, 0.45f);
 
     public MeterBar()
     {
@@ -106,7 +112,16 @@ internal sealed partial class MeterBar : Control
     public override void _Draw()
     {
         var top = (Size.Y - High) / 2;
+        if (_state.HasParts)
+        {
+            Parts(top);
+            return;
+        }
         Fill(this, new(0, top, Size.X, High), Style.HollowDark);
+        if (_state.Coming > 0)
+        {
+            Fill(this, new(0, top, Mathf.Max(3, Size.X * _state.PartOf(_state.Held + _state.Coming)), High), OnTheWay);
+        }
         if (_state.Share > 0 || _state.Need is not null)
         {
             // A need at its end keeps a small red part, so the player sees the danger.
@@ -122,6 +137,16 @@ internal sealed partial class MeterBar : Control
         if (_state.Least > 0)
         {
             Mark(this, new(Size.X * _state.PartOf(_state.Least), top + High + 1), MarkSize, 1, Style.SoftInk);
+        }
+    }
+
+    // Few units: each has its own part, so the player counts them at a look.
+    private void Parts(float top)
+    {
+        var wide = (Size.X - (Gap * (_state.Most - 1))) / _state.Most;
+        for (var i = 0; i < _state.Most; i++)
+        {
+            Fill(this, new(i * (wide + Gap), top, wide, High), i < _state.Held ? Style.Terracotta : i < _state.Held + _state.Coming ? OnTheWay : Style.HollowDark);
         }
     }
 

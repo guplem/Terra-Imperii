@@ -165,7 +165,7 @@ public static class BuildingWords
             {
                 return new("state.arms-in-use");
             }
-            // What each line waits for stands at the line.
+            // What each good waits for stands at its bar.
             return AskRules.Now(world, entity) is { } now && HireSystem.Workers(world, entity).Count > 0 ? new("state.makes", texts[$"good.{now.Out}"]) : new(isEmpty ? "state.no-arms" : $"state.{building.Type}");
         }
         if (building.Kind.Recipe is not { } recipe)
@@ -217,15 +217,13 @@ public static class BuildingWords
             : new($"state.{building.Type}");
     }
 
-    /// <summary>Why nobody makes a tool: none is missing, or the city has no material for it. With a list of the player, the bench looks only at the list.</summary>
+    /// <summary>Why nobody makes a tool: none is missing, or the city has no material for it.</summary>
     internal static Saying IdleBench(World world, Texts texts, Entity bench)
     {
         var calls = world.TryGet<Making>(bench, out var making) ? making.Calls : Amounts.Empty;
         var missing = GoodKinds.All.Where(good => calls[good] > 0 && Storage.Held(world, bench, good) == 0).Select(good => texts[$"good.{good}"]).ToArray();
-        var lines = AskRules.Of(world, bench).Where(line => !line.IsBring).ToArray();
         return missing.Length > 0 ? new("state.waits-for", string.Join(texts["and"], missing))
-            : lines.FirstOrDefault(line => line.Form != AskForm.Keep && AskRules.WaitOf(world, bench, line) == AskWait.Full) is { } full ? new("state.output-full", texts[$"good.{full.Good}"])
-            : new(lines.Length > 0 ? "state.no-ask-left" : "state.no-tool-missing");
+            : new("state.no-tool-missing");
     }
 
     // With logs in the stores, "no wood" would be false: the homes get them first.

@@ -39,12 +39,14 @@ public static class ToolNeeds
     }
 
     /// <summary>The tools that the city wants to have ready: one for each worker who has none, and one more.</summary>
-    internal static IEnumerable<(Good Good, int Held, int Least)> Of(World world, int city, BuildingKind maker)
+    internal static IEnumerable<(Good Good, int Held, int Least)> Of(World world, int city, Entity maker)
     {
+        // The player can say that people make none of a tool here. Then the next best one counts.
+        var kind = world.Get<Building>(maker).Kind;
         var buildings = Ownership.All<Building>(world, city);
         for (var use = ToolUse.Axe; use <= ToolUse.Spear; use++)
         {
-            Good[] tools = [.. GoodKinds.ToolsFor(use).Where(maker.Makes)];
+            Good[] tools = [.. GoodKinds.ToolsFor(use).Where(tool => kind.Makes(tool) && !(ShelfRules.IsOwn(world, maker, tool) && ShelfRules.Of(world, maker, tool).Most == 0))];
             if (tools.Length == 0)
             {
                 continue;

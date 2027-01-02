@@ -37,7 +37,6 @@ internal static class Putting
                 Money.Sales.Deliver(world, person, target, act.Good, put);
                 Money.Wages.Put(world, person, target, act.Good, put);
                 Storage.Change(world, target, act.Good, put);
-                AskRules.Arrived(world, person, target, act.Good, put);
             }
             GoodsLog.Put(world, Ownership.Of(world, person), target, act.Good, put);
         }

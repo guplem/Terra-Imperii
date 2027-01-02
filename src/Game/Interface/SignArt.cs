@@ -204,6 +204,7 @@ internal static class SignArt
             """,
 
         [Sign.Pin] = Pin,
+        [Sign.Edit] = """<path fill="{a}" d="m3.2 20.8 1.5-5.9 4.4 4.4Z"/><path fill="{b}" d="M5.8 13.7 15.9 3.6l4.5 4.5L10.3 18.2Z"/><path fill="{a}" d="m17 2.5 1-1a1.8 1.8 0 0 1 2.5 0l2 2a1.8 1.8 0 0 1 0 2.5l-1 1Z"/>""",
         [Sign.Release] = Without("""<path stroke="black" stroke-width="5.4" d="M1 3 21 23"/>""", Pin) + """<path stroke="{a}" stroke-width="2.4" stroke-linecap="round" d="M2.4 4.4 19.6 21.6"/>""",
     };
 
