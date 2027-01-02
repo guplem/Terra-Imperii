@@ -5,12 +5,12 @@ key Space
 key B
 expect marked:0
 move button:Q
-expect marked:2
+expect marked:5
 move button:E
 expect marked:1
 move part:MenuClose
 expect marked:0
 move button:Q
-expect marked:2
+expect marked:5
 key Esc
 expect marked:0
