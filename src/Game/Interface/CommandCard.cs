@@ -108,8 +108,13 @@ internal sealed partial class CommandCard : MarblePlate
                 AddChild(side);
             }
         }
+        _play.Pointed = null;
         foreach (var (design, slot) in _designs)
         {
+            if (slot.Button.IsHovered)
+            {
+                _play.Pointed = design;
+            }
             slot.Button.IsActive = _play.Mode == Mode.Placing && design == _play.Held;
             var marks = _play.Menu.MarksOf(design);
             slot.Show(marks, marks.Lacks is { } material ? _studio.Of(material) : null);

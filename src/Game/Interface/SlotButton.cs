@@ -124,6 +124,9 @@ internal sealed partial class SlotButton : Control, IKeyButton
         }
     }
 
+    /// <summary>The mouse is over it.</summary>
+    public bool IsHovered => _isHovered;
+
     /// <summary>The mode of this button is on, such as the chosen speed.</summary>
     public bool IsActive
     {

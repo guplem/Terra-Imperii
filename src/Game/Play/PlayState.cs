@@ -75,6 +75,9 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
     /// <summary>The open type and stage of the menu of buildings.</summary>
     public OpenMenu Menu { get; } = new(world);
 
+    /// <summary>The building of the menu below the mouse. The city marks the same ones. Null when there is none.</summary>
+    public Design? Pointed { get; set; }
+
     /// <summary>A short answer at a place of the world.</summary>
     public event Action<Answer, string, Vector2>? Answered;
 
