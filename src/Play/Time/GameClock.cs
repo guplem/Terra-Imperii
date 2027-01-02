@@ -131,8 +131,12 @@ public sealed class GameClock : IDisposable
         _call.Set();
     }
 
+    /// <summary>Hears each order of the player at the moment of the click.</summary>
+    public Action<Order>? Heard { get; set; }
+
     public void Give(Order order)
     {
+        Heard?.Invoke(order);
         if (_turns is not null)
         {
             _turns.Give(order);

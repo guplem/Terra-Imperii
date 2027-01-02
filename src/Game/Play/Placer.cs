@@ -4,6 +4,7 @@ using Terra.Game.Farms;
 using Terra.Game.Land;
 using Terra.Play.Build;
 using Terra.Play.Cities;
+using Terra.Play.Roads;
 using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
@@ -18,7 +19,7 @@ namespace Terra.Game.Play;
 /// The see-through building at the pointer, and the ground that it takes. The rules say if it fits, and this class only
 /// shows the answer. It also shows the orders that wait during a pause.
 /// </summary>
-internal sealed partial class Placer(PlayState play, LandView land, Paints paints) : Node3D
+internal sealed partial class Placer(PlayState play, LandView land, Paints paints, RoadCity roads) : Node3D
 {
     // A slanted building can stand anywhere, so the pointer has a new place in each picture. The rules check it only so
     // often, in seconds. Between two checks, only the picture follows.
@@ -33,7 +34,11 @@ internal sealed partial class Placer(PlayState play, LandView land, Paints paint
     // The building goes to the suggested place from this distance, in millimetres. A hand needs some help.
     private const int Magnet = 6_000;
 
+    private static readonly Color Waits = new("ffd36b");
+
     private readonly Dictionary<Draft, Node3D> _waiting = [];
+    private IReadOnlyList<Order> _waitingRoads = [];
+    private Node3D? _roadPicture;
     private readonly ForeignLand _foreign = new();
     private readonly Ways _ways = new();
     private Node3D? _shown;
@@ -172,7 +177,7 @@ internal sealed partial class Placer(PlayState play, LandView land, Paints paint
         Host = _foreign.Host(world, Draft);
         HasNoWay = Draft.HasNoWay(world, _ways);
         var isTurning = _view is not null;
-        _shown = Picture(Draft, !Draft.Fits ? Marks.Refused : Host is null && !HasNoWay ? Marks.Fits : Marks.Risky);
+        _shown = Picture(Draft, !Draft.Fits ? Marks.Refused : Host is null && !HasNoWay ? Marks.Fits : Marks.Risky, drafts);
         AddChild(_shown);
         _view = _shown.GetChildren().OfType<BuildingView>().FirstOrDefault();
         _angle = isTurning ? _angle : BuildingModel.Angle(Draft.Building.Degrees);
@@ -190,21 +195,46 @@ internal sealed partial class Placer(PlayState play, LandView land, Paints paint
 
     private void ShowWaiting()
     {
-        if (!play.Clock.IsPaused && !play.Clock.IsShared && _waiting.Count == 0)
+        if (!play.Clock.IsPaused && !play.Clock.IsShared && _waiting.Count == 0 && _roadPicture is null)
         {
             return;
         }
         var drafts = Waiting.Drafts(play.World, play.Clock.Waiting);
+        // One waiting road can bend the end of another one and share its cells, so one picture has all of them.
+        var planned = drafts.Where(IsRoad).ToList();
+        if (!_waitingRoads.SequenceEqual(planned.Select(draft => draft.Order)))
+        {
+            _waitingRoads = [.. planned.Select(draft => draft.Order)];
+            _roadPicture?.QueueFree();
+            _roadPicture = null;
+            if (planned.Count > 0)
+            {
+                AddChild(_roadPicture = new Node3D());
+                Road(_roadPicture, [.. PlannedRoads(planned)], roads.With(PlannedRoads(planned)), Waits);
+            }
+        }
         foreach (var gone in _waiting.Keys.Where(draft => !drafts.Any(other => other.Order == draft.Order)).ToList())
         {
             _waiting[gone].QueueFree();
             _waiting.Remove(gone);
         }
-        foreach (var draft in drafts.Where(draft => !_waiting.Keys.Any(other => other.Order == draft.Order)))
+        foreach (var draft in drafts.Where(draft => !IsRoad(draft) && !_waiting.Keys.Any(other => other.Order == draft.Order)))
         {
-            AddChild(_waiting[draft] = Picture(draft, new Color("ffd36b")));
+            AddChild(_waiting[draft] = Picture(draft, Waits));
         }
     }
+
+    // The same shape as the road that comes, with its bend into the roads that are there. A cell that does not fit is not in it.
+    private void Road(Node3D node, HashSet<Cell> cells, RoadShape shape, Color color)
+    {
+        cells.RemoveWhere(cell => !shape.Has(cell));
+        var line = new RoadLine(shape, cells, RoadLine.ReadyHalf);
+        Paint(node, Patch.Over(land, cells, 4, 0, 0.16f, value: (x, z) => line.Depth(new(x, z))), color);
+    }
+
+    private static bool IsRoad(Draft draft) => draft.Building.Role == Role.Road;
+
+    private static IEnumerable<Cell> PlannedRoads(IEnumerable<Draft> drafts) => drafts.Where(IsRoad).SelectMany(draft => draft.Cells.Except(draft.Bad));
 
     // A soft patch on the ground says where the building fits well.
     private void ShowSuggested()
@@ -235,12 +265,18 @@ internal sealed partial class Placer(PlayState play, LandView land, Paints paint
         node.AddChild(new MeshInstance3D { Mesh = mesh, MaterialOverride = paint });
     }
 
-    private Node3D Picture(Draft draft, Color answer)
+    private Node3D Picture(Draft draft, Color answer, IReadOnlyList<Draft>? waiting = null)
     {
         var node = new Node3D();
         if (draft.IsLine)
         {
             var bad = draft.Bad.ToHashSet();
+            if (IsRoad(draft))
+            {
+                Road(node, [.. draft.Cells.Except(bad)], roads.With(PlannedRoads((waiting ?? []).Append(draft))), answer);
+                Area(node, bad, Marks.Refused, 1.05f);
+                return node;
+            }
             Area(node, draft.Cells.Where(cell => !bad.Contains(cell)), answer, 1.18f);
             Area(node, bad, Marks.Refused, 1.05f);
             return node;

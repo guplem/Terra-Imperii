@@ -1,5 +1,5 @@
 // `bun run next-issue`: takes the next free issue for you, and prints it. No other agent gets the same one.
-// `bun run next-issue --asked`: the same, but only an issue that the person asked for.
+// It never takes one that waits for the check of the person, also not by its number.
 // `bun run next-issue 86`: takes this one, or says why not.
 // `bun run next-issue --list`: shows the state of each open issue, and takes none.
 // `bun run next-issue 86 --release`: gives an issue back that you do not finish.
@@ -7,7 +7,8 @@ import {
   claimMark,
   firstClaim,
   inOrder,
-  isOfAgent,
+  isAccepted,
+  owner,
   priorityOf,
   stateOf,
   type Issue,
@@ -31,6 +32,7 @@ function openIssues(): Issue[] {
       return {
         number: item.number,
         title: item.title,
+        author: item.user?.login ?? "",
         labels: item.labels.map((label: { name: string }) => label.name),
         openBlockers: item.issue_dependencies_summary?.blocked_by ?? 0,
         blocks: item.issue_dependencies_summary?.blocking ?? 0,
@@ -64,19 +66,20 @@ if (words.includes("--release")) {
 const issues = inOrder(openIssues());
 const state = (issue: Issue) => stateOf(issue, Date.now());
 if (words.includes("--list")) {
-  for (const kind of ["free", "taken", "quiet", "blocked", "later", "person"] as const)
+  for (const kind of ["free", "taken", "quiet", "blocked", "later", "person", "unchecked"] as const)
     for (const issue of issues.filter((one) => state(one) === kind))
-      console.log(
-        `${kind.padEnd(8)} ${priorityOf(issue).padEnd(6)} #${issue.number} ${issue.title}${isOfAgent(issue) ? " (idea of an agent)" : ""}`,
-      );
+      console.log(`${kind.padEnd(9)} ${priorityOf(issue).padEnd(6)} #${issue.number} ${issue.title}`);
   process.exit(0);
 }
 
-const open = words.includes("--asked") ? issues.filter((issue) => !isOfAgent(issue)) : issues;
-const list = wanted ? issues.filter((issue) => issue.number === wanted) : open;
+const list = wanted ? issues.filter((issue) => issue.number === wanted) : issues;
 for (const issue of list) {
   const now = state(issue);
   if (now === "free" || (wanted && (now === "quiet" || now === "later"))) {
+    if (issue.author !== owner && !isAccepted(issue, github(`issues/${issue.number}/events?per_page=100`))) {
+      console.log(`Issue ${issue.number} is from another person, and the owner did not accept it yet.`);
+      continue;
+    }
     if (await take(issue)) {
       console.log(`You have issue ${issue.number}: ${issue.title}`);
       console.log(`Read it: gh api repos/guplem/Terra-Imperii/issues/${issue.number} --jq .body`);
@@ -92,7 +95,9 @@ for (const issue of list) {
     console.log(
       now === "taken"
         ? `An agent works on issue ${wanted} already. If that is you, go on. If not, take another one.`
-        : `Issue ${wanted} is not free: ${now}. Its page shows what it waits for.`,
+        : now === "unchecked"
+          ? `Issue ${wanted} waits for the check of the person. Never work on it. Only the person takes the label away.`
+          : `Issue ${wanted} is not free: ${now}. Its page shows what it waits for.`,
     );
   }
 }

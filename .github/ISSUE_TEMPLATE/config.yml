@@ -1,0 +1,2 @@
+# Each issue of a player comes through a form, because only a form can give it its labels.
+blank_issues_enabled: false

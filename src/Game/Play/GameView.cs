@@ -16,6 +16,7 @@ using Terra.Game.Life;
 using Terra.Game.Moments;
 using Terra.Game.Net;
 using Terra.Game.People;
+using Terra.Game.Reports;
 using Terra.Game.Pets;
 using Terra.Game.Saves;
 using Terra.Game.Shell;
@@ -163,7 +164,7 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
         yield return new(part, falls);
         AddChild(falls.Result);
         yield return part;
-        (_lamps, _finished) = (new(world, _city, land, light), new(world, land));
+        (_lamps, _finished) = (new(world, _city, land, light), new(world, land, _roads.City));
         AddChild(new RoomLights(_city, light, day));
         foreach (var step in AddCity(crowd))
         {
@@ -191,12 +192,13 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
     private IEnumerable<WorkStep> AddCity(Crowd crowd)
     {
         const string part = LoadingBar.City;
+        _clock.Heard = Diary.Note;
         _play = new PlayState(world, _clock, _city, camera, Language.Texts) { Pets = _pets, Imperium = SaveWords.Name(start.Header) };
         yield return part;
         AddChild(_direct = new DirectControl(_play, land, _people, _goods));
         yield return part;
         _city.IsSelected = _play.Selection.Has;
-        var pointer = _pointer = new Pointer(world, land, _city, _people, _carts, _pets, _herds);
+        var pointer = _pointer = new Pointer(world, land, _city, _people, _carts, _pets, _herds, _roads.City);
         yield return part;
         if (Arguments.Value("robot") is { } script)
         {
@@ -217,8 +219,8 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
         var rewards = new Rewards(world, start.Header.Wins);
         var keeper = new SaveKeeper(_play, start, rewards);
         AddChild(keeper);
-        var placer = new Placer(_play, land, _paints);
-        var marks = new Marks(_play, land, _people, _carts, _pets, _herds);
+        var placer = new Placer(_play, land, _paints, _roads.City);
+        var marks = new Marks(_play, land, _people, _carts, _pets, _herds, _roads.City);
         AddChild(placer);
         var petals = new Petals(land);
         AddChild(petals);
@@ -348,13 +350,12 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
     // The rules stopped. The player gets one calm message, and we get a file that says why.
     private void Report(Exception failure)
     {
-        const string name = "user://error.txt";
         GD.PushError($"The rules stopped: {failure}");
-        using (var file = Godot.FileAccess.Open(name, Godot.FileAccess.ModeFlags.Write))
+        using (var file = Godot.FileAccess.Open(Diary.ErrorFile, Godot.FileAccess.ModeFlags.Write))
         {
             file?.StoreString($"Terra Imperii {Hud.Version}\n{Time.GetDatetimeStringFromSystem(true)} UTC, tick {world.Now}\n{failure}\n");
         }
-        _play.Break(ProjectSettings.GlobalizePath(name));
+        _play.Break(ProjectSettings.GlobalizePath(Diary.ErrorFile));
     }
 
     // What the player must know after a tick: an order that the rules refused.

@@ -2,6 +2,7 @@ using Godot;
 using Terra.Game.Audio;
 using Terra.Game.Buildings;
 using Terra.Game.Camera;
+using Terra.Game.Reports;
 using Terra.Net.Sharing;
 using Terra.Game.Shell;
 using Terra.Play.Build;
@@ -112,9 +113,16 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
     /// <summary>The goods that stay in the top bar. A save keeps them.</summary>
     public PinnedGoods Pins { get; set; } = new();
 
+    /// <summary>The text of F3 about this moment, for a report of the player.</summary>
+    public Func<IReadOnlyList<string>>? Describe { get; set; }
+
     public void Say(string text) => Said?.Invoke(text);
 
-    public void Use(KeyAction action) => KeyUsed?.Invoke(action);
+    public void Use(KeyAction action)
+    {
+        Diary.Note("key", action.Name);
+        KeyUsed?.Invoke(action);
+    }
 
     public void SetMode(Mode mode)
     {
@@ -185,6 +193,7 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
     /// <summary>The rules changed their mind after the click, such as for two buildings on one place.</summary>
     public void Refused(RefusedOrder refused)
     {
+        Diary.Note("refused", $"{refused.Order.GetType().Name}, {refused.Reason}");
         if (refused.Order is Perform perform && (perform.Act.Deed == Deed.Stride || !world.Has<Position>(new(perform.Person))))
         {
             // A step of a body that the player just left.

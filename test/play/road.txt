@@ -1,0 +1,29 @@
+# The player draws a road at an angle, and the plan, the site and the ready road have one shape. A click on its stones finds
+# it, also beside its cells.
+# options: --scene=town --citizens=40 --size=1280x720 --quality=low
+view ground:-18,48 50 0 60
+wait 1
+key B
+key T
+key Tab
+key Tab
+key Tab
+key Tab
+key Q
+expect mode:Placing
+draw ground:-36,40 ground:-4,56
+shot ../../captures/road-plan.png
+drawn
+expect mode:Normal
+until site:Road:20 5
+wait 1
+shot ../../captures/road-site.png
+speed 60
+until ready:Road:72 500
+speed 1
+wait 2
+shot ../../captures/road-ready.png
+click ground:-25,45.5
+expect selected:1
+expect is:Building
+shot ../../captures/road-click.png

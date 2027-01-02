@@ -1,0 +1,22 @@
+# The game fills the fields by their `id`: see src/Play/Reports/ReportLink.cs.
+name: Something is broken
+description: The game does something wrong, or it stops.
+title: "Bug: "
+labels: [bug, waiting-for-human-check]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we see it again?
+      description: The steps, if you know them.
+  - type: textarea
+    id: details
+    attributes:
+      label: Details from the game
+      description: The game writes them. Everybody can read them. You can delete them.

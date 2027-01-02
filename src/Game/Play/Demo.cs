@@ -133,6 +133,7 @@ internal static partial class Demo
             rules.Set(Ownership.All<Building>(rules, Ownership.FirstCity).First(item => item.Component.Role == Role.Store).Entity, new Stock(Saved));
             Order(rules, Village);
             Road(rules, scene == "town" ? 24 : 9);
+            DemoRoads.Order(rules);
             rules.Tick();
         }
         if (scene is "hamlet" or "carts" or "far" or "stores")
