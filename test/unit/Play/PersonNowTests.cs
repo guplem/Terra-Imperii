@@ -6,6 +6,7 @@ using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.Families;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
@@ -38,6 +39,30 @@ public sealed partial class PersonNowTests
         World.Set(person, errand);
         World.Set(person, new Doing(act, World.Now, 0));
         return person;
+    }
+
+    [Fact]
+    public void A_newcomer_says_that_the_family_moves_here()
+    {
+        var hut = _town.Building(BuildingType.Hut, 30, 30);
+        var me = _town.Settler(5, 5);
+        World.Set(me, new Resident(hut.Id));
+        World.Set(me, new Newcomer(0));
+        World.Set(me, new Doing(Act.WalkTo(hut), 0, 0));
+        var now = Now(me);
+        Assert.Equal(("Moves here to live with you", "Heard of a free home and enough food"), (now.Doing, now.Why));
+        Assert.Equal((hut.Id, "Home", "Moves here to live with you"), (now.Goal, now.Link, now.Brief));
+        Assert.Equal("Se muda aquí para vivir contigo", PersonWords.Doing(World, Spanish, me.Id));
+
+        // A meal on the way is a meal, and the new home comes after it.
+        var store = _town.Building(BuildingType.Store, 10, 10, 0, (Good.Bread, 9));
+        now = Now(Does(me, new(ErrandKind.Eat, 0, store.Id, Good.Bread, 1), Act.WalkTo(store)));
+        Assert.Equal(("Goes to eat", "goes on to the new home"), (now.Doing, now.Then));
+
+        World.Remove<Errand>(me);
+        World.Remove<Newcomer>(me);
+        World.Set(me, new Doing(Act.WalkTo(hut), 0, 0));
+        Assert.Equal("Walks", Now(me).Doing);
     }
 
     [Fact]
