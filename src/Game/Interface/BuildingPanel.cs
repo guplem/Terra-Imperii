@@ -246,6 +246,10 @@ internal sealed partial class SelectionPanel
         {
             problems.Add((Texts["low-pay.people", poor.Length], LowPay.Causes(Texts, poor), false));
         }
+        if (PayMood.Left(World, Texts, place) is { } left)
+        {
+            problems.Add((left.Words, left.More, false));
+        }
         if (World.TryGet<Field>(place, out var field) && WaterWords.Brief(World, Texts, field.Cells) is (var dry, false))
         {
             problems.Add((dry, WaterWords.OfField(World, Texts, field.Cells), false));

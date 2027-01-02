@@ -178,6 +178,9 @@ public enum NoticeKind : byte
 
     /// <summary>All people of a neighbor are gone, and with them our deal.</summary>
     NobodyThere,
+
+    /// <summary>It lasts like a problem: families earn nearly nothing for days, and think of leaving. The count is the people.</summary>
+    NoPay,
 }
 
 public enum Severity : byte

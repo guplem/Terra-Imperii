@@ -108,7 +108,7 @@ public static class NextSteps
         { Key: "notice.DealRefused", City: { } } when Squares.Has(world, Ownership.FirstCity) => new(StepKind.Square, texts["step.square"], notice.Text),
         { City: { } city } when RelationWords.IsOnThePage(notice) => new(StepKind.Neighbor, texts[RelationWords.IsAboutDeals(notice) ? "step.deal" : "step.neighbor"], notice.Text, City: city),
         { Piece: not Piece.None } => new(StepKind.Knowledge, texts["step.knowledge"], notice.Text, Piece: notice.Piece),
-        { Key: "notice.PayBegins" or "notice.FirstSale" or "notice.LessPay" or "notice.ChestFalls" or "notice.ChestFull" } => new(StepKind.Coins, texts["step.coins"], notice.Text),
+        { Key: "notice.PayBegins" or "notice.FirstSale" or "notice.LessPay" or "notice.NoPay" or "notice.ChestFalls" or "notice.ChestFull" } => new(StepKind.Coins, texts["step.coins"], notice.Text),
         _ => null,
     };
 

@@ -25,10 +25,22 @@ key Enter
 until own-pay:WoodCamp:12 5
 expect pay:WoodCamp:7
 until part:PayFree 3
+expect part:PayMeaning
 shot pay-own.png
+
+# A low number says what it does to the people before they feel it.
+click part:PayCoins
+key Ctrl+A
+key 3
+wait 1
+expect part:PayMeaning
+shot pay-little.png
+key Enter
+until own-pay:WoodCamp:3 5
 click part:PayFree
 until part:PayFree:0 5
 expect own-pay:WoodCamp:0
+until part:PayMeaning:0 3
 click part:PayDay
 until own-pay:WoodCamp:40 5
 shot pay-day.png

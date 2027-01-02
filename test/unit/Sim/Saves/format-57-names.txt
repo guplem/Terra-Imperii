@@ -1239,6 +1239,8 @@ record Terra.Sim.Money.PayRate
 enum Terra.Sim.Money.PayWay
   Day
   Thing
+record Terra.Sim.Money.PayWorry
+  Since Number
 record Terra.Sim.Money.Prices
   Coins Thing Terra.Sim.Goods.Amounts
   Own Thing Terra.Sim.Goods.Amounts
@@ -1383,6 +1385,7 @@ enum Terra.Sim.Notices.NoticeKind
   NewStage
   NoFamilies
   NoHome
+  NoPay
   NoTrees
   NoWayHome
   NoWayThere
@@ -1804,6 +1807,10 @@ enum Terra.Sim.Work.OwnReason
   NothingInStores
   SavesCoins
   StoreIsFar
+record Terra.Sim.Work.PayWish
+  HasLeft Number
+  Place Number
+  Since Number
 record Terra.Sim.Work.StoreCall
   IsLate Number
   People Number
