@@ -159,7 +159,7 @@ A herd is one entity with a `WildHerd` (`Sim/Herding`): the kind, one bit for ea
 
 ## The line of a road
 
-The rules build a road cell by cell. `Play/Roads` says where the player sees it. `RoadShape` moves each cell toward the middle between its two neighbors, at most half a cell, so a stair becomes a line and the walkers stay on the stones. A crossing goes to the line of the road through it. `RoadLine` is the surface of some of these cells: how deep a place is inside, the strips for the plants, and the cell at a place. Where roads lie side by side, the side is the mean of the cells around it. `RoadCity` reads the world. It holds the road at doors, bridges and canals, and keeps it away from walls, fields and water. All roads of a city are one shape, ready or not, so nothing moves while people build. After a change, only the roads near it are made again.
+The rules build a road cell by cell. `Play/Roads` says where the player sees it. `RoadShape` pulls each road tight like a string between its fixed cells (`RoadRun`). A cell moves at most 0.6 of its width, so a stair becomes a line and the walkers stay on the stones. A crossing goes to the line of the road through it. `RoadLine` is the surface of some of these cells: how deep a place is inside, the strips for the plants, and the cell at a place. Where roads lie side by side, the side is the mean of the cells around it. `RoadCity` reads the world. It holds the road at doors, bridges and canals, and keeps it away from walls, fields and water. All roads of a city are one shape, ready or not, so nothing moves while people build. After a change, only the roads near it are made again.
 
 ## The paths in the grass
 

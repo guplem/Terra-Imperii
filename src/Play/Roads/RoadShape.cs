@@ -10,8 +10,11 @@ namespace Terra.Play.Roads;
 /// </summary>
 public sealed class RoadShape
 {
-    /// <summary>The farthest way of a cell from its place, in cells. A road at 18 degrees or less needs all of it.</summary>
-    public const float Farthest = 0.5f;
+    /// <summary>
+    /// The farthest way of a cell from its place, in cells. A road between 15 and 75 degrees needs nearly all of it, and with
+    /// less it has waves. It is a little less than half of the width, so who walks over the middle of a cell is on the stones.
+    /// </summary>
+    public const float Farthest = 0.6f;
 
     // So far from a crossing, the cells say where its roads go.
     private const int Arm = 5;

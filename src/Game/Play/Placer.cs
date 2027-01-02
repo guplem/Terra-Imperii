@@ -34,7 +34,11 @@ internal sealed partial class Placer(PlayState play, LandView land, Paints paint
     // The building goes to the suggested place from this distance, in millimetres. A hand needs some help.
     private const int Magnet = 6_000;
 
+    private static readonly Color Waits = new("ffd36b");
+
     private readonly Dictionary<Draft, Node3D> _waiting = [];
+    private IReadOnlyList<Order> _waitingRoads = [];
+    private Node3D? _roadPicture;
     private readonly ForeignLand _foreign = new();
     private readonly Ways _ways = new();
     private Node3D? _shown;
@@ -173,7 +177,7 @@ internal sealed partial class Placer(PlayState play, LandView land, Paints paint
         Host = _foreign.Host(world, Draft);
         HasNoWay = Draft.HasNoWay(world, _ways);
         var isTurning = _view is not null;
-        _shown = Picture(Draft, !Draft.Fits ? Marks.Refused : Host is null && !HasNoWay ? Marks.Fits : Marks.Risky, IsRoad(Draft) ? roads.With(PlannedRoads(drafts.Append(Draft))) : null);
+        _shown = Picture(Draft, !Draft.Fits ? Marks.Refused : Host is null && !HasNoWay ? Marks.Fits : Marks.Risky, drafts);
         AddChild(_shown);
         _view = _shown.GetChildren().OfType<BuildingView>().FirstOrDefault();
         _angle = isTurning ? _angle : BuildingModel.Angle(Draft.Building.Degrees);
@@ -191,24 +195,41 @@ internal sealed partial class Placer(PlayState play, LandView land, Paints paint
 
     private void ShowWaiting()
     {
-        if (!play.Clock.IsPaused && !play.Clock.IsShared && _waiting.Count == 0)
+        if (!play.Clock.IsPaused && !play.Clock.IsShared && _waiting.Count == 0 && _roadPicture is null)
         {
             return;
         }
         var drafts = Waiting.Drafts(play.World, play.Clock.Waiting);
-        // One waiting road can bend the end of another one, so a change of one draws all of them again.
-        var isNewRoad = !_waiting.Keys.Where(IsRoad).Select(draft => draft.Order).ToHashSet().SetEquals(drafts.Where(IsRoad).Select(draft => draft.Order));
-        foreach (var gone in _waiting.Keys.Where(draft => (isNewRoad && IsRoad(draft)) || !drafts.Any(other => other.Order == draft.Order)).ToList())
+        // One waiting road can bend the end of another one and share its cells, so one picture has all of them.
+        var planned = drafts.Where(IsRoad).ToList();
+        if (!_waitingRoads.SequenceEqual(planned.Select(draft => draft.Order)))
+        {
+            _waitingRoads = [.. planned.Select(draft => draft.Order)];
+            _roadPicture?.QueueFree();
+            _roadPicture = null;
+            if (planned.Count > 0)
+            {
+                AddChild(_roadPicture = new Node3D());
+                Road(_roadPicture, [.. PlannedRoads(planned)], roads.With(PlannedRoads(planned)), Waits);
+            }
+        }
+        foreach (var gone in _waiting.Keys.Where(draft => !drafts.Any(other => other.Order == draft.Order)).ToList())
         {
             _waiting[gone].QueueFree();
             _waiting.Remove(gone);
         }
-        // One shape for all of them, because each one reads every road of the city.
-        var shape = isNewRoad ? roads.With(PlannedRoads(drafts)) : null;
-        foreach (var draft in drafts.Where(draft => !_waiting.Keys.Any(other => other.Order == draft.Order)))
+        foreach (var draft in drafts.Where(draft => !IsRoad(draft) && !_waiting.Keys.Any(other => other.Order == draft.Order)))
         {
-            AddChild(_waiting[draft] = Picture(draft, new Color("ffd36b"), shape));
+            AddChild(_waiting[draft] = Picture(draft, Waits));
         }
+    }
+
+    // The same shape as the road that comes, with its bend into the roads that are there. A cell that does not fit is not in it.
+    private void Road(Node3D node, HashSet<Cell> cells, RoadShape shape, Color color)
+    {
+        cells.RemoveWhere(cell => !shape.Has(cell));
+        var line = new RoadLine(shape, cells, RoadLine.ReadyHalf);
+        Paint(node, Patch.Over(land, cells, 4, 0, 0.16f, value: (x, z) => line.Depth(new(x, z))), color);
     }
 
     private static bool IsRoad(Draft draft) => draft.Building.Role == Role.Road;
@@ -244,19 +265,15 @@ internal sealed partial class Placer(PlayState play, LandView land, Paints paint
         node.AddChild(new MeshInstance3D { Mesh = mesh, MaterialOverride = paint });
     }
 
-    // The shape is that of all roads, also of those that wait. Only a road needs it.
-    private Node3D Picture(Draft draft, Color answer, RoadShape? shape)
+    private Node3D Picture(Draft draft, Color answer, IReadOnlyList<Draft>? waiting = null)
     {
         var node = new Node3D();
         if (draft.IsLine)
         {
             var bad = draft.Bad.ToHashSet();
-            if (shape is not null && IsRoad(draft))
+            if (IsRoad(draft))
             {
-                // The same shape as the road that comes, with its bend into the roads that are there.
-                var good = draft.Cells.Where(cell => !bad.Contains(cell) && shape.Has(cell)).ToHashSet();
-                var line = new RoadLine(shape, good, RoadLine.ReadyHalf);
-                Paint(node, Patch.Over(land, good, 4, 0, 0.16f, value: (x, z) => line.Depth(new(x, z))), answer);
+                Road(node, [.. draft.Cells.Except(bad)], roads.With(PlannedRoads((waiting ?? []).Append(draft))), answer);
                 Area(node, bad, Marks.Refused, 1.05f);
                 return node;
             }

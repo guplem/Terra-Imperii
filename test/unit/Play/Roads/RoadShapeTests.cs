@@ -20,7 +20,7 @@ public sealed class RoadShapeTests
 
     private static float Aside(Vector2 place, Vector2 from, Vector2 way) => Math.Abs(((place.X - from.X) * way.Y) - ((place.Y - from.Y) * way.X)) / way.Length();
 
-    // At each angle and with no wave. A stair of 45 degrees lies on one side of the line between its ends, so the rest is a soft arc.
+    // At each angle and with no wave.
     [Fact]
     public void A_road_at_an_angle_is_straight()
     {
@@ -31,7 +31,7 @@ public sealed class RoadShapeTests
             {
                 var cells = Line(10 + c, 10 + r);
                 var shape = Free(cells);
-                if (cells.Max(cell => Aside(shape.At(cell), new(21, 21), new(c, r))) is var far and > 0.45f)
+                if (cells.Max(cell => Aside(shape.At(cell), new(21, 21), new(c, r))) is var far and > 0.3f)
                 {
                     bent.Add($"{c},{r}: {far} m");
                 }
@@ -45,7 +45,7 @@ public sealed class RoadShapeTests
     {
         HashSet<Cell> cells = [.. Line(20, 10), .. Line(20, 20, 20, 10), .. Line(10, 20, 20, 20), .. Line(10, 10, 10, 20)];
         var shape = Free(cells);
-        Assert.All(new Cell[] { new(10, 10), new(20, 10), new(20, 20), new(10, 20) }, corner => Assert.InRange(Vector2.Distance(shape.At(corner), Middle(corner)), 0.5f, 1.01f));
+        Assert.All(new Cell[] { new(10, 10), new(20, 10), new(20, 20), new(10, 20) }, corner => Assert.InRange(Vector2.Distance(shape.At(corner), Middle(corner)), 0.5f, 1.21f));
     }
 
     [Fact]
@@ -68,7 +68,7 @@ public sealed class RoadShapeTests
     {
         HashSet<Cell> cells = [.. Line(30, 10), .. Line(30, 30, 30, 10)];
         var shape = Free(cells);
-        Assert.InRange(Vector2.Distance(shape.At(new(30, 10)), Middle(new(30, 10))), 0.5f, 1.01f);
+        Assert.InRange(Vector2.Distance(shape.At(new(30, 10)), Middle(new(30, 10))), 0.5f, 1.21f);
         Assert.True(Vector2.Distance(shape.At(new(24, 10)), Middle(new(24, 10))) < 0.25f);
     }
 
