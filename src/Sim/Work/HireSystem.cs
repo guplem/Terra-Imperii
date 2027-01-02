@@ -200,7 +200,8 @@ public sealed class HireSystem(Ways ways) : ISystem
 
     private bool Move(World world, Openings openings, Workplace best, bool hasManyBuilders, out bool hasNoWay)
     {
-        hasNoWay = false;
+        // When nobody wants to come because of the pay, the next place gets its turn.
+        hasNoWay = BetterPay.IsShunned(world, Ownership.Of(world, best.Entity), best);
         foreach (var from in openings.LeastUseful(best, hasManyBuilders))
         {
             Entity[] movers = [.. from.Workers.Where(person => !Stays(world, person))];

@@ -61,12 +61,13 @@ public sealed class MoodSystem : ISystem
         var (value, hadWorry) = (reasons.Sum(reason => reason.Value), world.Has<PayWorry>(person));
         var isUnpaid = Body.IsAdult(world.Get<Citizen>(person), world.Now) && FeltPay.IsUnpaid(world, person);
         var wasLow = before.ThinksOfLeaving && !hadWorry;
-        if (value < Mood.Bearable && reasons.Any(reason => reason.Cause is MoodCause.LowPay or MoodCause.LessPay) && FeltPay.IsGoodNow(world, person))
+        var isRepaired = value < Mood.Bearable && reasons.Any(reason => reason.Cause is MoodCause.LowPay or MoodCause.LessPay) && FeltPay.IsGoodNow(world, person);
+        if (isRepaired)
         {
             // People still remember the bad days, and the player repaired them already.
             value -= reasons.Where(reason => reason.Cause is MoodCause.LowPay or MoodCause.LessPay).Sum(reason => reason.Value);
         }
-        var isLow = value < (wasLow ? Mood.Bearable : Mood.VeryLow);
+        var isLow = value < (wasLow && !isRepaired ? Mood.Bearable : Mood.VeryLow);
         if (isUnpaid && !isLow && !hadWorry)
         {
             world.Set(person, new PayWorry(world.Now));

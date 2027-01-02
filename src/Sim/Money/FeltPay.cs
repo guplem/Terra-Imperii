@@ -1,6 +1,7 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
+using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Families;
 using Terra.Sim.Work;
@@ -125,28 +126,24 @@ public readonly record struct FeltPay(int Percent, bool IsChest)
 
         // What it truly had to pay, or less when the goods are cheaper now. So the city can take prices again with no flight at once.
         var cost = days.Sum(day => Math.Min(day.Due, day.Cost(budget)));
-        return cost > days.Sum(day => day.Earned) && purse.Coins < cost && !PaysNow(world, person, city, Enough);
+        return cost > days.Sum(day => day.Earned) && purse.Coins < cost && PaysNow(world, person, city).Best < Enough;
     }
 
-    /// <summary>The work of this family promises about the usual pay again. What it remembers of the bad days passes soon.</summary>
-    public static bool IsGoodNow(World world, Entity person) => PaysNow(world, person, Ownership.Of(world, person), Good);
+    /// <summary>All work of this family promises about the usual pay again. What it remembers of the bad days passes soon.</summary>
+    public static bool IsGoodNow(World world, Entity person) => PaysNow(world, person, Ownership.Of(world, person)).Least >= Good;
 
-    // The player repaired it, and nobody has the first coin yet. Who has no job lives from the sites.
-    private static bool PaysNow(World world, Entity person, int city, int percent)
+    // What the city promises to the family now, in percent: the worst and the best work of it. The player can have repaired it, and nobody has the
+    // first coin yet. Who has no work lives from the sites.
+    private static (int Least, int Best) PaysNow(World world, Entity person, int city)
     {
-        var (head, chest, hasJob) = (FamilyUnits.HeadOf(world, person), CoinRules.PayPercent(world, city), false);
-        foreach (var (worker, job) in Ownership.All<Job>(world, city))
-        {
-            if (world.Has<Building>(new(job.Workplace)) && world.Has<Citizen>(worker) && FamilyUnits.HeadOf(world, worker) == head)
-            {
-                hasJob = true;
-                if (Promise(NumberOf(world, new(job.Workplace), city), chest) >= percent)
-                {
-                    return true;
-                }
-            }
-        }
-        return !hasJob && Promise(NumberOf(PayRules.KindOf(PaidWork.Site, default), PayRules.Base(world, city, PaidWork.Site)), chest) >= percent;
+        var (head, chest) = (FamilyUnits.HeadOf(world, person), CoinRules.PayPercent(world, city));
+        var numbers = Ownership.All<Job>(world, city).Where(item => world.Has<Building>(new(item.Component.Workplace)) && IsOfFamily(item.Entity))
+            .Select(item => NumberOf(world, new(item.Component.Workplace), city))
+            .Concat(Ownership.All<Duty>(world, city).Where(item => IsOfFamily(item.Entity)).Select(_ => NumberOf(PayKind.ForTime, PayRules.Base(world, city, PaidWork.Service))))
+            .DefaultIfEmpty(NumberOf(PayRules.KindOf(PaidWork.Site, default), PayRules.Base(world, city, PaidWork.Site))).ToArray();
+        return (Promise(numbers.Min(), chest), Promise(numbers.Max(), chest));
+
+        bool IsOfFamily(Entity worker) => world.Has<Citizen>(worker) && FamilyUnits.HeadOf(world, worker) == head;
     }
 
     private static (long Earned, long Work, long Usual) Sum(IEnumerable<PurseDay> days)

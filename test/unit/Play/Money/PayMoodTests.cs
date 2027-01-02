@@ -75,6 +75,24 @@ public sealed class PayMoodTests
         Assert.Equal(words.Length > 0 ? "The pay is good again, and the family soon forgets the bad days." : "", PayMood.Felt(World, English, _worker));
     }
 
+    // One of two works pays well. The other one still needs the repair, so the words still ask for it.
+    [Fact]
+    public void The_pay_is_good_again_only_when_all_work_of_the_family_pays_well()
+    {
+        Earn(50, 100);
+        var farm = _town.Building(BuildingType.WoodCamp, 40, 30);
+        var man = _town.Person(31, 40);
+        World.Set(man, new Terra.Sim.Families.Family(_worker.Id, 0, 0));
+        World.Set(_worker, new Terra.Sim.Families.Family(man.Id, 0, 0));
+        World.Set(man, new Job(farm.Id));
+        PayRules.ChooseOwn(World, 0, _quarry, new(PayWay.Thing, 1, 0));
+        var head = Terra.Sim.Families.FamilyUnits.HeadOf(World, _worker);
+        World.Set(head, World.Get<Purse>(_worker));
+        Assert.Contains("Raise the pay", PayMood.Felt(World, English, _worker), StringComparison.Ordinal);
+        PayRules.ChooseOwn(World, 0, _quarry, null);
+        Assert.StartsWith("The pay is good again", PayMood.Felt(World, English, _worker), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Who_thinks_of_leaving_because_of_the_pay_says_it()
     {

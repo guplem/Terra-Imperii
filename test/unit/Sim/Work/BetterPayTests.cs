@@ -99,6 +99,45 @@ public sealed class BetterPayTests
         }
     }
 
+    // A town with no free hands: the place that nobody wants must not keep the turn of the others.
+    [Fact]
+    public void A_shunned_place_does_not_stop_the_moves_to_other_places()
+    {
+        World.Remove<Job>(_worker);
+        foreach (var c in (int[])[51, 52, 53, 54])
+        {
+            World.Set(_town.Person(c, 42), new Job(_other.Id));
+        }
+        World.Set(_worker, new Job(_other.Id));
+        Pay(_one, 1);
+        var third = _town.Building(BuildingType.ClayPit, 70, 44);
+        Until(() => HireSystem.Workers(World, third).Count > 0, 200);
+        Assert.Empty(HireSystem.Workers(World, _one));
+    }
+
+    // A high pay at one place must not keep the others empty.
+    [Fact]
+    public void A_work_with_the_usual_pay_still_calls_its_first_person_from_a_well_paid_one()
+    {
+        foreach (var c in (int[])[52, 53, 54])
+        {
+            World.Set(_town.Person(c, 42), new Job(_other.Id));
+        }
+        World.Set(_worker, new Job(_other.Id));
+        Pay(_other, 14);
+        Until(() => HireSystem.Workers(World, _one).Count > 0, 200);
+    }
+
+    [Fact]
+    public void A_market_with_a_low_pay_keeps_its_only_person()
+    {
+        var market = _town.Building(BuildingType.Market, 70, 24);
+        World.Set(_worker, new Job(market.Id));
+        Assert.Equal(Refusal.None, PayRules.ChooseOwn(World, 0, market, new(PayWay.Day, 10, 0)));
+        Run(BetterPay.Patience + (3 * HireSystem.LookAtWalks));
+        Assert.False(World.TryGet<PayWish>(_worker, out var wish) && wish.HasLeft);
+    }
+
     // Who sells gets the pay of the day, whatever the number for a load is.
     [Fact]
     public void A_store_keeps_its_last_person()
