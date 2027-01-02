@@ -55,6 +55,15 @@ public sealed class RoadCityTests
     }
 
     [Fact]
+    public void A_house_far_away_changes_no_road()
+    {
+        Place(new(10, 10), new(25, 25));
+        _city.Follow();
+        _town.Building(BuildingType.Hut, 45, 45);
+        Assert.False(_city.Follow());
+    }
+
+    [Fact]
     public void A_road_goes_straight_to_a_door_and_over_a_canal()
     {
         Place(new(10, 10), new(25, 25));

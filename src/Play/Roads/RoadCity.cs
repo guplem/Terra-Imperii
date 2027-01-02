@@ -14,6 +14,7 @@ public sealed class RoadCity(World world)
     private HashSet<Cell> _canals = [];
     private Land? _land;
     private RoadLine? _line;
+    private bool _isFirst = true;
 
     /// <summary>The cells with their stones.</summary>
     public HashSet<Cell> Ready { get; private set; } = [];
@@ -63,9 +64,10 @@ public sealed class RoadCity(World world)
                 _taken.UnionWith(field.Cells);
             }
         }
-        (Ready, Sites) = (ready, sites);
+        var (isNew, before) = (_isFirst || !ready.SetEquals(Ready) || !sites.SetEquals(Sites), Shape);
+        (Ready, Sites, _isFirst) = (ready, sites, false);
         Shape = With([]);
-        return true;
+        return isNew || Shape != before;
     }
 
     /// <summary>The shape of the roads when these cells have one too. A cell with a wall or a field never gets one.</summary>

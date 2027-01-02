@@ -42,7 +42,7 @@ internal sealed partial class RoadView(SimWorld world, LandView land, Paints pai
         {
             var cells = tiles.GetValueOrDefault(key, []);
             // The line of a cell reaches so far that the cells around it count too, also those that wait. Else two squares meet with a step.
-            var mark = cells.SelectMany(Patch.Around).SelectMany(Patch.Around).Distinct().Where(City.Shape.Has)
+            var mark = (cells.Count == 0 ? [] : Near(key.Item1, key.Item2)).Where(City.Shape.Has)
                 .Aggregate(cells.Count, (sum, cell) => HashCode.Combine(sum, cell, all.Contains(cell), City.Shape.IsBroad(cell), City.Shape.At(cell)));
             if (_tiles.TryGetValue(key, out var old))
             {
@@ -72,6 +72,18 @@ internal sealed partial class RoadView(SimWorld world, LandView land, Paints pai
             foreach (var strip in cells.SelectMany(line.Strips))
             {
                 Covered?.Invoke([.. strip.Select(corner => new Vector2(corner.X, corner.Y))]);
+            }
+        }
+    }
+
+    private static IEnumerable<Cell> Near(int column, int row)
+    {
+        const int beside = 2;
+        for (var r = (row * Tile) - beside; r < ((row + 1) * Tile) + beside; r++)
+        {
+            for (var c = (column * Tile) - beside; c < ((column + 1) * Tile) + beside; c++)
+            {
+                yield return new(c, r);
             }
         }
     }

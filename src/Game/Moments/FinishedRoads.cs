@@ -1,6 +1,7 @@
 using Godot;
 using Terra.Game.Land;
 using Terra.Play.Cities;
+using Terra.Play.Roads;
 using Terra.Sim.Buildings;
 using Terra.Sim.Terrain;
 using SimWorld = Terra.Sim.Core.World;
@@ -11,7 +12,7 @@ namespace Terra.Game.Moments;
 /// Finds the moment when a road is ready. Each cell of a road is one building of the rules, so this class waits until
 /// the last cell that touches the others has its stone. The roads of a neighbor are not news for the player.
 /// </summary>
-internal sealed class FinishedRoads(SimWorld world, LandView land)
+internal sealed class FinishedRoads(SimWorld world, LandView land, RoadCity city)
 {
     private readonly HashSet<Cell> _done = [];
     private HashSet<Cell>? _open;
@@ -36,7 +37,8 @@ internal sealed class FinishedRoads(SimWorld world, LandView land)
             if (_done.Contains(cell) && Whole(cell, open) is { } road)
             {
                 _done.ExceptWith(road);
-                Moments.Show(Moment.RoadReady, new((cell.C * 2) + 1, land.HeightAt((cell.C * 2) + 1, (cell.R * 2) + 1), (cell.R * 2) + 1));
+                var place = city.Shape.At(cell);
+                Moments.Show(Moment.RoadReady, new(place.X, land.HeightAt(place.X, place.Y), place.Y));
             }
         }
     }

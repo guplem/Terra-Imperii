@@ -20,21 +20,32 @@ public sealed class RoadShapeTests
 
     private static float Aside(Vector2 place, Vector2 from, Vector2 way) => Math.Abs(((place.X - from.X) * way.Y) - ((place.Y - from.Y) * way.X)) / way.Length();
 
-    // 27, 45 and 63 degrees.
-    [Theory]
-    [InlineData(50, 30)]
-    [InlineData(40, 40)]
-    [InlineData(30, 50)]
-    [InlineData(50, 23)]
-    public void A_road_at_an_angle_is_straight(int c, int r)
+    // At each angle and with no wave. A stair of 45 degrees lies on one side of the line between its ends, so the rest is a soft arc.
+    [Fact]
+    public void A_road_at_an_angle_is_straight()
     {
-        var cells = Line(c, r);
+        List<string> bent = [];
+        for (var c = 8; c < 50; c++)
+        {
+            for (var r = (c / 7) + 1; r <= Math.Min(40, c * 7); r += 3)
+            {
+                var cells = Line(10 + c, 10 + r);
+                var shape = Free(cells);
+                if (cells.Max(cell => Aside(shape.At(cell), new(21, 21), new(c, r))) is var far and > 0.45f)
+                {
+                    bent.Add($"{c},{r}: {far} m");
+                }
+            }
+        }
+        Assert.Empty(bent);
+    }
+
+    [Fact]
+    public void A_ring_of_road_has_no_fixed_corner()
+    {
+        HashSet<Cell> cells = [.. Line(20, 10), .. Line(20, 20, 20, 10), .. Line(10, 20, 20, 20), .. Line(10, 10, 10, 20)];
         var shape = Free(cells);
-        // The two ends stay, so only the part between them has the exact angle.
-        var inner = cells.Where(cell => Vector2.Distance(Middle(cell), new(21, 21)) > 14 && Vector2.Distance(Middle(cell), Middle(new(c, r))) > 14).Select(shape.At).ToArray();
-        var way = new Vector2(c - 10, r - 10);
-        Assert.True(inner.Length > 10);
-        Assert.All(inner.Zip(inner.Skip(1)), step => Assert.InRange(Aside(step.Second, step.First, way) / Vector2.Distance(step.First, step.Second), 0, 0.1f));
+        Assert.All(new Cell[] { new(10, 10), new(20, 10), new(20, 20), new(10, 20) }, corner => Assert.InRange(Vector2.Distance(shape.At(corner), Middle(corner)), 0.5f, 1.01f));
     }
 
     [Fact]
@@ -113,13 +124,14 @@ public sealed class RoadShapeTests
     [Fact]
     public void A_change_moves_only_the_road_near_it_and_gives_the_same_shape_as_a_fresh_look()
     {
-        var old = Line(100, 70);
+        var other = Line(70, 100, 20, 90);
+        HashSet<Cell> old = [.. Line(100, 70), .. other];
         var before = Free(old);
         HashSet<Cell> cells = [.. old, .. Line(40, 60, 40, 10)];
         cells.Remove(old.ElementAt(100));
         var (after, fresh) = (RoadShape.Of(cells, _ => false, _ => false, before), Free(cells));
         Assert.All(cells, cell => Assert.Equal(fresh.At(cell), after.At(cell)));
-        Assert.Equal(before.At(old.ElementAt(10)), after.At(old.ElementAt(10)));
+        Assert.Equal(before.At(other.ElementAt(9)), after.At(other.ElementAt(9)));
         Assert.Same(after, RoadShape.Of(new HashSet<Cell>(cells), _ => false, _ => false, after));
     }
 }

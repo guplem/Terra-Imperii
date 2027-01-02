@@ -163,7 +163,7 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
         yield return new(part, falls);
         AddChild(falls.Result);
         yield return part;
-        (_lamps, _finished) = (new(world, _city, land, light), new(world, land));
+        (_lamps, _finished) = (new(world, _city, land, light), new(world, land, _roads.City));
         AddChild(new RoomLights(_city, light, day));
         foreach (var step in AddCity(crowd))
         {

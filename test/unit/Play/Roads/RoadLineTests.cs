@@ -88,6 +88,32 @@ public sealed class RoadLineTests
         Assert.Null(line.CellAt(new(25, 23.5f)));
     }
 
+    [Fact]
+    public void Each_place_on_the_stones_of_a_wide_road_finds_a_cell()
+    {
+        HashSet<Cell> cells = [.. Enumerable.Range(0, 30).SelectMany(i => Enumerable.Range(0, 3).Select(wide => new Cell(10 + i, 10 + (i / 2) + wide)))];
+        var line = Of(cells);
+        for (var x = 30f; x < 70; x += 0.7f)
+        {
+            for (var z = 15f; z < 65; z += 0.7f)
+            {
+                Assert.Equal(line.Depth(new(x, z)) > RoadLine.Border, line.CellAt(new(x, z)) is not null);
+            }
+        }
+    }
+
+    // A stone bridge is two cells wide, so the road to it is often wide too.
+    [Fact]
+    public void A_wide_road_reaches_the_whole_end_of_a_bridge()
+    {
+        HashSet<Cell> cells = [.. Row(10, 12), .. Row(10, 12, 11)];
+        var line = new RoadLine(RoadShape.Of(cells, cell => cell.C == 21, _ => false), cells, RoadLine.ReadyHalf);
+        foreach (var z in new[] { 20.6f, 22f, 23.4f })
+        {
+            Assert.True(line.Depth(new(43.9f, z)) > RoadLine.Border, $"{z}");
+        }
+    }
+
     private static bool Inside(Vector2[] outline, Vector2 place)
     {
         var sides = outline.Select((from, i) => outline[(i + 1) % outline.Length] is var to ? ((to.X - from.X) * (place.Y - from.Y)) - ((to.Y - from.Y) * (place.X - from.X)) : 0).ToList();

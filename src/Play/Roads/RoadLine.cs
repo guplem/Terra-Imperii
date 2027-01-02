@@ -79,7 +79,11 @@ public sealed class RoadLine
                     var near = Math.Max(0, 1 - (apart / (Mean * Mean)));
                     broad += near * near;
                     farBroad = _cells.Contains(cell) ? Math.Min(farBroad, MathF.Sqrt(apart)) : farBroad;
-                    continue;
+                    if (!_cells.Contains(cell) || !Shape.IsHeld(cell))
+                    {
+                        continue;
+                    }
+                    // The mean makes the end round, but a bridge or a door needs all of it.
                 }
                 foreach (var (from, to) in PiecesOf(cell))
                 {
@@ -116,18 +120,24 @@ public sealed class RoadLine
     /// <summary>The cell of the road that the player sees at this place, or null.</summary>
     public Cell? CellAt(Vector2 place)
     {
+        if (Depth(place) <= Border)
+        {
+            return null;
+        }
         var at = place / Cell;
-        var here = new Cell((int)MathF.Floor(at.X), (int)MathF.Floor(at.Y));
-        var near = from r in Enumerable.Range(here.R - Block, (2 * Block) + 1)
-                   from c in Enumerable.Range(here.C - Block, (2 * Block) + 1)
-                   let cell = new Cell(c, r)
-                   from piece in PiecesOf(cell)
-                   let measure = Measure(at, piece.From, piece.To)
-                   let far = Vector2.Distance(at, measure.Length == 0 ? piece.From : Vector2.Lerp(piece.From, piece.To, Math.Clamp(measure.Along / measure.Length, 0, 1)))
-                   where far <= _half
-                   orderby far
-                   select (Cell?)cell;
-        return near.FirstOrDefault();
+        var (found, best) = ((Cell?)null, float.MaxValue);
+        for (var r = (int)MathF.Floor(at.Y) - Block; r <= (int)MathF.Floor(at.Y) + Block; r++)
+        {
+            for (var c = (int)MathF.Floor(at.X) - Block; c <= (int)MathF.Floor(at.X) + Block; c++)
+            {
+                var cell = new Cell(c, r);
+                if (_cells.Contains(cell) && Vector2.Distance(place, Shape.At(cell)) is var far && far < best)
+                {
+                    (found, best) = (cell, far);
+                }
+            }
+        }
+        return found;
     }
 
     // From the place of the cell to the middle of the way to each neighbor, in cells.

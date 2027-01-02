@@ -173,7 +173,7 @@ internal sealed partial class Placer(PlayState play, LandView land, Paints paint
         Host = _foreign.Host(world, Draft);
         HasNoWay = Draft.HasNoWay(world, _ways);
         var isTurning = _view is not null;
-        _shown = Picture(Draft, !Draft.Fits ? Marks.Refused : Host is null && !HasNoWay ? Marks.Fits : Marks.Risky, PlannedRoads(drafts));
+        _shown = Picture(Draft, !Draft.Fits ? Marks.Refused : Host is null && !HasNoWay ? Marks.Fits : Marks.Risky, IsRoad(Draft) ? roads.With(PlannedRoads(drafts.Append(Draft))) : null);
         AddChild(_shown);
         _view = _shown.GetChildren().OfType<BuildingView>().FirstOrDefault();
         _angle = isTurning ? _angle : BuildingModel.Angle(Draft.Building.Degrees);
@@ -203,15 +203,17 @@ internal sealed partial class Placer(PlayState play, LandView land, Paints paint
             _waiting[gone].QueueFree();
             _waiting.Remove(gone);
         }
+        // One shape for all of them, because each one reads every road of the city.
+        var shape = isNewRoad ? roads.With(PlannedRoads(drafts)) : null;
         foreach (var draft in drafts.Where(draft => !_waiting.Keys.Any(other => other.Order == draft.Order)))
         {
-            AddChild(_waiting[draft] = Picture(draft, new Color("ffd36b"), PlannedRoads(drafts)));
+            AddChild(_waiting[draft] = Picture(draft, new Color("ffd36b"), shape));
         }
     }
 
     private static bool IsRoad(Draft draft) => draft.Building.Role == Role.Road;
 
-    private static IEnumerable<Cell> PlannedRoads(IEnumerable<Draft> drafts) => drafts.Where(IsRoad).SelectMany(draft => draft.Cells);
+    private static IEnumerable<Cell> PlannedRoads(IEnumerable<Draft> drafts) => drafts.Where(IsRoad).SelectMany(draft => draft.Cells.Except(draft.Bad));
 
     // A soft patch on the ground says where the building fits well.
     private void ShowSuggested()
@@ -242,17 +244,16 @@ internal sealed partial class Placer(PlayState play, LandView land, Paints paint
         node.AddChild(new MeshInstance3D { Mesh = mesh, MaterialOverride = paint });
     }
 
-    // The planned cells belong to other roads that wait.
-    private Node3D Picture(Draft draft, Color answer, IEnumerable<Cell> planned)
+    // The shape is that of all roads, also of those that wait. Only a road needs it.
+    private Node3D Picture(Draft draft, Color answer, RoadShape? shape)
     {
         var node = new Node3D();
         if (draft.IsLine)
         {
             var bad = draft.Bad.ToHashSet();
-            if (IsRoad(draft))
+            if (shape is not null && IsRoad(draft))
             {
                 // The same shape as the road that comes, with its bend into the roads that are there.
-                var shape = roads.With(draft.Cells.Where(cell => !bad.Contains(cell)).Concat(planned));
                 var good = draft.Cells.Where(cell => !bad.Contains(cell) && shape.Has(cell)).ToHashSet();
                 var line = new RoadLine(shape, good, RoadLine.ReadyHalf);
                 Paint(node, Patch.Over(land, good, 4, 0, 0.16f, value: (x, z) => line.Depth(new(x, z))), answer);

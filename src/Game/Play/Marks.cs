@@ -155,16 +155,19 @@ internal sealed partial class Marks : Node3D
             var kind = Kind.Of(world, id);
             if (kind.Thing is Thing.Tree or Thing.Wild or Thing.Pile or Thing.Stone or Thing.Grave || kind is { IsBuilt: true, Role: Role.Road or Role.Canal })
             {
-                var at = world.Get<Position>(new(id));
-                var cell = Cell.Of(at);
-                // The mark of a road lies on its stones, and they can be beside the cell.
-                var place = kind is { IsBuilt: true, Role: Role.Road } && _roads.Shape.Has(cell) ? _roads.Shape.At(cell) : new(at.X / 1000f, at.Z / 1000f);
-                Ring(new(place.X, 0, place.Y), 1.25f, Theirs(id)?.SrgbToLinear() ?? (_play.Selection.Has(id) ? Selected : Hovered));
+                Ring(Seen(id, world.Get<Position>(new(id))), 1.25f, Theirs(id)?.SrgbToLinear() ?? (_play.Selection.Has(id) ? Selected : Hovered));
             }
         }
         _rings.VisibleInstanceCount = count;
         var doomed = Terra.Play.Build.Waiting.Demolitions(_play.Clock.Waiting);
         Outlines(active, _play.Selection.Items.Append(Hover).Concat(Touched).Concat(doomed), doomed);
+    }
+
+    // The mark of a road lies on its stones, and they can be beside the cell.
+    private Vector3 Seen(int id, Position at)
+    {
+        var place = Kind.Of(_play.World, id) is { IsBuilt: true, Role: Role.Road } && _roads.Shape.Has(Cell.Of(at)) ? _roads.Shape.At(Cell.Of(at)) : new(at.X / 1000f, at.Z / 1000f);
+        return new(place.X, 0, place.Y);
     }
 
     // A soft line around a building, or a soft ring under another thing. It does not move and does not blink.
@@ -174,7 +177,7 @@ internal sealed partial class Marks : Node3D
         _rings.VisibleInstanceCount = 0;
         if (id != 0 && !isBuilding && _play.World.TryGet<Position>(new(id), out var at))
         {
-            _rings.SetInstanceTransform(0, OnGround(new(at.X / 1000f, 0, at.Z / 1000f), 1));
+            _rings.SetInstanceTransform(0, OnGround(Seen(id, at), 1));
             _rings.SetInstanceColor(0, Selected with { A = Soft });
             _rings.VisibleInstanceCount = 1;
         }
