@@ -3955,7 +3955,7 @@
   "pay.mood.high.calls": "Es más que la paga normal. Su gente está contenta, y puede venir gente de trabajos que pagan menos.",
   "pay.mood.little": "Es {0}. Su gente está un poco menos contenta.",
   "pay.mood.low": "Es {0}. Su gente se pondrá descontenta, y vendrán menos familias.",
-  "pay.mood.none": "Es {0}. Su gente se pondrá muy descontenta, y una familia que no pueda vivir de ello se irá a los pocos días.",
+  "pay.mood.none": "Es {0}. Su gente se pondrá muy descontenta, y una familia que no pueda vivir de ello se irá a los pocos días. Las familias nuevas se enteran.",
   "pay.mood.go": "Quien vino por su cuenta busca a los dos días un trabajo que pague claramente mejor.",
   "pay.mood.chest": "El cofre está casi vacío y solo da el {0} % de cada paga.",
   "pay.moved": "Dejó este trabajo por una paga mejor: {0}",

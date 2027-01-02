@@ -46,6 +46,9 @@ public static class CoinMood
     // the city many times in a day, so a small loss would keep nobody away.
     private const int StayAway = 6;
 
+    // When one person in so many thinks of leaving because of the pay, no new family comes. Else families come and go without end.
+    private const int Warned = 4;
+
     /// <summary>
     /// The part of the families that still comes, in percent. People talk of dear bread, of a low pay and of a high tax. A low pay counts half here, because its points are many. It is
     /// 100 in a city with no coins. An empty chest does not count here: it passes, and the mood of the people says it already.
@@ -58,7 +61,8 @@ public static class CoinMood
         }
         var all = Ownership.All<Mood>(world, city);
         var bad = all.Sum(item => item.Component.Reasons.Items.Where(reason => reason.Cause is MoodCause.DearGoods or MoodCause.LowPay or MoodCause.CityTax).Sum(reason => reason.Cause == MoodCause.LowPay ? reason.Value / 2 : reason.Value));
-        return Math.Max(10, 100 + (bad * StayAway / Math.Max(1, all.Count)));
+        var worried = Ownership.All<PayWorry>(world, city).Count;
+        return Math.Max(10, 100 + (bad * StayAway / Math.Max(1, all.Count))) * Math.Max(0, all.Count - (worried * Warned)) / Math.Max(1, all.Count);
     }
 
     /// <param name="world">The world.</param>

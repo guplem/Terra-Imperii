@@ -106,6 +106,23 @@ public sealed class BudgetTests
         Assert.True(hard.World.All<Needs>().Count >= 12);
     }
 
+    // Else families come and go without end in a city that pays nearly nothing.
+    [Fact]
+    public void No_family_comes_to_a_city_that_others_leave_because_of_the_pay()
+    {
+        var town = Town();
+        town.Town.Run(200);
+        var before = CoinMood.StillCome(town.World, 0);
+        var people = town.Couples.Select(couple => couple.Wife).ToArray();
+        town.World.Set(people[0], new PayWorry(0));
+        Assert.InRange(CoinMood.StillCome(town.World, 0), 1, before - 1);
+        foreach (var person in people)
+        {
+            town.World.Set(person, new PayWorry(0));
+        }
+        Assert.Equal(0, CoinMood.StillCome(town.World, 0));
+    }
+
     [Fact]
     public void The_mood_from_money_has_a_floor_and_a_ceiling()
     {

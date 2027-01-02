@@ -3955,7 +3955,7 @@
   "pay.mood.high.calls": "That is more than the usual pay. Its people are glad, and others can come from work with a lower pay.",
   "pay.mood.little": "That is {0}. Its people are a little less happy.",
   "pay.mood.low": "That is {0}. Its people become unhappy, and fewer families come here.",
-  "pay.mood.none": "That is {0}. Its people become very unhappy, and a family that cannot live from it leaves after some days.",
+  "pay.mood.none": "That is {0}. Its people become very unhappy, and a family that cannot live from it leaves after some days. New families hear of it.",
   "pay.mood.go": "Who came alone looks for work that pays clearly better after two days.",
   "pay.mood.chest": "The chest is nearly empty and gives only {0} % of each pay.",
   "pay.moved": "Left this work for a better pay: {0}",
