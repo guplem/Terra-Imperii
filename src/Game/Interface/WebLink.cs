@@ -74,6 +74,7 @@ internal sealed partial class WebLink : LinkButton
         // A test must not open a browser or an editor in front of the person.
         if (Arguments.Value("robot") is not null)
         {
+            GD.Print($"ROBOT   the link is {System.Uri.UnescapeDataString(address)}");
             return;
         }
         if (OS.ShellOpen(address) is not Error.Ok and var error)

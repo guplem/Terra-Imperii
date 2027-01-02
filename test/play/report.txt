@@ -39,11 +39,14 @@ expect sends:start_menu
 wait 1
 shot report-sent.png
 click report.done
-expect menu
+expect menu:1
 
 # In a city, the report has the text of F3.
-click menu.continue
-until menu:0 30
+click menu.new
+click menu.begin
+reload
+expect menu:0
+wait 1
 key Esc
 wait 1
 shot report-pause.png
