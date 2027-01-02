@@ -187,6 +187,12 @@ internal sealed partial class TipLayer : Control
         {
             head.AddChild(Style.KeyChip(tip.Key));
         }
+        if (tip.Card is { Have.Length: > 0 } counted)
+        {
+            var have = Style.Text(counted.Have, Style.Body, Style.SoftInk);
+            (have.SizeFlagsHorizontal, have.HorizontalAlignment) = (SizeFlags.ExpandFill, HorizontalAlignment.Right);
+            head.AddChild(have);
+        }
         lines.AddChild(head);
         void Add(string text, Color color)
         {

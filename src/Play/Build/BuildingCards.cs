@@ -59,8 +59,20 @@ public static class BuildingCards
             [.. rows.OfType<CardRow>()],
             note)
         {
+            Have = kind.Role is Role.Road or Role.Canal ? "" : Have(world, texts, design),
             IsLocked = KnowledgeRules.Check(world, design, Ownership.FirstCity) is Refusal.NotKnown or Refusal.LaterStage,
         };
+    }
+
+    // The player draws a road and a canal, so their number says nothing. A site is not ready, and the words must be true.
+    private static string Have(World world, Texts texts, Design design)
+    {
+        var all = BuildMenu.Same(world, design).ToArray();
+        var sites = all.Count(id => world.Has<Site>(new(id)));
+        return all.Length == 0 ? ""
+            : sites == 0 ? texts["card.have", all.Length]
+            : sites == all.Length ? texts["card.have.only-sites", sites]
+            : texts["card.have.sites", all.Length, sites];
     }
 
     // A special store has a better place than the general one.
